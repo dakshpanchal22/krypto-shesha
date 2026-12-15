@@ -1,8 +1,8 @@
-import { subscribe, get } from '../core/feeds.js?v=55';
-import { panel, tile, kv } from '../ui/components.js?v=55';
-import { createChart } from '../ui/chart.js?v=55';
-import { fmtPrice, fmtPct, fmtCompact, fmtNum, cls, esc, pctChange } from '../core/util.js?v=55';
-import * as V from '../data/venues.js?v=55';
+import { subscribe, get } from '../core/feeds.js?v=56';
+import { panel, tile, kv } from '../ui/components.js?v=56';
+import { createChart } from '../ui/chart.js?v=56';
+import { fmtPrice, fmtPct, fmtCompact, fmtNum, cls, esc, pctChange } from '../core/util.js?v=56';
+import * as V from '../data/venues.js?v=56';
 
 export default {
   id:'des', title:'SECURITY DESCRIPTION',
