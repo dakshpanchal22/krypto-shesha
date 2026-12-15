@@ -1,7 +1,7 @@
 // Feed pipeline status: every source the terminal knows, its venue, refresh rate, age and last error.
-import { healthList, refresh, subscribe } from '../core/feeds.js?v=78';
-import { panel, tile, makeTable, toast } from '../ui/components.js?v=78';
-import { fmtCompact, esc } from '../core/util.js?v=78';
+import { healthList, refresh, subscribe } from '../core/feeds.js?v=79';
+import { panel, tile, makeTable, toast } from '../ui/components.js?v=79';
+import { fmtCompact, esc } from '../core/util.js?v=79';
 
 const VENUE={
   spot:'OKX · spot tickers', swaps:'OKX · swap tickers', funding:'Bitget · funding rates',

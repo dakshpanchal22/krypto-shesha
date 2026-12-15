@@ -1,9 +1,9 @@
 // KRYPTO SHESHA terminal shell: workspaces, command line, function keys, tape, clocks.
-import { subscribe, get, health, errorOf, healthList } from './core/feeds.js?v=78';
-import { start as startAlerts, addRule as alertAdd } from './core/alerts.js?v=78';
-import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=78';
-import * as V from './data/venues.js?v=78';
-import { list as watchList } from './core/watchlist.js?v=78';
+import { subscribe, get, health, errorOf, healthList } from './core/feeds.js?v=79';
+import { start as startAlerts, addRule as alertAdd } from './core/alerts.js?v=79';
+import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=79';
+import * as V from './data/venues.js?v=79';
+import { list as watchList } from './core/watchlist.js?v=79';
 
 const SCREENS={
   help:'./screens/help.js', mkt:'./screens/mkt.js', des:'./screens/des.js', gp:'./screens/gp.js',
@@ -424,6 +424,22 @@ function railTarget(sym){
   const scr=SYM_SCREENS.includes(q.screen)?q.screen:'des';
   return `${sym} ${scr.toUpperCase()}`;
 }
+function railChip(sym,kind){
+  return `<button class="rail-i ${kind}" data-sym="${esc(sym)}" title="${kind?'watchlist':'recent'} · open ${esc(sym)}">`+
+    `<b>${esc(sym)}</b><span class="rail-p"></span><span class="rail-c"></span></button>`;
+}
+function paintRailPrices(){
+  if(!railEl||railEl.hidden) return;
+  const spot=new Map((get('spot')||[]).map(r=>[r.sym,r]));
+  const swap=new Map((get('swaps')||[]).map(r=>[r.sym,r]));
+  for(const b of railEl.querySelectorAll('.rail-i')){
+    const r=spot.get(b.dataset.sym)||swap.get(b.dataset.sym);
+    const p=b.querySelector('.rail-p'), c=b.querySelector('.rail-c');
+    if(!r){ if(p) p.textContent=''; if(c){ c.textContent=''; c.className='rail-c'; } continue; }
+    if(p) p.textContent=fmtPrice(r.last);
+    if(c){ c.textContent=fmtPct(r.chg); c.className='rail-c '+cls(r.chg); }
+  }
+}
 function paintRail(){
   if(!railEl) return;
   const wl=(watchList()||[]).filter(Boolean);
@@ -432,17 +448,18 @@ function paintRail(){
   const chips=[];
   if(wl.length){
     chips.push('<span class="rail-l">WATCH</span>');
-    for(const s of wl.slice(0,10)){ if(seen.has(s)) continue; seen.add(s); chips.push(`<button class="rail-i w" data-sym="${esc(s)}" title="watchlist · open ${esc(s)}">${esc(s)}</button>`); }
+    for(const s of wl.slice(0,10)){ if(seen.has(s)) continue; seen.add(s); chips.push(railChip(s,'w')); }
   }
   const recOnly=rec.filter(s=>!seen.has(s)).slice(0,8);
   if(recOnly.length){
     chips.push('<span class="rail-l">RECENT</span>');
-    for(const s of recOnly) chips.push(`<button class="rail-i" data-sym="${esc(s)}" title="recent · open ${esc(s)}">${esc(s)}</button>`);
+    for(const s of recOnly) chips.push(railChip(s,''));
   }
   railEl.hidden=!chips.length;
   if(!chips.length){ railEl.innerHTML=''; return; }
   railEl.innerHTML=chips.join('');
   railEl.querySelectorAll('.rail-i').forEach(b=>b.onclick=()=>setPanelCmd(state.active,railTarget(b.dataset.sym)));
+  paintRailPrices();
 }
 paintRail();
 
@@ -476,8 +493,8 @@ setInterval(()=>{
 },3000);
 subscribe('spot',feedWatch('OKX SPOT'));
 subscribe('swaps',feedWatch('OKX SWAPS'));
-subscribe('spot',()=>paintQuote());
-subscribe('swaps',()=>paintQuote());
+subscribe('spot',()=>{ paintQuote(); paintRailPrices(); });
+subscribe('swaps',()=>{ paintQuote(); paintRailPrices(); });
 subscribe('funding',()=>paintQuote());
 setInterval(paintQuote,3000);
 setTimeout(paintQuote,900);
