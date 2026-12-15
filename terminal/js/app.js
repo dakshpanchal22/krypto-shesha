@@ -28,6 +28,7 @@ const ALIASES={
   MACRO:'macro',SENT:'macro',SENTIMENT:'macro',GLOBAL:'macro'
 };
 
+const VERSION=new URL(import.meta.url).searchParams.get('v')||'1';
 const $=s=>document.querySelector(s);
 const stage=$('#stage'), cmdEl=$('#cmd'), sugEl=$('#sug'), fkeysEl=$('#fkeys'), tapeEl=$('#tape'),
       scrTitle=$('#scr-title'), scrMeta=$('#scr-meta'), led=$('#led'), feedState=$('#feed-state');
@@ -95,7 +96,7 @@ export async function navigate(id,params={},{fromHash=false}={}){
     if(location.hash!==h) history.replaceState(null,'',h);
   }
   try{
-    const mod=await import(SCREENS[id]);
+    const mod=await import(`${SCREENS[id]}?v=${VERSION}`);
     if(token!==mountToken) return;
     current=mod.default.mount(stage,{params,nav:navigate,meta:setMeta});
     if(current&&current.onKey) stage.dataset.keyed='1';
