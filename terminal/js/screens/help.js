@@ -1,4 +1,4 @@
-import { panel } from '../ui/components.js?v=45';
+import { panel } from '../ui/components.js?v=46';
 
 const KEYS=[
   ['F1','HELP','this page'],['F2','MKT','market monitor'],['F3','DES','security description'],
@@ -15,6 +15,8 @@ const NAVKEYS=[
   ['ALT 1-6','address a panel by number'],
   ['ALT L','cycle workspace size 1 / 2 / 4 / 6'],
   ['SPACE','cycle the chart timeframe (on GP)'],
+  ['← →','walk the candles on GP, read O H L C per bar'],
+  ['HOME / END','jump to the first or last bar on GP'],
   ['DEL','remove the highlighted alert rule (on ALRT)']
 ];
 const CMDS=[

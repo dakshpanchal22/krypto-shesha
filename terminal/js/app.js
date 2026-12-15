@@ -1,7 +1,7 @@
 // KRYPTO SHESHA terminal shell: workspaces, command line, function keys, tape, clocks.
-import { subscribe, get, health, errorOf } from './core/feeds.js?v=45';
-import { start as startAlerts, addRule as alertAdd } from './core/alerts.js?v=45';
-import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=45';
+import { subscribe, get, health, errorOf } from './core/feeds.js?v=46';
+import { start as startAlerts, addRule as alertAdd } from './core/alerts.js?v=46';
+import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=46';
 
 const SCREENS={
   help:'./screens/help.js', mkt:'./screens/mkt.js', des:'./screens/des.js', gp:'./screens/gp.js',
@@ -43,7 +43,8 @@ const wsEl=$('#ws'), tabsEl=$('#celltabs'), layEl=$('#lay'), cmdEl=$('#cmd'), su
       led=$('#led'), feedState=$('#feed-state'), mPanelsEl=$('#m-panels');
 
 const state={layout:'1',panels:[{cmd:'MKT'}],active:0};
-let history=[], histIdx=-1;
+let history=lsGet('ks.hist',[]), histIdx=-1;
+if(!Array.isArray(history)) history=[];
 
 /* ---------- boot ---------- */
 const bootEl=$('#boot'), bootStatus=$('#boot-status');
@@ -279,7 +280,12 @@ function screenForActive(id){
 function run(raw){
   const parsed=parseCommand(raw);
   if(!parsed) return;
-  if(raw&&raw.trim()){ history.push(raw.trim()); if(history.length>60) history.shift(); histIdx=-1; }
+  if(raw&&raw.trim()){
+    const t=raw.trim();
+    if(history[history.length-1]!==t) history.push(t);
+    if(history.length>80) history.shift();
+    histIdx=-1; lsSet('ks.hist',history);
+  }
   if(parsed.layout){ setLayout(parsed.layout); return; }
   if(parsed.alertRule){ const r=alertAdd(parsed.alertRule); setMeta(r?`alert set · ${r.label}`:'could not read that rule'); return; }
   if(parsed.action){ watchModify(parsed.action,parsed.sym); return; }

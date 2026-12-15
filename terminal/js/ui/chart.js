@@ -132,7 +132,18 @@ export function createChart(host,{onHover}={}){
 
   resize();
   return {
-    setData(next){ data=next||[]; draw(); },
+    setData(next){ data=next||[]; if(hoverIdx!=null) hoverIdx=Math.min(hoverIdx,Math.max(0,data.length-1)); draw(); },
+    setCursor(i){
+      if(i==null||!data.length){ hoverIdx=null; draw(); return null; }
+      hoverIdx=Math.max(0,Math.min(data.length-1,i)); draw(); return hoverIdx;
+    },
+    stepCursor(d){
+      const start=hoverIdx==null?data.length-1:hoverIdx;
+      return this.setCursor(start+d);
+    },
+    cursor(){ return hoverIdx; },
+    bar(){ return hoverIdx==null?null:data[hoverIdx]; },
+    bars(){ return data.length; },
     setMA(list){ mas=list; draw(); },
     redraw:draw,
     destroy(){ ro.disconnect(); host.innerHTML=''; }

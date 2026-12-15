@@ -1,8 +1,8 @@
-import { subscribe, get } from '../core/feeds.js?v=45';
-import { panel, kv } from '../ui/components.js?v=45';
-import { createChart } from '../ui/chart.js?v=45';
-import { fmtPrice, fmtPct, fmtCompact, cls, esc, pctChange } from '../core/util.js?v=45';
-import * as V from '../data/venues.js?v=45';
+import { subscribe, get } from '../core/feeds.js?v=46';
+import { panel, kv } from '../ui/components.js?v=46';
+import { createChart } from '../ui/chart.js?v=46';
+import { fmtPrice, fmtPct, fmtCompact, cls, esc, pctChange } from '../core/util.js?v=46';
+import * as V from '../data/venues.js?v=46';
 
 const TFS=[['1m','1m'],['5m','5m'],['15m','15m'],['1h','1h'],['4h','4h'],['1d','1d']];
 
@@ -26,7 +26,7 @@ export default {
 
     function paintTf(){
       tfHost.innerHTML=`<div class="tf">${TFS.map(([k,l])=>`<button data-tf="${k}" class="${k===tf?'on':''}">${l.toUpperCase()}</button>`).join('')}
-        <span class="hint" style="margin-left:10px">SPACE or [ ] cycles timeframe · type a symbol + GP to switch asset</span></div>`;
+        <span class="hint" style="margin-left:10px">SPACE or [ ] cycles timeframe · ← → walk the bars · ESC leaves the cursor</span></div>`;
       tfHost.querySelectorAll('button').forEach(b=>b.onclick=()=>{ tf=b.dataset.tf; paintTf(); load(); });
     }
     async function load(){
@@ -72,6 +72,25 @@ export default {
     ctx.meta(`GP ${sym} · ${tf} · ${candles.length||300} bars from OKX`);
     return {destroy(){ off(); chart.destroy(); },
       onKey(e){
+        if(['ArrowLeft','ArrowRight','Home','End','Escape'].includes(e.key)){
+          const n=candles.length;
+          if(!n) return false;
+          if(e.key==='Escape'){ chart.setCursor(null); ctx.meta(`GP ${sym} · ${tf.toUpperCase()}`); return true; }
+          let i=chart.cursor();
+          if(i==null) i=n-1;
+          if(e.key==='ArrowLeft') i-=1;
+          else if(e.key==='ArrowRight') i+=1;
+          else if(e.key==='Home') i=0;
+          else if(e.key==='End') i=n-1;
+          const at=chart.setCursor(i);
+          const c=chart.bar();
+          if(c&&at!=null){
+            const d=new Date(c.t);
+            const stamp=d.toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
+            ctx.meta(`BAR ${at+1}/${n} · ${stamp} · O ${fmtPrice(c.o)} H ${fmtPrice(c.h)} L ${fmtPrice(c.l)} C ${fmtPrice(c.c)} · vol ${fmtCompact(c.v)}`);
+          }
+          return true;
+        }
         const step=e.key===']'?1:e.key==='['?-1:e.code==='Space'?1:0;
         if(!step) return false;
         const i=TFS.findIndex(t=>t[0]===tf);
