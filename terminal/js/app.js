@@ -1,9 +1,9 @@
 // KRYPTO SHESHA terminal shell: workspaces, command line, function keys, tape, clocks.
-import { subscribe, get, health, errorOf, healthList } from './core/feeds.js?v=76';
-import { start as startAlerts, addRule as alertAdd } from './core/alerts.js?v=76';
-import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=76';
-import * as V from './data/venues.js?v=76';
-import { list as watchList } from './core/watchlist.js?v=76';
+import { subscribe, get, health, errorOf, healthList } from './core/feeds.js?v=77';
+import { start as startAlerts, addRule as alertAdd } from './core/alerts.js?v=77';
+import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=77';
+import * as V from './data/venues.js?v=77';
+import { list as watchList } from './core/watchlist.js?v=77';
 
 const SCREENS={
   help:'./screens/help.js', mkt:'./screens/mkt.js', des:'./screens/des.js', gp:'./screens/gp.js',
@@ -446,19 +446,34 @@ function paintRail(){
 }
 paintRail();
 
-const warnEl=$('#warn'), warnBad=new Set();
+const warnEl=$('#warn'), warnBad=new Set(), warnSlow=new Set(), feedStart=Date.now();
 function paintWarn(){
   if(!warnEl) return;
-  const names=[...warnBad];
-  warnEl.hidden=!names.length;
-  if(names.length) warnEl.textContent=`${names.join(' + ')} NOT ANSWERING — RETRYING. PANELS THAT NEED IT STAY EMPTY.`;
+  const bad=[...warnBad];
+  const slow=[...warnSlow].filter(x=>!bad.includes(x));
+  const parts=[];
+  if(bad.length) parts.push(`${bad.join(' + ')} NOT ANSWERING — RETRYING`);
+  if(slow.length) parts.push(`${slow.join(' + ')} SLOW — WAITING ON DATA`);
+  warnEl.hidden=!parts.length;
+  if(parts.length) warnEl.textContent=parts.join(' · ')+' · PANELS THAT NEED IT STAY EMPTY.';
 }
 function feedWatch(label){
   return (d,m)=>{
-    if(m&&m.error&&(!d||!d.length)) warnBad.add(label); else warnBad.delete(label);
+    const ok=!!(d&&d.length);
+    if(m&&m.error&&!ok) warnBad.add(label); else warnBad.delete(label);
+    if(ok) warnSlow.delete(label);
     paintWarn();
   };
 }
+/* a feed that has not answered in the first ten seconds says so, rather than waiting out the retry */
+setInterval(()=>{
+  for(const [name,label] of [['spot','OKX SPOT'],['swaps','OKX SWAPS']]){
+    const d=get(name);
+    if(d&&d.length){ warnSlow.delete(label); continue; }
+    if(Date.now()-feedStart>9000) warnSlow.add(label); else warnSlow.delete(label);
+  }
+  paintWarn();
+},3000);
 subscribe('spot',feedWatch('OKX SPOT'));
 subscribe('swaps',feedWatch('OKX SWAPS'));
 subscribe('spot',()=>paintQuote());
