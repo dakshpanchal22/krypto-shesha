@@ -1,7 +1,7 @@
 // Local alerts: rules live in the browser, the engine runs while the tab is open.
-import { get } from './feeds.js?v=41';
-import * as V from '../data/venues.js?v=41';
-import { lsGet, lsSet, fmtPrice, fmtCompact, esc } from './util.js?v=41';
+import { get } from './feeds.js?v=42';
+import * as V from '../data/venues.js?v=42';
+import { lsGet, lsSet, fmtPrice, fmtCompact, esc } from './util.js?v=42';
 
 const RULES='ks.alerts', LOG='ks.alertlog';
 const state=new Map();          // rule id -> {armed, lastSign, lastFire, seen}
@@ -86,6 +86,10 @@ function toast(entry){
 }
 
 function fire(rule,text){
+  const st=state.get(rule.id);
+  const now=Date.now();
+  if(st&&st.lastFire&&now-st.lastFire<60000) return;
+  if(st) st.lastFire=now;
   const d=new Date();
   const entry={id:rule.id,text,clock:d.toTimeString().slice(0,8),ts:Date.now(),sym:rule.sym};
   const l=logEntries(); l.unshift(entry); lsSet(LOG,l.slice(0,120));
@@ -136,14 +140,19 @@ async function candlesOf(sym){
 }
 
 export function start(){
-  if(started) return; started=true;
+  if(started||window.__ksAlertsStarted) return;
+  started=true; window.__ksAlertsStarted=true;
   setInterval(tick,8000);
   setTimeout(tick,1500);
 }
+let lastTickAt=0;
 
 let ticking=false;
 async function tick(){
-  if(ticking) return; ticking=true;
+  if(ticking) return;
+  const now=Date.now();
+  if(now-lastTickAt<5000) return;
+  lastTickAt=now; ticking=true;
   try{
     for(const rule of rules()){
       const st=state.get(rule.id)||{armed:true};
