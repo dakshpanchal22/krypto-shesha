@@ -1,7 +1,7 @@
 // Local alerts: rules live in the browser, the engine runs while the tab is open.
-import { get } from './feeds.js?v=44';
-import * as V from '../data/venues.js?v=44';
-import { lsGet, lsSet, fmtPrice, fmtCompact, esc } from './util.js?v=44';
+import { get } from './feeds.js?v=45';
+import * as V from '../data/venues.js?v=45';
+import { lsGet, lsSet, fmtPrice, fmtCompact, esc } from './util.js?v=45';
 
 const RULES='ks.alerts', LOG='ks.alertlog';
 const state=new Map();          // rule id -> {armed, lastSign, lastFire, seen}
@@ -117,8 +117,16 @@ async function spotRow(sym){
   return Array.isArray(rows)?rows.find(r=>r.sym===sym):undefined;
 }
 async function fundingOf(sym){
-  const d=await V.okxFunding(`${sym}-USDT`);
-  return d&&isFinite(d.rate)?d.rate:NaN;
+  let rate=NaN;
+  try{ const d=await V.okxFunding(`${sym}-USDT-SWAP`); if(d&&isFinite(d.rate)) rate=d.rate; }catch(e){}
+  if(!isFinite(rate)){
+    try{
+      const m=await feed('funding',60000,V.bitgetFundingAll);
+      const f=m&&typeof m.get==='function'?m.get(sym):null;
+      if(f&&isFinite(f.rate)) rate=f.rate;
+    }catch(e){}
+  }
+  return rate;
 }
 async function spotPrice(sym){
   const r=await spotRow(sym);
