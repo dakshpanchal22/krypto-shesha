@@ -36,7 +36,7 @@ export function fmtSz(v){
   const a=Math.abs(v);
   return a>=1?v.toFixed(3):a>=0.01?v.toFixed(4):a>=0.0001?v.toFixed(6):v.toFixed(8);
 }
-export function fmtPct(v,d=2){ if(!isNum(v)) return '—'; return (v>0?'+':'')+v.toFixed(d)+'%'; }
+export function fmtPct(v,d=2){ if(!isNum(v)) return '—'; const z=Math.abs(v)<0.5*Math.pow(10,-d)?0:v; return (z>0?'+':'')+z.toFixed(d)+'%'; }
 export function fmtNum(v,d=0){ if(!isNum(v)) return '—'; return v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}); }
 export const cls=v=>!isNum(v)?'flat':v>0?'up':v<0?'down':'flat';
 export const signCls=v=>cls(v);
