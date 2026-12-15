@@ -1,4 +1,4 @@
-import { panel } from '../ui/components.js?v=40';
+import { panel } from '../ui/components.js?v=41';
 
 const KEYS=[
   ['F1','HELP','this page'],['F2','MKT','market monitor'],['F3','DES','security description'],
@@ -20,7 +20,11 @@ const NAVKEYS=[
 const CMDS=[
   ['BTC GP','chart for BTC'],['BTC DES','security page'],['BOOK ETH','depth for ETH'],
   ['OPT ETH','ETH options'],['ADD SOL','add to watchlist'],['DEL SOL','remove from watchlist'],
-  ['MKT','whole market'],['SCRN','screener'],['NEWS','wires'],['HELP','this page']
+  ['MKT','whole market'],['SCRN','screener'],['NEWS','wires'],['HELP','this page'],
+  ['ALRT BTC > 90000','alert: price crosses a level'],['ALRT SOL FUNDING > 0.05','alert: funding above % per 8h'],
+  ['ALRT BTC OI 5','alert: open interest moves 5%'],['ALRT ETH BASIS 0.15','alert: perp basis reaches a band'],
+  ['ALRT BTC MOVE 5','alert: 24h move reaches 5%'],['ALRT BTC VOL 3','alert: volume 3x the average'],
+  ['ALRT BTC PRINT 500000','alert: single print over $500K']
 ];
 const SOURCES=[
   ['OKX','spot prices, candles, order book, trades, open interest'],

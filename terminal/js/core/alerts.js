@@ -1,7 +1,7 @@
 // Local alerts: rules live in the browser, the engine runs while the tab is open.
-import { get } from './feeds.js?v=40';
-import * as V from '../data/venues.js?v=40';
-import { lsGet, lsSet, fmtPrice, fmtCompact, esc } from './util.js?v=40';
+import { get } from './feeds.js?v=41';
+import * as V from '../data/venues.js?v=41';
+import { lsGet, lsSet, fmtPrice, fmtCompact, esc } from './util.js?v=41';
 
 const RULES='ks.alerts', LOG='ks.alertlog';
 const state=new Map();          // rule id -> {armed, lastSign, lastFire, seen}
@@ -25,7 +25,30 @@ export function parseRule(text){
   if(!sym) return null;
   const rest=parts.slice(1);
   const head=rest[0];
-  if(['FUNDING','FUND','FUNDINGFLIP'].includes(head)) return {kind:'funding',sym,label:`${sym} funding flips sign`};
+  const opOf=t=>['>','ABOVE','OVER','CROSS','UP'].includes(t)?'>':['<','BELOW','UNDER','DOWN'].includes(t)?'<':null;
+  const num=t=>{ const n=parseFloat(String(t||'').replace(/[^0-9.\-]/g,'')); return isFinite(n)?n:NaN; };
+  if(['FUNDING','FUND','FUNDINGFLIP'].includes(head)){
+    const op=opOf(rest[1]), lvl=num(rest[2]);
+    if(op&&isFinite(lvl)) return {kind:'fundlevel',sym,op,level:lvl,label:`${sym} funding ${op==='>'?'above':'below'} ${lvl}% per 8h`};
+    return {kind:'funding',sym,label:`${sym} funding flips sign`};
+  }
+  if(['OI','OPENINT','OPEN-INTEREST'].includes(head)){
+    const pct=num(rest[1]);
+    if(isFinite(pct)&&pct!==0) return {kind:'oi',sym,pct,label:`${sym} open interest ${pct>0?'up':'down'} ${Math.abs(pct)}% since the rule was set`};
+    return null;
+  }
+  if(['BASIS','PREMIUM'].includes(head)){
+    const op=opOf(rest[1]), lvl=num(rest[2]);
+    if(op&&isFinite(lvl)) return {kind:'basis',sym,op,level:lvl,label:`${sym} perp basis ${op==='>'?'above':'below'} ${lvl}%`};
+    const abs=num(rest[1]);
+    if(isFinite(abs)&&abs>0) return {kind:'basis',sym,op:'abs',level:abs,label:`${sym} perp basis reaches ±${abs}%`};
+    return null;
+  }
+  if(['MOVE','24H','CHG','CHANGE'].includes(head)){
+    const pct=num(rest[1]);
+    if(isFinite(pct)&&pct>0) return {kind:'move',sym,pct,label:`${sym} 24h move reaches ±${pct}%`};
+    return null;
+  }
   if(['VOL','VOLUME','SPIKE'].includes(head)){
     const mult=Math.max(1.5,Math.min(20,parseFloat(rest[1])||3));
     return {kind:'vol',sym,mult,label:`${sym} 1m volume ≥ ${mult}× the 20-bar average`};
@@ -82,6 +105,27 @@ async function fundingOf(sym){
   const d=await V.okxFunding(`${sym}-USDT`);
   return d&&isFinite(d.rate)?d.rate:NaN;
 }
+function swapPrice(sym){
+  const rows=get('swaps');
+  if(!Array.isArray(rows)) return NaN;
+  const r=rows.find(x=>x.sym===sym);
+  return r?r.last:NaN;
+}
+function chg24(sym){
+  const rows=get('spot');
+  if(!Array.isArray(rows)) return NaN;
+  const r=rows.find(x=>x.sym===sym);
+  return r?r.chg:NaN;
+}
+function oiUsd(sym){
+  const m=get('oi');
+  return m&&typeof m.get==='function'?m.get(sym):NaN;
+}
+function basisPct(sym){
+  const sp=spotPrice(sym), pp=swapPrice(sym);
+  if(!isFinite(sp)||!isFinite(pp)||!sp) return NaN;
+  return (pp/sp-1)*100;
+}
 async function candlesOf(sym){
   const t=throttle.get(sym);
   if(t&&Date.now()-t.at<30000) return t.candles;
@@ -118,6 +162,35 @@ async function tick(){
           if(st.lastSign===undefined) st.lastSign=sign;
           else if(sign!==st.lastSign&&sign!==0){ fire(rule,`${rule.sym} funding flipped ${st.lastSign>0?'+':''}${(st.lastSign*100).toFixed(4)}% → ${(f*100).toFixed(4)}%`); st.lastSign=sign; }
           else st.lastSign=sign;
+        } else if(rule.kind==='fundlevel'){
+          const f=await fundingOf(rule.sym);
+          if(!isFinite(f)) continue;
+          const pct=f*100;
+          const cond=rule.op==='>'?pct>rule.level:pct<rule.level;
+          if(st.armed&&cond){ fire(rule,`${rule.sym} funding ${rule.op==='>'?'above':'below'} ${rule.level}% · now ${pct.toFixed(4)}%`); st.armed=false; }
+          else if(!st.armed&&!cond){ st.armed=true; }
+        } else if(rule.kind==='oi'){
+          const cur=oiUsd(rule.sym);
+          if(!isFinite(cur)||!cur) continue;
+          if(!isFinite(st.base)){ st.base=cur; st.baseAt=Date.now(); continue; }
+          const delta=(cur/st.base-1)*100;
+          const hit=rule.pct>0?delta>=rule.pct:delta<=-Math.abs(rule.pct);
+          if(hit&&(!st.lastFire||Date.now()-st.lastFire>600000)){
+            fire(rule,`${rule.sym} open interest ${delta>0?'+':''}${delta.toFixed(1)}% since ${new Date(st.baseAt).toTimeString().slice(0,5)} · $${fmtCompact(cur)}`);
+            st.base=cur; st.baseAt=Date.now(); st.lastFire=Date.now();
+          }
+        } else if(rule.kind==='basis'){
+          const b=basisPct(rule.sym);
+          if(!isFinite(b)) continue;
+          const cond=rule.op==='abs'?Math.abs(b)>=rule.level:(rule.op==='>'?b>rule.level:b<rule.level);
+          if(st.armed&&cond){ fire(rule,`${rule.sym} basis ${b>0?'+':''}${b.toFixed(3)}% (perp vs spot)`); st.armed=false; }
+          else if(!st.armed&&!cond){ st.armed=true; }
+        } else if(rule.kind==='move'){
+          const c=chg24(rule.sym);
+          if(!isFinite(c)) continue;
+          const cond=Math.abs(c)>=rule.pct;
+          if(st.armed&&cond){ fire(rule,`${rule.sym} ${c>0?'+':''}${c.toFixed(2)}% on the day`); st.armed=false; }
+          else if(!st.armed&&Math.abs(c)<rule.pct*0.8){ st.armed=true; }
         } else if(rule.kind==='vol'){
           const cs=await candlesOf(rule.sym);
           if(!cs||cs.length<21) continue;

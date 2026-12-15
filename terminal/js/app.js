@@ -1,7 +1,7 @@
 // KRYPTO SHESHA terminal shell: workspaces, command line, function keys, tape, clocks.
-import { subscribe, get, health, errorOf } from './core/feeds.js?v=40';
-import { start as startAlerts, addRule as alertAdd } from './core/alerts.js?v=40';
-import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=40';
+import { subscribe, get, health, errorOf } from './core/feeds.js?v=41';
+import { start as startAlerts, addRule as alertAdd } from './core/alerts.js?v=41';
+import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=41';
 
 const SCREENS={
   help:'./screens/help.js', mkt:'./screens/mkt.js', des:'./screens/des.js', gp:'./screens/gp.js',
@@ -315,6 +315,10 @@ const RULE_TPL=[
   {suf:'> 100000',t:'price crosses above a level'},
   {suf:'< 80000',t:'price crosses below a level'},
   {suf:'FUNDING',t:'funding rate flips sign'},
+  {suf:'FUNDING > 0.05',t:'funding above a percent per 8h'},
+  {suf:'OI 5',t:'open interest moves 5%'},
+  {suf:'BASIS 0.15',t:'perp basis reaches a band'},
+  {suf:'MOVE 5',t:'24h move reaches 5%'},
   {suf:'VOL 3',t:'1m volume >= 3x 20-bar average'},
   {suf:'PRINT 500000',t:'single print >= $500K'}
 ];
