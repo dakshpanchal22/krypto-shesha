@@ -1,13 +1,13 @@
-import { subscribe } from '../core/feeds.js?v=91';
-import { panel, kv } from '../ui/components.js?v=91';
-import { fmtPrice, fmtCompact, cls, esc } from '../core/util.js?v=91';
-import * as V from '../data/venues.js?v=91';
+import { subscribe } from '../core/feeds.js?v=92';
+import { panel, kv } from '../ui/components.js?v=92';
+import { fmtPrice, fmtCompact, cls, esc } from '../core/util.js?v=92';
+import * as V from '../data/venues.js?v=92';
 
 export default {
   id:'book', title:'ORDER BOOK & TAPE',
   mount(host,ctx){
     const sym=ctx.params.sym||'BTC', inst=`${sym}-USDT`;
-    host.style.gridTemplateColumns='1.15fr 1fr';
+    host.style.gridTemplateColumns='1.35fr 1fr';
     host.style.gridTemplateRows='1fr 1fr';
     host.style.gridTemplateAreas='"bk tape" "bk stats"';
     host.innerHTML=[
@@ -29,18 +29,20 @@ export default {
         let ca=0, cb=0;
         const askCum=asks.map(r=>{ ca+=r.sz*r.px; return ca; });
         const bidCum=bids.map(r=>{ cb+=r.sz*r.px; return cb; });
-        const maxA=ca||1, maxB=cb||1;
+        const maxCum=Math.max(ca,cb)||1;
+        const fmtSz=v=>v>=1?v.toFixed(3):v>=0.01?v.toFixed(4):v>=0.0001?v.toFixed(6):v.toFixed(8);
         const row=(px,sz,cum,max,side)=>`<div class="book-row ${side}"><span class="depth" style="width:${Math.min(100,cum/max*100).toFixed(1)}%"></span>`+
-          `<span class="${side==='bid'?'up':'down'}">${fmtPrice(px)}</span><span>${sz.toFixed(3)}</span><span>${fmtCompact(cum)}</span></div>`;
-        const askRows=asks.map((r,i)=>row(r.px,r.sz,askCum[i],maxA,'ask')).reverse().join('');
-        const bidRows=bids.map((r,i)=>row(r.px,r.sz,bidCum[i],maxB,'bid')).join('');
+          `<span class="${side==='bid'?'up':'down'}">${fmtPrice(px)}</span><span>${fmtSz(sz)}</span><span>${fmtCompact(cum)}</span></div>`;
+        const askRows=asks.map((r,i)=>row(r.px,r.sz,askCum[i],maxCum,'ask')).reverse().join('');
+        const bidRows=bids.map((r,i)=>row(r.px,r.sz,bidCum[i],maxCum,'bid')).join('');
         bookEl.innerHTML=`<div class="book-head"><span>PRICE</span><span>SIZE</span><span>CUM</span></div>
           <div class="book-asks">${askRows}</div>
           <div class="book-mid"><span class="amber">${fmtPrice(mid)}</span><span class="hint">spread ${((bestAsk-bestBid)/bestAsk*100).toFixed(3)}%</span></div>
           <div class="book-bids">${bidRows}</div>`;
-        tapeEl.innerHTML=`<div class="book-head"><span>PRICE</span><span>SIZE</span><span>TIME</span></div>`+
-          t.slice(0,34).map(x=>`<div><span class="${x.side==='buy'?'up':'down'}">${fmtPrice(x.px)}</span>
-            <span>${x.sz.toFixed(4)}</span><span>${new Date(x.ts).toLocaleTimeString('en-GB')}</span></div>`).join('');
+        tapeEl.innerHTML=`<div class="book-head"><span>PRICE</span><span>SIZE</span><span>NOTIONAL</span><span>TIME</span></div>`+
+          t.slice(0,34).map(x=>`<div><span class="${x.side==='buy'?'up':'down'}">${fmtPrice(x.px)}</span>`+
+            `<span>${fmtSz(x.sz)}</span><span>${'$'+fmtCompact(x.px*x.sz)}</span>`+
+            `<span>${new Date(x.ts).toLocaleTimeString('en-GB')}</span></div>`).join('');
         const bidVol=bids.reduce((s,r)=>s+r.sz*r.px,0), askVol=asks.reduce((s,r)=>s+r.sz*r.px,0);
         const imb=bidVol/(bidVol+askVol)*100;
         if(prevMid!=null){ midHistory.push(mid-prevMid); if(midHistory.length>30) midHistory.shift(); }
@@ -60,7 +62,7 @@ export default {
             ['30-tick drift',`<span class="${cls(move)}">${move.toFixed(4)}</span>`],
             ['Trades seen',String(t.length)]
           ])}
-          <div class="hint" style="margin-top:9px;line-height:1.7">Depth is the top 30 levels each side; the ladder trims to what fits. Bars show size relative to the largest resting order.</div>`;
+          <div class="hint" style="margin-top:9px;line-height:1.7">Bars are cumulative notional from the spread outward, both sides scaled to the larger of the two. Book imbalance above is the precise comparison. The ladder trims to what fits.</div>`;
       }catch(e){ bookEl.innerHTML='<div class="empty err">book unavailable</div>'; }
     }
     pull();
