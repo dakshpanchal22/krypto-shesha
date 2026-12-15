@@ -188,6 +188,10 @@ td.sym{color:var(--text);letter-spacing:.04em} td.sym .q{color:var(--dim2);font-
 .corr-wrap{padding:4px 8px;overflow:auto;flex:1 1 auto;min-height:0}
 table.corr{border-collapse:collapse;font-size:10px;width:100%;font-variant-numeric:tabular-nums}
 table.corr th,table.corr td{padding:1px 3px;text-align:right;white-space:nowrap}
+table.comp th,table.comp td{padding:3px 8px;white-space:nowrap;font-variant-numeric:tabular-nums}
+table.comp th.on{color:var(--amber);background:#1a1206}
+table.comp tbody tr:hover td{background:#10161a}
+table.comp td svg{min-width:60px}
 table.corr th:first-child,table.corr td:first-child{text-align:left;color:var(--dim2);letter-spacing:.08em}
 table.corr thead th{color:var(--dim2);font-weight:400;letter-spacing:.08em;border-bottom:1px solid var(--line)}
 table.corr tbody tr:hover td{background:#12181d}

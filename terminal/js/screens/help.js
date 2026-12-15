@@ -1,4 +1,4 @@
-import { panel } from '../ui/components.js?v=51';
+import { panel } from '../ui/components.js?v=52';
 
 const KEYS=[
   ['F1','HELP','this page'],['F2','MKT','market monitor'],['F3','DES','security description'],
@@ -17,11 +17,13 @@ const NAVKEYS=[
   ['SPACE','cycle the chart timeframe (on GP)'],
   ['← →','walk the candles on GP, read O H L C per bar'],
   ['HOME / END','jump to the first or last bar on GP'],
+  ['← →','pick a column on COMPARE, ENTER opens it'],
+  ['[ ]','change the comparison window on COMPARE'],
   ['DEL','remove the highlighted alert rule (on ALRT)']
 ];
 const CMDS=[
   ['BTC GP','chart for BTC'],['BTC DES','security page'],['BOOK ETH','depth for ETH'],
-  ['OPT ETH','ETH options'],['ADD SOL','add to watchlist'],['DEL SOL','remove from watchlist'],
+  ['OPT ETH','ETH options'],['COMP BTC ETH SOL','contracts side by side'],['ADD SOL','add to watchlist'],['DEL SOL','remove from watchlist'],
   ['MKT','whole market'],['SCRN','screener'],['NEWS','wires'],['HELP','this page'],
   ['ALRT BTC > 90000','alert: price crosses a level'],['ALRT SOL FUNDING > 0.05','alert: funding above % per 8h'],
   ['ALRT BTC OI 5','alert: open interest moves 5%'],['ALRT ETH BASIS 0.15','alert: perp basis reaches a band'],

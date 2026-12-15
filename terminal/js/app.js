@@ -1,18 +1,18 @@
 // KRYPTO SHESHA terminal shell: workspaces, command line, function keys, tape, clocks.
-import { subscribe, get, health, errorOf } from './core/feeds.js?v=51';
-import { start as startAlerts, addRule as alertAdd } from './core/alerts.js?v=51';
-import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=51';
+import { subscribe, get, health, errorOf } from './core/feeds.js?v=52';
+import { start as startAlerts, addRule as alertAdd } from './core/alerts.js?v=52';
+import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=52';
 
 const SCREENS={
   help:'./screens/help.js', mkt:'./screens/mkt.js', des:'./screens/des.js', gp:'./screens/gp.js',
   book:'./screens/book.js', deriv:'./screens/deriv.js', opt:'./screens/opt.js', news:'./screens/news.js',
   scrn:'./screens/scrn.js', watch:'./screens/watch.js', defi:'./screens/defi.js', macro:'./screens/macro.js',
-  flow:'./screens/flow.js', alerts:'./screens/alerts.js'
+  flow:'./screens/flow.js', alerts:'./screens/alerts.js', comp:'./screens/comp.js'
 };
 const TITLES={help:'HELP',mkt:'MARKETS',des:'SECURITY',gp:'GRAPH',book:'BOOK',deriv:'DERIVATIVES',
-  opt:'OPTIONS',news:'NEWS',scrn:'SCREENER',watch:'WATCHLIST',defi:'DEFI',macro:'MACRO',flow:'ORDER FLOW',alerts:'ALERTS'};
+  opt:'OPTIONS',news:'NEWS',scrn:'SCREENER',watch:'WATCHLIST',defi:'DEFI',macro:'MACRO',flow:'ORDER FLOW',alerts:'ALERTS',comp:'COMPARE'};
 const MNEM={help:'HELP',mkt:'MKT',des:'DES',gp:'GP',book:'BOOK',deriv:'DERIV',opt:'OPT',news:'NEWS',
-  scrn:'SCRN',watch:'WATCH',defi:'DEFI',macro:'MACRO',flow:'FLOW',alerts:'ALRT'};
+  scrn:'SCRN',watch:'WATCH',defi:'DEFI',macro:'MACRO',flow:'FLOW',alerts:'ALRT',comp:'COMP'};
 const SYM_SCREENS=['des','gp','book','opt','flow'];
 const FKEYS=[['F1','HELP','help'],['F2','MKT','mkt'],['F3','DES','des'],['F4','GP','gp'],['F5','BOOK','book'],
   ['F6','DERIV','deriv'],['F7','OPT','opt'],['F8','NEWS','news'],['F9','SCRN','scrn'],['F10','WATCH','watch'],
@@ -97,6 +97,16 @@ function parseCommand(raw){
     const n=parts[1]?parts[1].replace(/[^1246]/g,''):'1';
     return {layout:LAYOUTS.includes(n)?n:'1'};
   }
+  const COMP=['COMP','COMPARE','CMP','VS'];
+  if(COMP.includes(parts[0])){
+    const list=parts.slice(1).map(p=>normalizeSymbol(p)).filter(Boolean).slice(0,4);
+    return {screen:'comp', syms:list.length?list:['BTC','ETH']};
+  }
+  const ci=parts.findIndex(p=>COMP.includes(p));
+  if(ci>0){
+    const list=parts.filter((p,i)=>i!==ci).map(p=>normalizeSymbol(p)).filter(Boolean).slice(0,4);
+    return {screen:'comp', syms:list.length?list:['BTC','ETH']};
+  }
   const m=parts.map(p=>ALIASES[p]);
   if(m[0]) return {screen:m[0], sym:parts[1]?normalizeSymbol(parts[1]):undefined};
   if(m[1]) return {screen:m[1], sym:normalizeSymbol(parts[0])};
@@ -104,6 +114,7 @@ function parseCommand(raw){
 }
 function cmdFor(screen,params){
   const m=MNEM[screen]||screen.toUpperCase();
+  if(screen==='comp') return `COMP ${((params&&params.syms)||['BTC','ETH']).join(' ')}`;
   if(SYM_SCREENS.includes(screen)&&params&&params.sym) return `${params.sym} ${m}`;
   return m;
 }
@@ -190,7 +201,7 @@ async function mountPanel(i){
       p.ro.observe(p.bodyEl);
     }
     p.inst=mod.default.mount(p.bodyEl,{
-      params:{sym:parsed.sym},
+      params:{sym:parsed.sym, syms:parsed.syms, win:parsed.win},
       nav:(id,pr)=>setPanelCmd(i,cmdFor(id,pr)),
       meta:txt=>{ if(p.metaEl) p.metaEl.textContent=txt||''; if(state.panels.length===1) scrMeta.textContent=txt||''; }
     });
@@ -225,7 +236,8 @@ function setLayout(l){
 function headTitle(){
   if(state.panels.length===1){
     const q=parseCommand(state.panels[0].cmd)||{screen:'mkt'};
-    scrTitle.textContent=(TITLES[q.screen]||'MARKETS')+(q.sym?' · '+q.sym:'');
+    const tail=q.screen==='comp'?((q.syms||[]).join(' ')):(q.sym||'');
+    scrTitle.textContent=(TITLES[q.screen]||'MARKETS')+(tail?' · '+tail:'');
   } else {
     scrTitle.textContent=`WORKSPACE · ${state.panels.length} PANELS`;
   }
@@ -313,6 +325,7 @@ const FNS=[
   {m:'WATCH',id:'watch',t:'WATCHLIST',arg:''},
   {m:'DEFI',id:'defi',t:'DEFI TVL',arg:''},
   {m:'MACRO',id:'macro',t:'MACRO / SENTIMENT',arg:''},
+  {m:'COMP',id:'comp',t:'COMPARE CONTRACTS',arg:'SYMS'},
   {m:'ALRT',id:'alerts',t:'ALERTS + LOG',arg:'RULE'},
   {m:'HELP',id:'help',t:'COMMAND REFERENCE',arg:''}
 ];
@@ -404,6 +417,9 @@ function suggest(){
             push({cmd:`ALRT ${full}`,desc:r.t,cmdHtml:`ALRT ${hl(full,typed)}`});
         }
       }
+    } else if(['COMP','COMPARE','CMP','VS'].includes(t0)){
+      for(const s of spotSyms().filter(s=>s.startsWith(t1)).slice(0,4))
+        push({cmd:`COMP ${s}`,desc:'COMPARE WITH A SECOND CONTRACT',cmdHtml:`COMP ${hl(s,t1)}`});
     } else if(['WS','LAYOUT','GRID','PANEL'].includes(t0)){
       for(const l of LAYOUTS) if(!t1||l.startsWith(t1)) push({cmd:`WS ${l}`,desc:`${l}-PANEL WORKSPACE`,arg:'1/2/4/6'});
     } else if(['ADD','DEL','REMOVE','RM'].includes(t0)){
