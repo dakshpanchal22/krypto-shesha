@@ -1,7 +1,8 @@
 // KRYPTO SHESHA terminal shell: workspaces, command line, function keys, tape, clocks.
-import { subscribe, get, health, errorOf, healthList } from './core/feeds.js?v=60';
-import { start as startAlerts, addRule as alertAdd } from './core/alerts.js?v=60';
-import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=60';
+import { subscribe, get, health, errorOf, healthList } from './core/feeds.js?v=61';
+import { start as startAlerts, addRule as alertAdd } from './core/alerts.js?v=61';
+import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=61';
+import * as V from './data/venues.js?v=61';
 
 const SCREENS={
   help:'./screens/help.js', mkt:'./screens/mkt.js', des:'./screens/des.js', gp:'./screens/gp.js',
@@ -42,7 +43,7 @@ const $=s=>document.querySelector(s);
 const wsEl=$('#ws'), tabsEl=$('#celltabs'), layEl=$('#lay'), cmdEl=$('#cmd'), sugEl=$('#sug'),
       fkeysEl=$('#fkeys'), tapeEl=$('#tape'), scrTitle=$('#scr-title'), scrMeta=$('#scr-meta'),
       led=$('#led'), feedState=$('#feed-state'), mPanelsEl=$('#m-panels'),
-      sClockEl=$('#s-clock'), sFeedsEl=$('#s-feeds'), sNoteEl=$('#s-note');
+      sClockEl=$('#s-clock'), sFeedsEl=$('#s-feeds'), sNoteEl=$('#s-note'), qstripEl=$('#qstrip');
 
 const state={layout:'1',panels:[{cmd:'MKT'}],active:0};
 let history=lsGet('ks.hist',[]), histIdx=-1;
@@ -200,6 +201,7 @@ function setActive(i){
   state.panels.forEach((p,idx)=>p.el&&p.el.classList.toggle('active',idx===i));
   tabsEl.querySelectorAll('button').forEach((b,idx)=>b.classList.toggle('on',idx===i));
   updateMPanels();
+  paintQuote();
   save();
 }
 function buildTabs(){
@@ -257,7 +259,7 @@ function setPanelCmd(i,raw){
   p.cmd=(raw||'').trim().toUpperCase()||'MKT';
   const input=p.el&&p.el.querySelector('.ccmd input');
   if(input) input.value=p.cmd;
-  buildTabs(); mountPanel(i); save(); writeHash(); headTitle();
+  buildTabs(); mountPanel(i); save(); writeHash(); headTitle(); paintQuote();
 }
 function setLayout(l){
   if(!LAYOUTS.includes(l)) l='1';
@@ -349,6 +351,56 @@ $('#cmd-form').addEventListener('submit',e=>{
   const v=sel?sel.querySelector('b').textContent.trim():cmdEl.value;
   cmdEl.value=''; hideSug(); run(v);
 });
+
+/* ---------- quote strip: the active panel's contract ---------- */
+let qSym='', q1m=NaN, q1mAt=0, q1mBusy=false;
+function activeSym(){
+  const p=state.panels[state.active];
+  if(!p) return '';
+  const q=parseCommand(p.cmd)||{};
+  return q.sym||(q.syms&&q.syms[0])||'';
+}
+function paintQuote(){
+  if(!qstripEl) return;
+  const sym=activeSym();
+  if(!sym){ qstripEl.hidden=true; qSym=''; return; }
+  const changed=sym!==qSym;
+  if(changed){ qSym=sym; q1m=NaN; q1mAt=0; }
+  qstripEl.hidden=false;
+  const spot=(get('spot')||[]).find(r=>r.sym===sym);
+  const swap=(get('swaps')||[]).find(r=>r.sym===sym);
+  const ref=swap||spot;
+  const fund=get('funding');
+  const f=fund&&typeof fund.get==='function'?fund.get(sym):null;
+  const rate=f&&isFinite(f.rate)?f.rate*100:NaN;
+  const mid=spot&&spot.bid&&spot.ask?(spot.bid+spot.ask)/2:NaN;
+  const spread=mid?(spot.ask-spot.bid)/mid*10000:NaN;
+  const cell=(k,v,c)=>`<span><span class="qs-k">${k}</span><span class="qs-v ${c||''}">${v}</span></span>`;
+  qstripEl.innerHTML=[
+    `<span class="qs-sym">${esc(sym)}</span>`,
+    cell('LAST',ref?fmtPrice(ref.last):'-'),
+    cell('24H',ref?fmtPct(ref.chg):'-',ref?cls(ref.chg):''),
+    cell('1M',isFinite(q1m)?fmtPct(q1m):'-',isFinite(q1m)?cls(q1m):''),
+    cell('FUND 8H',isFinite(rate)?rate.toFixed(4)+'%':'-',isFinite(rate)?cls(rate):''),
+    `<span class="hide-m">${cell('SPREAD',isFinite(spread)?spread.toFixed(1)+' bp':'-')}</span>`,
+    `<span class="hide-m">${cell('VENUE',swap?'OKX PERP':'OKX SPOT')}</span>`
+  ].join('');
+  if(changed||Date.now()-q1mAt>20000){
+    if(!q1mBusy){
+      q1mBusy=true; q1mAt=Date.now();
+      V.okxCandles(`${sym}-USDT`,'1m',2).then(rows=>{
+        q1mBusy=false;
+        if(rows&&rows.length>1&&qSym===sym) q1m=(rows[rows.length-1].c/rows[rows.length-2].c-1)*100;
+        paintQuote();
+      }).catch(()=>{ q1mBusy=false; });
+    }
+  }
+}
+subscribe('spot',()=>paintQuote());
+subscribe('swaps',()=>paintQuote());
+subscribe('funding',()=>paintQuote());
+setInterval(paintQuote,3000);
+setTimeout(paintQuote,900);
 
 /* ---------- status bar: clocks + feed health ---------- */
 const FEED_LABEL={spot:'SPOT',swaps:'PERP',funding:'FUND',oi:'OI',global:'GLOBAL',cgtop:'TOP100',
