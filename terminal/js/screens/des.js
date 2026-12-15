@@ -1,8 +1,8 @@
-import { subscribe, get } from '../core/feeds.js?v=93';
-import { panel, tile, kv } from '../ui/components.js?v=93';
-import { createChart } from '../ui/chart.js?v=93';
-import { fmtPrice, fmtPct, fmtCompact, fmtNum, cls, esc, pctChange } from '../core/util.js?v=93';
-import * as V from '../data/venues.js?v=93';
+import { subscribe, get } from '../core/feeds.js?v=94';
+import { panel, tile, kv } from '../ui/components.js?v=94';
+import { createChart } from '../ui/chart.js?v=94';
+import { fmtPrice, fmtPct, fmtCompact, fmtNum, cls, esc, pctChange } from '../core/util.js?v=94';
+import * as V from '../data/venues.js?v=94';
 
 export default {
   id:'des', title:'SECURITY DESCRIPTION',
@@ -33,7 +33,7 @@ export default {
       const oi=(get('oi')||new Map()).get(sym);
       head.innerHTML=`<div class="tiles" style="grid-template-columns:repeat(4,1fr)">
           ${tile('Last',`<span class="${cls(spot.chg)}">${fmtPrice(spot.last)}</span>`,`${fmtPct(spot.chg)} 24h`)}
-          ${tile('24h Range',`${fmtPrice(spot.low)}–${fmtPrice(spot.high)}`,`open ${fmtPrice(spot.open)}`)}
+          ${tile('24h Range',`<span class="rng">${fmtPrice(spot.low)}–${fmtPrice(spot.high)}</span>`,`open ${fmtPrice(spot.open)}`)}
           ${tile('Quote Volume',`$${fmtCompact(spot.vol)}`,'24h · OKX spot')}
           ${tile('Book',`${fmtPrice(spot.bid)} / ${fmtPrice(spot.ask)}`,`spread ${(((spot.ask-spot.bid)/spot.ask)*100).toFixed(3)}%`)}
         </div>

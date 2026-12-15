@@ -1,7 +1,7 @@
 // Local alerts: rules live in the browser, the engine runs while the tab is open.
-import { get } from './feeds.js?v=93';
-import * as V from '../data/venues.js?v=93';
-import { lsGet, lsSet, fmtPrice, fmtCompact, esc } from './util.js?v=93';
+import { get } from './feeds.js?v=94';
+import * as V from '../data/venues.js?v=94';
+import { lsGet, lsSet, fmtPrice, fmtCompact, esc } from './util.js?v=94';
 
 const RULES='ks.alerts', LOG='ks.alertlog';
 const state=new Map();          // rule id -> {armed, lastSign, lastFire, seen}
@@ -13,6 +13,101 @@ function save(list){ lsSet(RULES,list); window.dispatchEvent(new Event('alerts-c
 export function logEntries(){ const l=lsGet(LOG,[]); return Array.isArray(l)?l:[]; }
 export function clearLog(){ lsSet(LOG,[]); window.dispatchEvent(new Event('alerts-change')); }
 export function removeRule(id){ save(rules().filter(r=>r.id!==id)); state.delete(id); }
+export function resetRule(id){ state.delete(id); window.dispatchEvent(new Event('alerts-change')); }
+export function setEnabled(id,on){
+  const list=rules().map(r=>r.id===id?{...r,off:on?undefined:true}:r);
+  save(list.map(r=>{ const c={...r}; if(c.off===undefined) delete c.off; return c; }));
+}
+export function updateRule(id,text){
+  const cur=rules().find(r=>r.id===id);
+  if(!cur) return null;
+  const r=parseRule(text);
+  if(!r) return null;
+  r.id=id; r.at=cur.at; r.off=cur.off;
+  save(rules().map(x=>x.id===id?r:x));
+  state.delete(id);
+  return r;
+}
+
+/* what a rule is, in the smallest number of words that still says exactly what the engine tests */
+export function ruleShort(r){
+  const f=(v,d=0)=>Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:6});
+  switch(r.kind){
+    case 'price':     return {cond:r.op==='>'?'price above':'price below',level:fmtPrice(r.level),unit:''};
+    case 'fundlevel': return {cond:r.op==='>'?'funding above':'funding below',level:f(r.level,4)+'%',unit:'per 8h'};
+    case 'funding':   return {cond:'funding flips sign',level:'',unit:''};
+    case 'oi':        return {cond:'open interest '+(r.pct>0?'up':'down'),level:Math.abs(r.pct)+'%',unit:'since set'};
+    case 'basis':     return {cond:r.op==='abs'?'basis reaches':'basis '+(r.op==='>'?'above':'below'),level:(r.op==='abs'?'\u00b1':'')+r.level+'%',unit:'perp vs spot'};
+    case 'move':      return {cond:'24h move reaches',level:'\u00b1'+r.pct+'%',unit:''};
+    case 'vol':       return {cond:'volume spike',level:'\u2265'+r.mult+'\u00d7',unit:'20-bar avg'};
+    case 'print':     return {cond:'single print',level:'\u2265$'+fmtCompact(r.level),unit:''};
+    default:          return {cond:r.kind,level:'',unit:''};
+  }
+}
+
+/* the compact text form of a rule, so the builder and the command line stay one language */
+export function ruleText(r){
+  const n=(v)=>String(Number(v));
+  switch(r.kind){
+    case 'price':     return `${r.sym} ${r.op} ${n(r.level)}`;
+    case 'fundlevel': return `${r.sym} FUNDING ${r.op} ${n(r.level)}`;
+    case 'funding':   return `${r.sym} FUNDING`;
+    case 'oi':        return `${r.sym} OI ${n(r.pct)}`;
+    case 'basis':     return r.op==='abs'?`${r.sym} BASIS ${n(r.level)}`:`${r.sym} BASIS ${r.op} ${n(r.level)}`;
+    case 'move':      return `${r.sym} MOVE ${n(r.pct)}`;
+    case 'vol':       return `${r.sym} VOL ${n(r.mult)}`;
+    case 'print':     return `${r.sym} PRINT ${n(r.level)}`;
+    default:          return r.label||'';
+  }
+}
+
+/* read the rule's own inputs right now and say whether it is true at this moment */
+export async function testRule(r){
+  const px=async()=>await spotPrice(r.sym);
+  if(r.kind==='price'){
+    const p=await px(); if(!isFinite(p)) return {ok:false,text:`${r.sym} has no OKX spot quote right now`};
+    const cond=r.op==='>'?p>r.level:p<r.level;
+    return {ok:true,text:`last ${fmtPrice(p)} ${cond?'is':'is not'} ${r.op==='>'?'above':'below'} ${fmtPrice(r.level)} \u2014 ${cond?'would fire now':'waiting'}`};
+  }
+  if(r.kind==='fundlevel'){
+    const f=await fundingOf(r.sym); if(!isFinite(f)) return {ok:false,text:`no funding reported for ${r.sym}`};
+    const pct=f*100, cond=r.op==='>'?pct>r.level:pct<r.level;
+    return {ok:true,text:`funding ${pct.toFixed(4)}% ${cond?'is':'is not'} ${r.op==='>'?'above':'below'} ${r.level}% \u2014 ${cond?'would fire now':'waiting'}`};
+  }
+  if(r.kind==='funding'){
+    const f=await fundingOf(r.sym); if(!isFinite(f)) return {ok:false,text:`no funding reported for ${r.sym}`};
+    return {ok:true,text:`funding is ${(f*100).toFixed(4)}% now \u2014 fires on the next sign change`};
+  }
+  if(r.kind==='oi'){
+    const cur=await oiUsd(r.sym); if(!isFinite(cur)||!cur) return {ok:false,text:`no open interest for ${r.sym}`};
+    return {ok:true,text:`open interest $${fmtCompact(cur)} now \u2014 fires after a ${r.pct>0?'+':''}${r.pct}% move from where it stood when the rule was set`};
+  }
+  if(r.kind==='basis'){
+    const b=await basisPct(r.sym); if(!isFinite(b)) return {ok:false,text:`no perp quote for ${r.sym} to compare`};
+    const cond=r.op==='abs'?Math.abs(b)>=r.level:(r.op==='>'?b>r.level:b<r.level);
+    return {ok:true,text:`basis ${b>0?'+':''}${b.toFixed(3)}% ${cond?'is':'is not'} past ${r.op==='abs'?'\u00b1':''}${r.level}% \u2014 ${cond?'would fire now':'waiting'}`};
+  }
+  if(r.kind==='move'){
+    const c=await chg24(r.sym); if(!isFinite(c)) return {ok:false,text:`no 24h change for ${r.sym}`};
+    const cond=Math.abs(c)>=r.pct;
+    return {ok:true,text:`24h ${c>0?'+':''}${c.toFixed(2)}% ${cond?'is':'is not'} past \u00b1${r.pct}% \u2014 ${cond?'would fire now':'waiting'}`};
+  }
+  if(r.kind==='vol'){
+    const cs=await candlesOf(r.sym); if(!cs||cs.length<21) return {ok:false,text:`not enough 1m candles for ${r.sym} yet`};
+    const last=cs[cs.length-2]||cs[cs.length-1];
+    const base=cs.slice(0,-2).slice(-20);
+    const avg=base.reduce((s,c)=>s+c.vol,0)/base.length;
+    const ratio=avg?last.vol/avg:NaN;
+    if(!isFinite(ratio)) return {ok:false,text:`no volume history for ${r.sym}`};
+    return {ok:true,text:`last 1m volume ${ratio.toFixed(1)}\u00d7 the 20-bar average \u2014 fires at ${r.mult}\u00d7`};
+  }
+  if(r.kind==='print'){
+    const t=await V.okxTradesAll(`${r.sym}-USDT`,50); if(!t||!t.length) return {ok:false,text:`no prints for ${r.sym}`};
+    const big=Math.max(...t.map(x=>x.sz*x.px));
+    return {ok:true,text:`largest print in the last ${t.length}: $${fmtCompact(big)} \u2014 fires at \u2265$${fmtCompact(r.level)}`};
+  }
+  return {ok:false,text:'unknown rule type'};
+}
 
 export function normalizeSym(s){
   return String(s||'').toUpperCase().replace(/[-_/]/g,'').replace(/(USDT|USD|PERP)$/,'')||'';
@@ -172,6 +267,7 @@ async function tick(){
   lastTickAt=now; ticking=true;
   try{
     for(const rule of rules()){
+      if(rule.off) continue;
       const st=state.get(rule.id)||{armed:true};
       state.set(rule.id,st);
       try{

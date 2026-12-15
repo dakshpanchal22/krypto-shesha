@@ -372,11 +372,36 @@ kbd{background:#141a1e;border:1px solid var(--line2);border-bottom-width:2px;pad
 #b-book .book-head span:nth-child(3){text-align:left;padding-left:6px}
 
 /* ---------- alerts ---------- */
-.al-form{display:flex;gap:6px;padding:7px 8px;border-bottom:1px solid var(--line)}
-.al-form input{flex:1;min-width:0;background:#0b0e10;border:1px solid var(--line2);color:var(--text);font:inherit;font-size:11px;padding:4px 6px;letter-spacing:.02em}
-.al-form input:focus{outline:none;border-color:var(--amber)}
-.al-del{background:none;border:0;color:var(--dim);cursor:pointer;font-size:15px;line-height:1;padding:0 4px}
+.al-build{display:grid;grid-template-columns:74px 128px 44px minmax(0,1fr) auto;gap:6px;padding:7px 8px;border-bottom:1px solid var(--line);align-items:center}
+.al-f{background:#0b0e10;border:1px solid var(--line2);color:var(--text);font:inherit;font-size:11px;padding:4px 6px;letter-spacing:.02em;min-width:0;height:26px;border-radius:0}
+.al-f:focus{outline:none;border-color:var(--amber)}
+select.al-f{appearance:none;-webkit-appearance:none;text-transform:uppercase;letter-spacing:.08em;font-size:10px;cursor:pointer;
+  background-image:linear-gradient(45deg,transparent 50%,var(--dim) 50%),linear-gradient(135deg,var(--dim) 50%,transparent 50%);
+  background-position:calc(100% - 11px) 11px,calc(100% - 7px) 11px;background-size:4px 4px,4px 4px;background-repeat:no-repeat;padding-right:16px}
+.al-f[hidden]{display:none}
+.al-note{padding:4px 8px;font-size:10.5px;color:var(--dim);border-bottom:1px solid var(--line);min-height:24px;display:flex;align-items:center;letter-spacing:.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.al-note.warn{color:var(--amber)}
+.al-typed{display:flex;gap:6px;padding:6px 8px;border-bottom:1px solid var(--line)}
+.al-typed input{flex:1;min-width:0;background:#0b0e10;border:1px solid var(--line2);color:var(--text);font:inherit;font-size:11px;padding:4px 6px;letter-spacing:.02em;height:26px}
+.al-typed input:focus{outline:none;border-color:var(--amber)}
+.al-typed input::placeholder{color:var(--dim2);text-transform:none}
+.al-listhd{display:grid;grid-template-columns:64px minmax(0,1fr) 84px 26px 26px;gap:6px;padding:2px 8px;font-size:9px;letter-spacing:.14em;color:var(--dim2);border-bottom:1px solid var(--line)}
+.al-row{display:grid;grid-template-columns:64px minmax(0,1fr) 84px 26px 26px;grid-template-areas:"sym rule state tog del";align-items:center;gap:6px;padding:0 8px;min-height:30px;border-bottom:1px solid #141a1e;cursor:pointer;font-variant-numeric:tabular-nums}
+.al-row:hover{background:#10161a}
+.al-row.editing{background:#1a1206;box-shadow:inset 2px 0 0 var(--amber)}
+.al-row.cur{background:#141b20;box-shadow:inset 2px 0 0 var(--line2)}
+.al-sym{grid-area:sym;color:var(--amber);letter-spacing:.06em;font-size:11px}
+.al-rule{grid-area:rule;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
+.al-cond{color:var(--text)}
+.al-lvl{color:var(--text);font-weight:600}
+.al-unit{color:var(--dim2);font-style:normal;font-size:10px}
+.al-state{grid-area:state;text-align:right;font-size:10px;letter-spacing:.04em}
+.al-ic{background:none;border:0;color:var(--dim);cursor:pointer;font-size:14px;line-height:1;padding:0 2px}
+.al-ic:hover{color:var(--text)}
+.al-tog{grid-area:tog} .al-del{grid-area:del}
 .al-del:hover{color:var(--down)}
+.al-logbar{display:flex;align-items:center;gap:8px;padding:5px 8px;border-bottom:1px solid var(--line)}
+.al-logbar .hint{font-size:9.5px;color:var(--dim2);letter-spacing:.06em}
 #alert-toasts{position:fixed;right:14px;bottom:var(--dock,54px);display:flex;flex-direction:column;gap:8px;z-index:80;max-width:min(360px,80vw)}
 .alert-toast{background:#12171b;border:1px solid var(--amber);border-left-width:3px;padding:8px 10px;display:grid;grid-template-columns:auto 1fr;gap:3px 8px;font-size:11px;color:var(--text);box-shadow:0 8px 28px #000b;cursor:pointer;animation:toast-in .18s ease-out}
 .alert-toast b{color:var(--amber);font-size:10px;letter-spacing:.14em}
@@ -453,6 +478,33 @@ body.has-toasts .stage{padding-bottom:calc(var(--toast-h,0px) + 14px)}
 /* phone: a table that runs past the panel fades instead of slicing a row in half */
 @media(max-width:820px){
   #dv-tbl,#d-tape,#b-tape{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 16px),transparent 100%);mask-image:linear-gradient(to bottom,#000 calc(100% - 16px),transparent 100%)}
+}
+
+/* phone: the contract shortcuts are one row of equal thumb targets, not a wrapping pile */
+@media(max-width:820px){
+  .d-chips{flex-wrap:nowrap;gap:5px;margin-top:6px}
+  .d-chips .chip{flex:1 1 0;min-width:0;display:inline-flex;align-items:center;justify-content:center;
+    padding:0 4px;min-height:34px;font-size:10px;letter-spacing:.08em}
+  .d-chips .chip i{display:none}
+  #d-head .tile .val.rng{font-size:13px;white-space:nowrap}
+}
+/* phone: the alert builder folds to two rows, the rule rows to two lines */
+@media(max-width:820px){
+  .al-build{grid-template-columns:64px minmax(0,1fr);grid-template-areas:"sym kind" "op val" "set set";gap:6px}
+  #al-sym{grid-area:sym} #al-kind{grid-area:kind} #al-op{grid-area:op} #al-val{grid-area:val} #al-set{grid-area:set}
+  .al-f{height:32px;font-size:12px}
+  #al-set{height:34px;padding:0 12px}
+  .al-note{white-space:normal;font-size:10px;line-height:1.35;padding:5px 8px;min-height:30px}
+  .al-typed{gap:5px}
+  .al-typed input{height:32px}
+  .al-listhd{display:none}
+  .al-row{grid-template-columns:54px minmax(0,1fr) 34px 34px;grid-template-areas:"sym rule tog del" "sym state tog del";min-height:46px;row-gap:0;padding:0 8px 0 6px}
+  .al-sym{font-size:12px}
+  .al-rule{font-size:11.5px}
+  .al-state{text-align:left;font-size:9.5px;color:var(--dim)}
+  .al-ic{font-size:16px;height:34px;width:34px}
+  .al-logbar{padding:4px 7px}
+  .al-logbar .chip{min-height:30px;padding:0 9px}
 }
 
 /* a tape that runs past its panel fades instead of slicing a print */
