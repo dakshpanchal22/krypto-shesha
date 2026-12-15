@@ -1,9 +1,9 @@
 // KRYPTO SHESHA terminal shell: workspaces, command line, function keys, tape, clocks.
-import { subscribe, get, health, errorOf, healthList } from './core/feeds.js?v=106';
-import { start as startAlerts, addRule as alertAdd } from './core/alerts.js?v=106';
-import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=106';
-import * as V from './data/venues.js?v=106';
-import { list as watchList } from './core/watchlist.js?v=106';
+import { subscribe, get, health, errorOf, healthList } from './core/feeds.js?v=107';
+import { start as startAlerts, addRule as alertAdd, testToasts as alertTest } from './core/alerts.js?v=107';
+import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=107';
+import * as V from './data/venues.js?v=107';
+import { list as watchList } from './core/watchlist.js?v=107';
 
 const SCREENS={
   help:'./screens/help.js', mkt:'./screens/mkt.js', des:'./screens/des.js', gp:'./screens/gp.js',
@@ -284,6 +284,12 @@ function setPanelCmd(i,raw){
   if(!p) return;
   const parsed=parseCommand(raw);
   if(!parsed) return;
+  if(/^ALERTTEST\b/i.test(raw||'')){
+    const n=parseInt(String(raw).split(/\s+/)[1],10);
+    const fired=alertTest(isFinite(n)?n:3);
+    setMeta(`fired ${fired} test alerts · they go through the same toast path as a real one`);
+    return;
+  }
   if(parsed.alertRule){ const r=alertAdd(parsed.alertRule); setMeta(r?`alert set · ${r.label}`:'could not read that rule'); return; }
   if(parsed.action){ watchModify(parsed.action,parsed.sym); paintRail(); return; }
   if(parsed.layout){ setLayout(parsed.layout); return; }
@@ -374,6 +380,12 @@ function run(raw){
     histIdx=-1; lsSet('ks.hist',history);
   }
   if(parsed.layout){ setLayout(parsed.layout); return; }
+  if(/^ALERTTEST\b/i.test(raw||'')){
+    const n=parseInt(String(raw).split(/\s+/)[1],10);
+    const fired=alertTest(isFinite(n)?n:3);
+    setMeta(`fired ${fired} test alerts · they go through the same toast path as a real one`);
+    return;
+  }
   if(parsed.alertRule){ const r=alertAdd(parsed.alertRule); setMeta(r?`alert set · ${r.label}`:'could not read that rule'); return; }
   if(parsed.action){ watchModify(parsed.action,parsed.sym); return; }
   const cmd=(raw||'').trim().toUpperCase();

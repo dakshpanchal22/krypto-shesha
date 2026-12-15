@@ -1,6 +1,6 @@
-import { subscribe, get } from '../core/feeds.js?v=106';
-import { panel, makeTable, toast } from '../ui/components.js?v=106';
-import { fmtPrice, fmtPct, fmtCompact, cls, esc, lsGet, lsSet } from '../core/util.js?v=106';
+import { subscribe, get } from '../core/feeds.js?v=107';
+import { panel, makeTable, toast } from '../ui/components.js?v=107';
+import { fmtPrice, fmtPct, fmtCompact, cls, esc, lsGet, lsSet } from '../core/util.js?v=107';
 
 const SAVED='ks.screens';
 const PRESETS=[
@@ -47,7 +47,7 @@ export default {
           <span class="hint">SAVED</span>
           <span class="scrn-chips" id="s-saved"></span>
         </div>
-        <div class="tbl-scroll" id="s-tbl"><div class="empty">loading…</div></div>`})
+        <div class="tbl-scroll" id="s-tbl"><div class="empty">reading spot, perps, funding and open interest…</div></div>`})
     ].join('');
     host.querySelector('.panel').style.gridArea='t';
 

@@ -1,7 +1,7 @@
 // Adapters: every function returns normalized plain objects. All endpoints are public
 // and CORS-enabled, so the terminal talks to exchanges straight from the browser.
-import { getJSON } from '../core/net.js?v=106';
-import { normalizeSymbol } from '../core/util.js?v=106';
+import { getJSON } from '../core/net.js?v=107';
+import { normalizeSymbol } from '../core/util.js?v=107';
 
 const OKX='https://www.okx.com';
 const GATE='https://api.gateio.ws/api/v4';
@@ -56,7 +56,9 @@ export async function okxSwaps(){
   for(const r of d.data||[]){
     if(!r.instId.endsWith('-USDT-SWAP')) continue;
     const last=+r.last, open=+r.open24h;
-    out.push({sym:r.instId.replace('-USDT-SWAP',''), inst:r.instId, last, chg:open>0?(last/open-1)*100:0, vol:+(r.volCcy24h||0)});
+    /* OKX reports SWAP volCcy24h in the base coin, not in USDT: value it at the last price.
+       SPOT volCcy24h is already quote (USDT), which is why the two cannot be added as they are. */
+    out.push({sym:r.instId.replace('-USDT-SWAP',''), inst:r.instId, last, chg:open>0?(last/open-1)*100:0, vol:+(r.volCcy24h||0)*last});
   }
   return out;
 }

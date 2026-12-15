@@ -1,16 +1,23 @@
 // Local alerts: rules live in the browser, the engine runs while the tab is open.
-import { get } from './feeds.js?v=106';
-import * as V from '../data/venues.js?v=106';
-import { lsGet, lsSet, fmtPrice, fmtCompact, esc } from './util.js?v=106';
+import { get } from './feeds.js?v=107';
+import * as V from '../data/venues.js?v=107';
+import { lsGet, lsSet, fmtPrice, fmtCompact, esc } from './util.js?v=107';
 
-const RULES='ks.alerts', LOG='ks.alertlog', SKEY='ks.alertstate';
-/* rule state lives in localStorage so a reload or a second tab cannot re-fire what already fired */
-function allState(){ const v=lsGet(SKEY,{}); return v&&typeof v==='object'?v:{}; }
-function stGet(id){ return allState()[id]||{}; }
-function stPatch(id,patch){ const a=allState(); a[id]=Object.assign({},a[id]||{},patch); lsSet(SKEY,a); }
-function stDrop(id){ const a=allState(); delete a[id]; lsSet(SKEY,a); }
+const RULES='ks.alerts', LOG='ks.alertlog', SKEY='ks.alertstate.';
+/* rule state lives in localStorage, one key per rule, so a reload or a second tab cannot
+   re-fire what already fired and no write can clobber another rule's state */
+function stGet(id){
+  const v=lsGet(SKEY+id,{});
+  return v&&typeof v==='object'?v:{};
+}
+function stPatch(id,patch){
+  const next=Object.assign({},stGet(id),patch);
+  lsSet(SKEY+id,next);
+  return next;
+}
+function stDrop(id){ try{ localStorage.removeItem(SKEY+id); }catch(e){} }
 /* claim a fire before it happens, so two tabs racing the same rule cannot both fire it */
-function claim(id,gap=45000){
+function claim(id,gap=60000){
   const st=stGet(id), now=Date.now();
   if(st.lastFire&&now-st.lastFire<gap) return false;
   stPatch(id,{lastFire:now});
@@ -304,11 +311,12 @@ async function tick(){
           const px=await spotPrice(rule.sym);
           if(!isFinite(px)) continue;
           const cond=rule.op==='>'?px>rule.level:px<rule.level;
+          const clear=rule.op==='>'?px<rule.level*0.999:px>rule.level*1.001;   /* a hair back across the level re-arms */
           const st=stGet(rule.id);
           if(st.fired===undefined){ stPatch(rule.id,{fired:cond}); continue; }   /* first look sets the baseline, it does not fire */
           if(cond&&!st.fired){
             if(claim(rule.id)){ fire(rule,`${rule.sym} ${rule.op==='>'?'above':'below'} ${fmtPrice(rule.level)} \u00b7 last ${fmtPrice(px)}`); stPatch(rule.id,{fired:true}); }
-          } else if(!cond&&st.fired){ stPatch(rule.id,{fired:false}); }
+          } else if(clear&&st.fired){ stPatch(rule.id,{fired:false}); }
         } else if(rule.kind==='funding'){
           const f=await fundingOf(rule.sym);
           if(!isFinite(f)) continue;
@@ -322,10 +330,11 @@ async function tick(){
           const f=await fundingOf(rule.sym);
           if(!isFinite(f)) continue;
           const pct=f*100, cond=rule.op==='>'?pct>rule.level:pct<rule.level, st=stGet(rule.id);
+          const clear=rule.op==='>'?pct<rule.level-Math.abs(rule.level)*0.1:pct>rule.level+Math.abs(rule.level)*0.1;
           if(st.fired===undefined){ stPatch(rule.id,{fired:cond}); continue; }
           if(cond&&!st.fired){
             if(claim(rule.id)){ fire(rule,`${rule.sym} funding ${rule.op==='>'?'above':'below'} ${rule.level}% \u00b7 now ${pct.toFixed(4)}%`); stPatch(rule.id,{fired:true}); }
-          } else if(!cond&&st.fired){ stPatch(rule.id,{fired:false}); }
+          } else if(clear&&st.fired){ stPatch(rule.id,{fired:false}); }
         } else if(rule.kind==='oi'){
           const cur=await oiUsd(rule.sym);
           if(!isFinite(cur)||!cur) continue;
@@ -341,10 +350,11 @@ async function tick(){
           const b=await basisPct(rule.sym);
           if(!isFinite(b)) continue;
           const cond=rule.op==='abs'?Math.abs(b)>=rule.level:(rule.op==='>'?b>rule.level:b<rule.level), st=stGet(rule.id);
+          const clear=rule.op==='abs'?Math.abs(b)<rule.level*0.8:(rule.op==='>'?b<rule.level*0.8:b>rule.level*1.2);
           if(st.fired===undefined){ stPatch(rule.id,{fired:cond}); continue; }
           if(cond&&!st.fired){
             if(claim(rule.id)){ fire(rule,`${rule.sym} basis ${b>0?'+':''}${b.toFixed(3)}% (perp vs spot)`); stPatch(rule.id,{fired:true}); }
-          } else if(!cond&&st.fired){ stPatch(rule.id,{fired:false}); }
+          } else if(clear&&st.fired){ stPatch(rule.id,{fired:false}); }
         } else if(rule.kind==='move'){
           const c=await chg24(rule.sym);
           if(!isFinite(c)) continue;
@@ -377,3 +387,13 @@ async function tick(){
 }
 
 export function ruleState(id){ return stGet(id); }
+
+/* ALERTTEST n: push n synthetic alerts through the real toast path so the stack can be proved */
+export function testToasts(n=3){
+  const count=Math.max(1,Math.min(12,Number(n)||3));
+  for(let i=1;i<=count;i++){
+    const d=new Date();
+    toast({id:'test'+i,text:`test alert ${i} of ${count} \u00b7 BTC 45,4${10+i}.00`,clock:d.toTimeString().slice(0,8),ts:Date.now(),sym:'BTC'});
+  }
+  return count;
+}
