@@ -1,15 +1,15 @@
-import { subscribe, get } from '../core/feeds.js?v=29';
-import { panel, tile, kv } from '../ui/components.js?v=29';
-import { createChart } from '../ui/chart.js?v=29';
-import { fmtPrice, fmtPct, fmtCompact, fmtNum, cls, esc, pctChange } from '../core/util.js?v=29';
-import * as V from '../data/venues.js?v=29';
+import { subscribe, get } from '../core/feeds.js?v=30';
+import { panel, tile, kv } from '../ui/components.js?v=30';
+import { createChart } from '../ui/chart.js?v=30';
+import { fmtPrice, fmtPct, fmtCompact, fmtNum, cls, esc, pctChange } from '../core/util.js?v=30';
+import * as V from '../data/venues.js?v=30';
 
 export default {
   id:'des', title:'SECURITY DESCRIPTION',
   mount(host,ctx){
     const sym=ctx.params.sym||'BTC';
     const inst=`${sym}-USDT`;
-    host.style.gridTemplateColumns='1.15fr 1fr 310px';
+    host.style.gridTemplateColumns='1fr 1.15fr 330px';
     host.style.gridTemplateRows='auto 1fr 1fr';
     host.style.gridTemplateAreas='"head head head" "chart chart depth" "tape ven facts"';
     host.innerHTML=[
@@ -65,13 +65,10 @@ export default {
           <td class="sym">${esc(r.venue)}</td>
           <td class="num">${fmtPrice(r.last)}</td>
           <td class="num ${cls(r.chg)}">${fmtPct(r.chg)}</td>
-          <td class="num ${cls(pctChange(r.last,base))}">${pctChange(r.last,base).toFixed(3)}%</td>
-          <td class="num hide-m">${fmtPrice(r.bid)}/${fmtPrice(r.ask)}</td>
-          <td class="num hide-m">$${fmtCompact(r.vol)}</td></tr>`).join('');
+          <td class="num ${cls(pctChange(r.last,base))}">${pctChange(r.last,base).toFixed(3)}%</td></tr>`).join('');
       const okxRow=`<tr><td class="sym">OKX</td><td class="num">${fmtPrice(spot?spot.last:base)}</td>
-          <td class="num ${cls(spot?spot.chg:0)}">${fmtPct(spot?spot.chg:0)}</td><td class="num flat">—</td>
-          <td class="num hide-m">${fmtPrice(spot?spot.bid:0)}/${fmtPrice(spot?spot.ask:0)}</td><td class="num hide-m">$${fmtCompact(spot?spot.vol:0)}</td></tr>`;
-      ven.innerHTML=`<table><thead><tr><th style="text-align:left">Venue</th><th>Last</th><th>24h</th><th>vs OKX</th><th class="hide-m">Bid/Ask</th><th class="hide-m">Vol</th></tr></thead>
+          <td class="num ${cls(spot?spot.chg:0)}">${fmtPct(spot?spot.chg:0)}</td><td class="num flat">—</td></tr>`;
+      ven.innerHTML=`<table><thead><tr><th style="text-align:left">Venue</th><th>Last</th><th>24h</th><th>vs OKX</th></tr></thead>
         <tbody>${okxRow}${body}</tbody></table>
         <div class="hint" style="padding:7px 9px">Same asset, different books. Wide gaps mean thin liquidity or a stale quote on the cheaper venue, not free money.</div>`;
     };
@@ -115,7 +112,7 @@ export default {
         tapeEl.innerHTML=`<div class="book-head"><span>PRICE</span><span>SIZE</span><span>TIME</span></div>
           <div style="overflow:hidden">${t.slice(0,26).map(x=>`<div class="book-row">
             <span class="${x.side==='buy'?'up':'down'}">${fmtPrice(x.px)}</span>
-            <span style="text-align:right">${x.sz.toFixed(4)}</span>
+            <span style="text-align:right">${x.sz>=1?x.sz.toFixed(3):x.sz>=0.01?x.sz.toFixed(4):x.sz.toFixed(6)}</span>
             <span style="text-align:right;color:var(--dim)">${new Date(x.ts).toLocaleTimeString('en-GB')}</span></div>`).join('')}</div>
           <div class="hint" style="padding:3px 8px;border-top:1px solid var(--line)">LAST 40 PRINTS · ${(buy/tot*100).toFixed(0)}% BUY</div>`;
       }catch(e){ if(live) tapeEl.innerHTML='<div class="empty err">tape unavailable</div>'; }
