@@ -33,7 +33,7 @@ export default {
       else tableAll.setRows(top);
 
       const byChg=[...rows].filter(r=>r.vol>250000).sort((a,b)=>b.chg-a.chg);
-      const movers=[...byChg.slice(0,10),...byChg.slice(-10).reverse()];
+      const movers=[...byChg.slice(0,16),...byChg.slice(-16).reverse()];
       const mcols=[
         {k:'sym',label:'Symbol',align:'left',fmt:r=>esc(r.sym)},
         {k:'last',label:'Last',fmt:r=>fmtPrice(r.last)},
