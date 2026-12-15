@@ -1,7 +1,7 @@
 // Adapters: every function returns normalized plain objects. All endpoints are public
 // and CORS-enabled, so the terminal talks to exchanges straight from the browser.
-import { getJSON } from '../core/net.js?v=108';
-import { normalizeSymbol } from '../core/util.js?v=108';
+import { getJSON } from '../core/net.js?v=109';
+import { normalizeSymbol } from '../core/util.js?v=109';
 
 const OKX='https://www.okx.com';
 const GATE='https://api.gateio.ws/api/v4';
@@ -17,9 +17,12 @@ const CG='https://api.coingecko.com/api/v3';
    1 crypto, 3 tokenised equity, 4 tokenised commodity. XRP starts with X and XAUT is gold, so a
    name prefix cannot decide this. */
 export async function okxCategories(){
-  const d=await getJSON(OKX+'/api/v5/public/instruments?instType=SPOT',{ttl:3600000});
+  const [sp,sw]=await Promise.all([
+    getJSON(OKX+'/api/v5/public/instruments?instType=SPOT',{ttl:3600000}),
+    getJSON(OKX+'/api/v5/public/instruments?instType=SWAP',{ttl:3600000}).catch(()=>({data:[]}))
+  ]);
   const m=new Map();
-  for(const r of d.data||[]){
+  for(const r of [...(sp.data||[]),...(sw.data||[])]){
     const c=+r.instCategory;
     m.set(r.instId, c===3?'equity':c===4?'commodity':'crypto');
   }
@@ -65,6 +68,8 @@ export async function okxTrades(inst,limit=50){
   return (d.data||[]).map(r=>({px:+r.px,sz:+r.sz,side:r.side,ts:+r.ts}));
 }
 export async function okxSwaps(){
+  let cats=new Map();
+  try{ cats=await okxCategories(); }catch(e){}
   const d=await getJSON(OKX+'/api/v5/market/tickers?instType=SWAP',{ttl:20000});
   const out=[];
   for(const r of d.data||[]){
@@ -72,7 +77,7 @@ export async function okxSwaps(){
     const last=+r.last, open=+r.open24h;
     /* OKX reports SWAP volCcy24h in the base coin, not in USDT: value it at the last price.
        SPOT volCcy24h is already quote (USDT), which is why the two cannot be added as they are. */
-    out.push({sym:r.instId.replace('-USDT-SWAP',''), inst:r.instId, last, chg:open>0?(last/open-1)*100:0, vol:+(r.volCcy24h||0)*last});
+    out.push({sym:r.instId.replace('-USDT-SWAP',''), inst:r.instId, last, chg:open>0?(last/open-1)*100:0, vol:+(r.volCcy24h||0)*last, cls:cats.get(r.instId)||'crypto'});
   }
   return out;
 }

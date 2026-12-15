@@ -1,6 +1,6 @@
-import { subscribe, get } from '../core/feeds.js?v=108';
-import { panel, makeTable, toast } from '../ui/components.js?v=108';
-import { fmtPrice, fmtPct, fmtCompact, cls, esc, lsGet, lsSet } from '../core/util.js?v=108';
+import { subscribe, get } from '../core/feeds.js?v=109';
+import { panel, makeTable, toast } from '../ui/components.js?v=109';
+import { fmtPrice, fmtPct, fmtCompact, cls, esc, lsGet, lsSet } from '../core/util.js?v=109';
 
 const SAVED='ks.screens';
 const PRESETS=[
@@ -69,7 +69,7 @@ export default {
     const ASSETS=[['crypto','CRYPTO'],['equity','STOCKS'],['commodity','GOLD'],['all','ALL']];
 
     const cols=[
-      {k:'sym',label:'Contract',align:'left',fmt:r=>esc(r.sym)+`<span class="q">${r.perp?'PERP':'SPOT'}</span>`+(r.cls!=='crypto'?`<span class="q tag">${r.cls==='equity'?'STOCK':'GOLD'}</span>`:'')},
+      {k:'sym',label:'Contract',align:'left',fmt:r=>esc(r.sym)+`<span class="q">${r.perp?'PERP':'SPOT'}</span>`+(r.cls!=='crypto'?`<span class="tagx">${r.cls==='equity'?'STOCK':'GOLD'}</span>`:'')},
       {k:'last',label:'Last',fmt:r=>fmtPrice(r.last)},
       {k:'chg',label:'24h %',fmt:r=>fmtPct(r.chg),cls:r=>cls(r.chg)},
       {k:'vol',label:'Quote Vol',fmt:r=>'$'+fmtCompact(r.vol)},
@@ -89,7 +89,7 @@ export default {
         const sp=spot.get(s), sw=swaps.get(s), f=fund.get(s);
         const rate=f?f.rate*100:NaN;
         out.push({
-          sym:s, perp:!!sw, cls:sp?(sp.cls||'crypto'):'crypto',
+          sym:s, perp:!!sw, cls:sp?(sp.cls||'crypto'):(sw?(sw.cls||'crypto'):'crypto'),
           last:sp?sp.last:(sw?sw.last:NaN),
           chg:sp?sp.chg:(sw?sw.chg:NaN),
           vol:(sp?sp.vol:0)+(sw?sw.vol:0),
