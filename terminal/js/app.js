@@ -1,7 +1,7 @@
 // KRYPTO SHESHA terminal shell: workspaces, command line, function keys, tape, clocks.
-import { subscribe, get, health, errorOf } from './core/feeds.js?v=18';
-import { start as startAlerts, addRule as alertAdd } from './core/alerts.js?v=18';
-import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=18';
+import { subscribe, get, health, errorOf } from './core/feeds.js?v=19';
+import { start as startAlerts, addRule as alertAdd } from './core/alerts.js?v=19';
+import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=19';
 
 const SCREENS={
   help:'./screens/help.js', mkt:'./screens/mkt.js', des:'./screens/des.js', gp:'./screens/gp.js',
@@ -261,54 +261,157 @@ function run(raw){
   const cmd=(raw||'').trim().toUpperCase();
   setPanelCmd(state.active,cmd);
 }
-$('#cmd-form').addEventListener('submit',e=>{ e.preventDefault(); const v=cmdEl.value; cmdEl.value=''; hideSug(); run(v); });
+$('#cmd-form').addEventListener('submit',e=>{
+  e.preventDefault();
+  const sel=selRow();
+  const v=sel?sel.querySelector('b').textContent.trim():cmdEl.value;
+  cmdEl.value=''; hideSug(); run(v);
+});
 
-/* suggestions */
+/* ---------- command-line suggestions ---------- */
+const FNS=[
+  {m:'DES',id:'des',t:'SECURITY',arg:'SYM'},
+  {m:'GP',id:'gp',t:'GRAPH',arg:'SYM'},
+  {m:'BOOK',id:'book',t:'ORDER BOOK',arg:'SYM'},
+  {m:'FLOW',id:'flow',t:'ORDER FLOW',arg:'SYM'},
+  {m:'OPT',id:'opt',t:'OPTIONS',arg:'SYM'},
+  {m:'DERIV',id:'deriv',t:'FUNDING / BASIS',arg:'SYM'},
+  {m:'MKT',id:'mkt',t:'MARKETS',arg:''},
+  {m:'NEWS',id:'news',t:'WIRES',arg:''},
+  {m:'SCRN',id:'scrn',t:'SCREENER',arg:''},
+  {m:'WATCH',id:'watch',t:'WATCHLIST',arg:''},
+  {m:'DEFI',id:'defi',t:'DEFI TVL',arg:''},
+  {m:'MACRO',id:'macro',t:'MACRO / SENTIMENT',arg:''},
+  {m:'ALRT',id:'alerts',t:'ALERTS + LOG',arg:'RULE'},
+  {m:'HELP',id:'help',t:'COMMAND REFERENCE',arg:''}
+];
+const SYM_FNS=FNS.filter(f=>f.arg==='SYM');
+const RULE_TPL=[
+  {suf:'> 100000',t:'price crosses above a level'},
+  {suf:'< 80000',t:'price crosses below a level'},
+  {suf:'FUNDING',t:'funding rate flips sign'},
+  {suf:'VOL 3',t:'1m volume >= 3x 20-bar average'},
+  {suf:'PRINT 500000',t:'single print >= $500K'}
+];
 function hideSug(){ sugEl.hidden=true; sugEl.innerHTML=''; }
+function hl(text,q){
+  const t=String(text), Q=String(q||'');
+  if(!Q) return esc(t);
+  const i=t.toUpperCase().indexOf(Q.toUpperCase());
+  if(i<0) return esc(t);
+  return esc(t.slice(0,i))+'<i>'+esc(t.slice(i,i+Q.length))+'</i>'+esc(t.slice(i+Q.length));
+}
+function fuzzy(t,q){
+  let i=0; const T=t.toUpperCase(), Q=q.toUpperCase();
+  for(const ch of T){ if(ch===Q[i]) i++; if(i>=Q.length) return true; }
+  return !Q.length;
+}
+function matchFn(q){
+  const Q=String(q||'').toUpperCase(), hits=[];
+  for(const f of FNS){
+    const names=[f.m,...Object.keys(ALIASES).filter(k=>ALIASES[k]===f.id)];
+    let score=9;
+    for(const n of names){
+      if(n===Q) score=Math.min(score,0);
+      else if(n.startsWith(Q)) score=Math.min(score,1);
+      else if(Q.length>1&&n.includes(Q)) score=Math.min(score,2);
+    }
+    if(score===9&&Q.length>1&&fuzzy(f.m,Q)) score=4;
+    if(score===9&&Q.length>1&&f.t.toUpperCase().includes(Q)) score=5;
+    if(score<9) hits.push({f,score});
+  }
+  hits.sort((a,b)=>a.score-b.score||a.f.m.length-b.f.m.length);
+  return hits.map(h=>h.f);
+}
+function spotSyms(){ return (get('spot')||[]).map(r=>r.sym).filter(Boolean); }
 function showSug(items){
   if(!items.length){ hideSug(); return; }
-  sugEl.innerHTML=items.map((it,i)=>`<div data-i="${i}" class="${i===0?'sel':''}"><b>${esc(it.cmd)}</b><span>${esc(it.desc)}</span></div>`).join('');
+  sugEl.innerHTML=items.slice(0,9).map((it,i)=>
+    `<div class="sug-i${i===0?' sel':''}" data-i="${i}"><b>${it.cmdHtml||esc(it.cmd)}</b>`+
+    `<span><u>${it.descHtml||esc(it.desc||'')}</u>${it.arg?`<em>${esc(it.arg)}</em>`:''}</span></div>`
+  ).join('')+'<div class="sug-foot"><span>TAB COMPLETE</span><span>ENTER RUN</span><span>ESC CLOSE</span></div>';
   sugEl.hidden=false;
-  sugEl.querySelectorAll('div').forEach(d=>d.onclick=()=>{ cmdEl.value=items[+d.dataset.i].cmd; hideSug(); cmdEl.focus(); });
+  sugEl.querySelectorAll('.sug-i').forEach(d=>d.onclick=()=>{
+    const it=items[+d.dataset.i];
+    cmdEl.value=it.cmd; hideSug(); cmdEl.focus();
+  });
 }
 function suggest(){
-  const v=cmdEl.value.toUpperCase().trim();
-  if(!v){ hideSug(); return; }
-  const out=[], parts=v.split(/\s+/);
-  const symbols=(get('spot')||[]).map(r=>r.sym);
-  if(parts.length===1){
-    const q=parts[0];
-    for(const [k,id] of Object.entries(ALIASES)){
-      if(k.startsWith(q)&&k.length<=9) out.push({cmd:k,desc:TITLES[id]||id});
-      if(out.length>=5) break;
-    }
-    ['WS 1','WS 2','WS 4','WS 6'].filter(c=>c.startsWith(q)).forEach(c=>out.push({cmd:c,desc:'workspace layout'}));
-    symbols.filter(s=>s.startsWith(q)).slice(0,5).forEach(s=>out.push({cmd:s+' DES',desc:'security page'}));
-    symbols.filter(s=>s.startsWith(q)).slice(0,4).forEach(s=>out.push({cmd:s+' GP',desc:'chart'}));
+  const val=cmdEl.value.replace(/\s+/g,' ');
+  const raw=val.toUpperCase().trim();
+  if(!raw){ hideSug(); return; }
+  const parts=raw.split(' ');
+  const trailing=/\s$/.test(val);
+  const q=trailing?'':parts[parts.length-1];
+  const stage=trailing?parts.length+1:parts.length;
+  const out=[];
+  const push=o=>{ if(out.length<9) out.push(o); };
+  if(stage<=1){
+    for(const f of matchFn(q)) push({cmd:f.m,desc:f.t,arg:f.arg,cmdHtml:hl(f.m,q),descHtml:hl(f.t,q)});
+    const S=spotSyms().filter(s=>s.startsWith(q)).slice(0,2);
+    for(const s of S) push({cmd:`${s} DES`,desc:'SECURITY PAGE',cmdHtml:`${hl(s,q)} DES`});
+    for(const s of S) push({cmd:`${s} GP`,desc:'GRAPH',cmdHtml:`${hl(s,q)} GP`});
+    for(const l of LAYOUTS) if(('WS '+l).startsWith(raw)) push({cmd:`WS ${l}`,desc:`${l}-PANEL WORKSPACE`,arg:'1/2/4/6'});
   } else {
-    const sym=parts[0], rest=parts[1];
-    for(const m of ['DES','GP','BOOK','OPT']) if(m.startsWith(rest)) out.push({cmd:`${sym} ${m}`,desc:TITLES[ALIASES[m]]});
+    const t0=parts[0], t1=parts[1]||'';
+    if(['ALRT','ALERT'].includes(t0)){
+      if(parts.length<=2&&!trailing){
+        for(const s of spotSyms().filter(s=>s.startsWith(t1)).slice(0,3))
+          push({cmd:`ALRT ${s} > `,desc:'PRICE CROSS RULE',cmdHtml:`ALRT ${hl(s,t1)} > `});
+        for(const s of spotSyms().filter(s=>s.startsWith(t1)).slice(0,2))
+          push({cmd:`ALRT ${s} FUNDING`,desc:'FUNDING FLIP RULE',cmdHtml:`ALRT ${esc(s)} FUNDING`});
+      } else {
+        const sym=(parts[1]||'BTC').toUpperCase();
+        const typed=parts.slice(2).join(' ');
+        for(const r of RULE_TPL){
+          const full=`${sym} ${r.suf}`;
+          if(!typed||full.toUpperCase().startsWith(typed)||r.suf.toUpperCase().startsWith(typed))
+            push({cmd:`ALRT ${full}`,desc:r.t,cmdHtml:`ALRT ${hl(full,typed)}`});
+        }
+      }
+    } else if(['WS','LAYOUT','GRID','PANEL'].includes(t0)){
+      for(const l of LAYOUTS) if(!t1||l.startsWith(t1)) push({cmd:`WS ${l}`,desc:`${l}-PANEL WORKSPACE`,arg:'1/2/4/6'});
+    } else if(['ADD','DEL','REMOVE','RM'].includes(t0)){
+      for(const s of spotSyms().filter(s=>s.startsWith(t1)).slice(0,6))
+        push({cmd:`${t0} ${s}`,desc:'WATCHLIST',cmdHtml:`${t0} ${hl(s,t1)}`});
+    } else {
+      const f0=FNS.find(f=>f.m===t0)||(ALIASES[t0]?FNS.find(f=>f.id===ALIASES[t0]):null);
+      if(f0&&f0.arg==='SYM'){
+        for(const s of spotSyms().filter(s=>s.startsWith(t1)).slice(0,8))
+          push({cmd:`${t0} ${s}`,desc:f0.t,cmdHtml:`${esc(t0)} ${hl(s,t1)}`});
+      } else if(f0){
+        push({cmd:t0,desc:f0.t,arg:f0.arg,cmdHtml:esc(t0)});
+      } else {
+        for(const f of SYM_FNS) if(!t1||f.m.startsWith(t1)||fuzzy(f.m,t1))
+          push({cmd:`${t0} ${f.m}`,desc:f.t,cmdHtml:`${esc(t0)} ${hl(f.m,t1)}`});
+        for(const f of FNS) if(f.arg===''&&(!t1||f.m.startsWith(t1)))
+          push({cmd:`${t0} ${f.m}`,desc:f.t,cmdHtml:`${esc(t0)} ${hl(f.m,t1)}`});
+      }
+    }
   }
-  showSug(out.slice(0,9));
+  showSug(out);
 }
+function sugRows(){ return [...sugEl.querySelectorAll('.sug-i')]; }
+function selRow(){ return sugEl.querySelector('.sug-i.sel'); }
 cmdEl.addEventListener('input',suggest);
+cmdEl.addEventListener('focus',()=>{ if(cmdEl.value.trim()) suggest(); });
 cmdEl.addEventListener('keydown',e=>{
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){
     e.preventDefault();
-    if(sugEl.hidden||!sugEl.children.length){
+    const kids=sugRows();
+    if(sugEl.hidden||!kids.length){
       if(!history.length) return;
       histIdx=e.key==='ArrowUp'?(histIdx<0?history.length-1:Math.max(0,histIdx-1)):Math.min(history.length-1,histIdx+1);
       cmdEl.value=history[histIdx]||''; return;
     }
-    const kids=[...sugEl.children];
     const i=kids.findIndex(k=>k.classList.contains('sel'));
     const ni=(i+(e.key==='ArrowDown'?1:-1)+kids.length)%kids.length;
     kids.forEach(k=>k.classList.remove('sel')); kids[ni].classList.add('sel'); kids[ni].scrollIntoView({block:'nearest'});
     return;
   }
   if(e.key==='Tab'){
-    const sel=sugEl.querySelector('.sel');
-    if(sel){ e.preventDefault(); cmdEl.value=sel.querySelector('b').textContent; hideSug(); }
+    const sel=selRow();
+    if(sel){ e.preventDefault(); cmdEl.value=sel.querySelector('b').textContent.trim(); suggest(); }
     return;
   }
   if(e.key==='Escape'){ cmdEl.value=''; hideSug(); cmdEl.blur(); }
