@@ -1,6 +1,6 @@
-import { subscribe, get } from '../core/feeds.js?v=118';
-import { panel, makeTable, toast } from '../ui/components.js?v=118';
-import { fmtPrice, fmtPct, fmtCompact, cls, esc, lsGet, lsSet } from '../core/util.js?v=118';
+import { subscribe, get } from '../core/feeds.js?v=119';
+import { panel, makeTable, toast } from '../ui/components.js?v=119';
+import { fmtPrice, fmtPct, fmtCompact, cls, esc, lsGet, lsSet } from '../core/util.js?v=119';
 
 const SAVED='ks.screens';
 const PRESETS=[

@@ -1,9 +1,9 @@
 // KRYPTO SHESHA terminal shell: workspaces, command line, function keys, tape, clocks.
-import { subscribe, get, health, errorOf, healthList } from './core/feeds.js?v=118';
-import { start as startAlerts, addRule as alertAdd, testToasts as alertTest } from './core/alerts.js?v=118';
-import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=118';
-import * as V from './data/venues.js?v=118';
-import { list as watchList } from './core/watchlist.js?v=118';
+import { subscribe, get, health, errorOf, healthList } from './core/feeds.js?v=119';
+import { start as startAlerts, addRule as alertAdd, testToasts as alertTest } from './core/alerts.js?v=119';
+import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=119';
+import * as V from './data/venues.js?v=119';
+import { list as watchList } from './core/watchlist.js?v=119';
 
 const SCREENS={
   help:'./screens/help.js', mkt:'./screens/mkt.js', des:'./screens/des.js', gp:'./screens/gp.js',
@@ -661,8 +661,22 @@ function showSug(items,all){
   sugEl.innerHTML=shown.map((it,i)=>
     `<div class="sug-i${i===0?' sel':''}" data-i="${i}"><b>${it.cmdHtml||esc(it.cmd)}</b>`+
     `<span><u>${it.descHtml||esc(it.desc||'')}</u>${it.arg?`<em>${esc(it.arg)}</em>`:''}</span></div>`
-  ).join('')+`<div class="sug-foot"><span>${items.length}${all?' COMMANDS':' MATCH'+(items.length===1?'':'ES')}</span><span>TAB COMPLETE</span><span>ENTER RUN</span><span>ESC CLOSE</span></div>`;
+  ).join('')+`<div class="sug-foot"><span>${items.length}${all?' COMMANDS':' MATCH'+(items.length===1?'':'ES')}</span><span class="sug-more" hidden></span><span>TAB COMPLETE</span><span>ENTER RUN</span><span>ESC CLOSE</span></div>`;
   sugEl.hidden=false;
+  // never let the list hide rows silently: say how many are below and keep saying it while it scrolls
+  const paintMore=()=>{
+    const rows=[...sugEl.querySelectorAll('.sug-i')];
+    const box=sugEl.getBoundingClientRect();
+    const foot=sugEl.querySelector('.sug-foot');
+    const lim=box.bottom-(foot?foot.getBoundingClientRect().height:0);
+    const below=rows.filter(r=>r.getBoundingClientRect().bottom>lim+1).length;
+    const m=sugEl.querySelector('.sug-more');
+    if(!m) return;
+    if(below>0){ m.hidden=false; m.textContent=`\u2193 ${below} MORE BELOW`; }
+    else m.hidden=true;
+  };
+  sugEl.onscroll=paintMore;
+  requestAnimationFrame(paintMore);
   sugEl.querySelectorAll('.sug-i').forEach(d=>d.onclick=()=>{
     const it=items[+d.dataset.i];
     cmdEl.value=it.cmd; hideSug(); cmdEl.focus();
