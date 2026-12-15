@@ -48,13 +48,13 @@ export default {
           <td class="num">${dteLabel(ms)}</td>
           <td class="num">${a?fmtPrice(a.strike):'—'}</td>
           <td class="num amber">${a&&a.iv!=null?a.iv.toFixed(1)+'%':'—'}</td>
-          <td class="num">${fmtCompact(e.callOi)}</td>
-          <td class="num">${fmtCompact(e.putOi)}</td>
+          <td class="num hide-m">${fmtCompact(e.callOi)}</td>
+          <td class="num hide-m">${fmtCompact(e.putOi)}</td>
           <td class="num ${isFinite(pc)?(pc>1?'down':'up'):''}">${isFinite(pc)?pc.toFixed(2):'—'}</td>
-          <td class="num">${fmtCompact(e.oi)}</td></tr>`;
+          <td class="num hide-m">${fmtCompact(e.oi)}</td></tr>`;
       }).join('');
       term.innerHTML=`<table><thead><tr><th style="text-align:left">Expiry</th><th>DTE</th><th>ATM strike</th><th>ATM IV</th>
-        <th>Call OI</th><th>Put OI</th><th>P/C</th><th>Total OI</th></tr></thead><tbody>${trows}</tbody></table>
+        <th class="hide-m">Call OI</th><th class="hide-m">Put OI</th><th>P/C</th><th class="hide-m">Total OI</th></tr></thead><tbody>${trows}</tbody></table>
         <div class="hint" style="padding:7px 9px">IV is the market's priced-in future move. High IV means options are expensive, usually before a known event.</div>`;
 
       const byStrike=new Map();

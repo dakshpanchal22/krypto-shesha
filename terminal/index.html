@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
 <title>KRYPTO SHESHA &middot; Terminal</title>
 <link rel="icon" href="../assets/logo.svg"/>
-<link rel="stylesheet" href="css/terminal.css?v=6"/>
+<link rel="stylesheet" href="css/terminal.css?v=7"/>
 </head>
 <body>
 <div id="boot" class="boot">
@@ -22,17 +22,24 @@
     <form class="cmd" id="cmd-form" autocomplete="off">
       <span class="cmd-caret">&gt;</span>
       <input id="cmd" name="cmd" spellcheck="false" autocapitalize="characters" autocomplete="off"
-             placeholder="BTC GP   &middot;   MKT   &middot;   BOOK ETH   &middot;   HELP   &middot;   F1-F12" aria-label="command line"/>
+             placeholder="BTC GP   &middot;   MKT   &middot;   WS 4   &middot;   HELP   &middot;   F1-F12" aria-label="command line"/>
       <button class="go" type="submit">GO</button>
       <div class="sug" id="sug" hidden></div>
     </form>
     <div class="clocks"><span id="clk-ist" title="India Standard Time">--:--:-- IST</span><span id="clk-utc" title="UTC">--:--:-- UTC</span></div>
   </header>
   <div class="tape" id="tape-wrap"><div class="tape-track" id="tape"></div></div>
-  <div class="scr-hd"><span class="scr-title" id="scr-title">MARKETS</span><span class="scr-meta" id="scr-meta"></span></div>
-  <main id="stage" class="stage"></main>
+  <div class="scr-hd">
+    <span class="scr-title" id="scr-title">MARKETS</span>
+    <span class="scr-meta" id="scr-meta"></span>
+    <span class="lay" id="lay" aria-label="layout"></span>
+  </div>
+  <main id="stage" class="stage">
+    <div class="celltabs" id="celltabs"></div>
+    <div class="ws" id="ws" data-layout="1"></div>
+  </main>
   <nav class="fkeys" id="fkeys" aria-label="function keys"></nav>
 </div>
-<script type="module" src="js/app.js?v=6"></script>
+<script type="module" src="js/app.js?v=7"></script>
 </body>
 </html>

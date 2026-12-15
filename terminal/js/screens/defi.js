@@ -27,7 +27,7 @@ export default {
       </div>`;
       const cols=[
         {k:'name',label:'Chain',align:'left',fmt:r=>esc(r.name)},
-        {k:'sym',label:'Token',align:'left',fmt:r=>`<span class="dim">${esc(r.sym||'')}</span>`},
+        {k:'sym',label:'Token',align:'left',mob:false,fmt:r=>`<span class="dim">${esc(r.sym||'')}</span>`},
         {k:'tvl',label:'TVL',fmt:r=>'$'+fmtCompact(r.tvl)},
         {k:'share',label:'Share',fmt:r=>(r.tvl/total*100).toFixed(2)+'%'}
       ];

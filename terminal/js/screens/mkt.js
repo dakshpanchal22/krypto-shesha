@@ -6,7 +6,7 @@ export default {
   id:'mkt', title:'MARKETS — SPOT MONITOR',
   mount(host,ctx){
     host.style.gridTemplateColumns='1.7fr 1fr';
-    host.style.gridTemplateRows='1fr 1fr';
+    host.style.gridTemplateRows='1fr auto';
     host.innerHTML=[
       panel({title:'MARKET MONITOR · OKX SPOT · USDT PAIRS',src:'okx.com',inner:'<div class="tbl-scroll" id="m-all"><div class="empty">loading tickers…</div></div>'}),
       panel({title:'MOVERS · 24H',src:'okx',inner:'<div class="tbl-scroll" id="m-mov"><div class="empty">loading…</div></div>'}),
@@ -20,13 +20,13 @@ export default {
     const off=subscribe('spot',rows=>{
       if(!rows) return;
       const sorted=[...rows].sort((a,b)=>b.vol-a.vol);
-      const top=sorted.slice(0,40);
+      const top=sorted.slice(0,60);
       const cols=[
         {k:'sym',label:'Symbol',align:'left',fmt:r=>`${esc(r.sym)}<span class="q">USDT</span>`},
         {k:'last',label:'Last',fmt:r=>fmtPrice(r.last)},
         {k:'chg',label:'24h %',fmt:r=>fmtPct(r.chg),cls:r=>cls(r.chg)},
-        {k:'high',label:'24h High',fmt:r=>fmtPrice(r.high)},
-        {k:'low',label:'24h Low',fmt:r=>fmtPrice(r.low)},
+        {k:'high',label:'24h High',fmt:r=>fmtPrice(r.high),mob:false},
+        {k:'low',label:'24h Low',fmt:r=>fmtPrice(r.low),mob:false},
         {k:'vol',label:'Quote Vol',fmt:r=>'$'+fmtCompact(r.vol)}
       ];
       if(!tableAll) tableAll=makeTable(all,{cols,rows:top,sortKey:'vol',onSelect:r=>ctx.nav('des',{sym:r.sym})});
@@ -36,9 +36,9 @@ export default {
       const movers=[...byChg.slice(0,16),...byChg.slice(-16).reverse()];
       const mcols=[
         {k:'sym',label:'Symbol',align:'left',fmt:r=>esc(r.sym)},
-        {k:'last',label:'Last',fmt:r=>fmtPrice(r.last)},
+        {k:'last',label:'Last',fmt:r=>fmtPrice(r.last),mob:false},
         {k:'chg',label:'24h %',fmt:r=>fmtPct(r.chg),cls:r=>cls(r.chg)},
-        {k:'vol',label:'Vol',fmt:r=>fmtCompact(r.vol)}
+        {k:'vol',label:'Vol',fmt:r=>fmtCompact(r.vol),mob:false}
       ];
       if(!tableMov) tableMov=makeTable(mov,{cols:mcols,rows:movers,sortKey:null,onSelect:r=>ctx.nav('des',{sym:r.sym})});
       else tableMov.setRows(movers);

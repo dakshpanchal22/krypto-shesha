@@ -37,10 +37,10 @@ export default {
         {k:'last',label:'Last',fmt:r=>fmtPrice(r.last)},
         {k:'chg',label:'24h %',fmt:r=>fmtPct(r.chg),cls:r=>cls(r.chg)},
         {k:'rate',label:'Funding 8h',fmt:r=>isFinite(r.rate)?r.rate.toFixed(4)+'%':'—',cls:r=>cls(r.rate)},
-        {k:'next',label:'Next',fmt:r=>r.next?new Date(r.next).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'—'},
+        {k:'next',label:'Next',fmt:r=>r.next?new Date(r.next).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'—',mob:false},
         {k:'oi',label:'Open interest',fmt:r=>'$'+fmtCompact(r.oi)},
-        {k:'basis',label:'Basis',fmt:r=>isFinite(r.basis)?r.basis.toFixed(3)+'%':'—',cls:r=>cls(r.basis)},
-        {k:'vol',label:'Vol',fmt:r=>'$'+fmtCompact(r.vol)}
+        {k:'basis',label:'Basis',fmt:r=>isFinite(r.basis)?r.basis.toFixed(3)+'%':'—',cls:r=>cls(r.basis),mob:false},
+        {k:'vol',label:'Vol',fmt:r=>'$'+fmtCompact(r.vol),mob:false}
       ];
       if(!table) table=makeTable(tblHost,{cols,rows,sortKey:'oi',onSelect:r=>ctx.nav('des',{sym:r.sym})});
       else table.setRows(rows);

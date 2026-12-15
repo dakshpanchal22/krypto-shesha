@@ -59,12 +59,12 @@ export default {
           <td class="num">${fmtPrice(r.last)}</td>
           <td class="num ${cls(r.chg)}">${fmtPct(r.chg)}</td>
           <td class="num ${cls(pctChange(r.last,base))}">${pctChange(r.last,base).toFixed(3)}%</td>
-          <td class="num">${fmtPrice(r.bid)}/${fmtPrice(r.ask)}</td>
-          <td class="num">$${fmtCompact(r.vol)}</td></tr>`).join('');
+          <td class="num hide-m">${fmtPrice(r.bid)}/${fmtPrice(r.ask)}</td>
+          <td class="num hide-m">$${fmtCompact(r.vol)}</td></tr>`).join('');
       const okxRow=`<tr><td class="sym">OKX</td><td class="num">${fmtPrice(spot?spot.last:base)}</td>
           <td class="num ${cls(spot?spot.chg:0)}">${fmtPct(spot?spot.chg:0)}</td><td class="num flat">—</td>
-          <td class="num">${fmtPrice(spot?spot.bid:0)}/${fmtPrice(spot?spot.ask:0)}</td><td class="num">$${fmtCompact(spot?spot.vol:0)}</td></tr>`;
-      ven.innerHTML=`<table><thead><tr><th style="text-align:left">Venue</th><th>Last</th><th>24h</th><th>vs OKX</th><th>Bid/Ask</th><th>Vol</th></tr></thead>
+          <td class="num hide-m">${fmtPrice(spot?spot.bid:0)}/${fmtPrice(spot?spot.ask:0)}</td><td class="num hide-m">$${fmtCompact(spot?spot.vol:0)}</td></tr>`;
+      ven.innerHTML=`<table><thead><tr><th style="text-align:left">Venue</th><th>Last</th><th>24h</th><th>vs OKX</th><th class="hide-m">Bid/Ask</th><th class="hide-m">Vol</th></tr></thead>
         <tbody>${okxRow}${body}</tbody></table>
         <div class="hint" style="padding:7px 9px">Same asset, different books. Wide gaps mean thin liquidity or a stale quote on the cheaper venue, not free money.</div>`;
     };

@@ -33,12 +33,12 @@ export function makeTable(host,{cols,rows,onSelect,rowKey,sortKey,sortDir=-1,emp
         return sd*((av||0)-(bv||0));
       });
     }
-    const head=cols.map(c=>`<th data-k="${c.k}" class="${sk===c.k?(sd<0?'desc':'asc'):''}" style="text-align:${c.align||'right'}">${esc(c.label)}</th>`).join('');
+    const head=cols.map(c=>`<th data-k="${c.k}" class="${(sk===c.k?(sd<0?'desc':'asc'):'')+(c.mob===false?' hide-m':'')}" style="text-align:${c.align||'right'}">${esc(c.label)}</th>`).join('');
     const body=rs.map((r,i)=>{
       const tds=cols.map(c=>{
         const raw=c.fmt?c.fmt(r):r[c.k];
         const cls=(c.cls?(typeof c.cls==='function'?c.cls(r):c.cls):'')+(c.align==='left'||c===cols[0]?'':' num');
-        return `<td class="${cls}" style="text-align:${c.align||'right'}">${raw}</td>`;
+        return `<td class="${cls}${c.mob===false?' hide-m':''}" style="text-align:${c.align||'right'}">${raw}</td>`;
       }).join('');
       const key=rowKey?esc(String(rowKey(r))):i;
       return `<tr data-key="${key}" data-i="${i}">${tds}</tr>`;

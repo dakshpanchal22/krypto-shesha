@@ -1,4 +1,4 @@
-// KRYPTO SHESHA terminal shell: command line, function keys, router, tape, clocks.
+// KRYPTO SHESHA terminal shell: workspaces, command line, function keys, tape, clocks.
 import { subscribe, get, health, errorOf } from './core/feeds.js';
 import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js';
 
@@ -7,9 +7,11 @@ const SCREENS={
   book:'./screens/book.js', deriv:'./screens/deriv.js', opt:'./screens/opt.js', news:'./screens/news.js',
   scrn:'./screens/scrn.js', watch:'./screens/watch.js', defi:'./screens/defi.js', macro:'./screens/macro.js'
 };
-const TITLES={help:'HELP',mkt:'MARKETS — SPOT MONITOR',des:'SECURITY DESCRIPTION',gp:'GRAPH',
-  book:'ORDER BOOK & TAPE',deriv:'DERIVATIVES',opt:'OPTIONS — DERIBIT',news:'NEWS WIRES',
-  scrn:'SCREENER',watch:'WATCHLIST',defi:'DEFI — CHAIN TVL',macro:'MACRO & SENTIMENT'};
+const TITLES={help:'HELP',mkt:'MARKETS',des:'SECURITY',gp:'GRAPH',book:'BOOK',deriv:'DERIVATIVES',
+  opt:'OPTIONS',news:'NEWS',scrn:'SCREENER',watch:'WATCHLIST',defi:'DEFI',macro:'MACRO'};
+const MNEM={help:'HELP',mkt:'MKT',des:'DES',gp:'GP',book:'BOOK',deriv:'DERIV',opt:'OPT',news:'NEWS',
+  scrn:'SCRN',watch:'WATCH',defi:'DEFI',macro:'MACRO'};
+const SYM_SCREENS=['des','gp','book','opt'];
 const FKEYS=[['F1','HELP','help'],['F2','MKT','mkt'],['F3','DES','des'],['F4','GP','gp'],['F5','BOOK','book'],
   ['F6','DERIV','deriv'],['F7','OPT','opt'],['F8','NEWS','news'],['F9','SCRN','scrn'],['F10','WATCH','watch'],
   ['F11','DEFI','defi'],['F12','MACRO','macro']];
@@ -27,27 +29,31 @@ const ALIASES={
   DEFI:'defi',TVL:'defi',
   MACRO:'macro',SENT:'macro',SENTIMENT:'macro',GLOBAL:'macro'
 };
-
+const LAYOUTS=['1','2','4','6'];
+const DEFAULTS=['MKT','BTC GP','BOOK ETH','NEWS','DERIV','OPT'];
 const VERSION=new URL(import.meta.url).searchParams.get('v')||'1';
+
 const $=s=>document.querySelector(s);
-const stage=$('#stage'), cmdEl=$('#cmd'), sugEl=$('#sug'), fkeysEl=$('#fkeys'), tapeEl=$('#tape'),
-      scrTitle=$('#scr-title'), scrMeta=$('#scr-meta'), led=$('#led'), feedState=$('#feed-state');
-let current=null, currentId='', mountToken=0, history=[], histIdx=-1;
+const wsEl=$('#ws'), tabsEl=$('#celltabs'), layEl=$('#lay'), cmdEl=$('#cmd'), sugEl=$('#sug'),
+      fkeysEl=$('#fkeys'), tapeEl=$('#tape'), scrTitle=$('#scr-title'), scrMeta=$('#scr-meta'),
+      led=$('#led'), feedState=$('#feed-state');
+
+const state={layout:'1',panels:[{cmd:'MKT'}],active:0};
+let history=[], histIdx=-1;
 
 /* ---------- boot ---------- */
-const bootEl=$('#boot');
+const bootEl=$('#boot'), bootStatus=$('#boot-status');
 function finishBoot(){
   if(!bootEl||bootEl.classList.contains('gone')) return;
   bootEl.classList.add('gone');
   $('#app').hidden=false;
   setTimeout(()=>bootEl.remove(),600);
 }
-const bootStatus=$('#boot-status');
-const bootOff=subscribe('spot',d=>{ if(d&&d.length){ bootStatus.textContent='MARKET DATA LIVE'; setTimeout(finishBoot,220); } });
+subscribe('spot',d=>{ if(d&&d.length){ bootStatus.textContent='MARKET DATA LIVE'; setTimeout(finishBoot,220); } });
 setTimeout(()=>{ if(bootEl&&!bootEl.classList.contains('gone')){ bootStatus.textContent='SLOW CONNECTION — ENTERING ANYWAY'; finishBoot(); } },6000);
 ['click','keydown'].forEach(ev=>document.addEventListener(ev,()=>{ if(bootEl&&!bootEl.classList.contains('gone')) finishBoot(); },{once:true}));
 
-/* ---------- clocks ---------- */
+/* ---------- clocks + tape + health ---------- */
 function tickClock(){
   const now=new Date();
   const ist=new Date(now.getTime()+(330+now.getTimezoneOffset())*60000);
@@ -55,72 +61,44 @@ function tickClock(){
   $('#clk-utc').textContent=now.toISOString().slice(11,19)+' UTC';
 }
 setInterval(tickClock,1000); tickClock();
-
-/* ---------- tape ---------- */
 subscribe('spot',rows=>{
   if(!rows||!rows.length) return;
   const top=[...rows].sort((a,b)=>b.vol-a.vol).slice(0,16);
   const html=top.map(r=>`<span class="tape-item"><b>${esc(r.sym)}</b><span class="px">${fmtPrice(r.last)}</span><span class="${cls(r.chg)}">${fmtPct(r.chg)}</span></span>`).join('');
   tapeEl.innerHTML=html+html;
 });
-
-/* ---------- feed health ---------- */
 setInterval(()=>{
-  const h=health();
-  const spotErr=errorOf('spot');
-  if(h.ok>0&&(!spotErr)){ led.className='led on'; feedState.textContent='LIVE'; }
+  const h=health(), spotErr=errorOf('spot');
+  if(h.ok>0&&!spotErr){ led.className='led on'; feedState.textContent='LIVE'; }
   else if(h.ok>0){ led.className='led'; feedState.textContent='DEGRADED'; }
   else { led.className='led off'; feedState.textContent='OFFLINE'; }
 },2000);
 
 /* ---------- function keys ---------- */
 fkeysEl.innerHTML=FKEYS.map(([k,n,id])=>`<button class="fk" data-id="${id}"><span class="k">${k}</span><span class="n">${n}</span></button>`).join('');
-fkeysEl.querySelectorAll('.fk').forEach(b=>b.onclick=()=>navigate(b.dataset.id));
+fkeysEl.querySelectorAll('.fk').forEach(b=>b.onclick=()=>screenForActive(b.dataset.id));
 
-/* ---------- router ---------- */
-function setMeta(text){ scrMeta.textContent=text||''; }
-
-export async function navigate(id,params={},{fromHash=false}={}){
-  id=(id||'mkt').toLowerCase();
-  if(!SCREENS[id]) id='mkt';
-  const token=++mountToken;
-  if(current&&current.destroy){ try{ current.destroy(); }catch(e){} }
-  current=null; currentId=id;
-  stage.innerHTML=''; stage.removeAttribute('style');
-  scrTitle.textContent=TITLES[id]||id.toUpperCase();
-  setMeta('');
-  fkeysEl.querySelectorAll('.fk').forEach(b=>b.classList.toggle('on',b.dataset.id===id));
-  document.title=`${(TITLES[id]||id).toUpperCase()} · KRYPTO SHESHA`;
-  if(!fromHash){
-    const h=params.sym?`#${id}/${params.sym}`:`#${id}`;
-    if(location.hash!==h) history.replaceState(null,'',h);
-  }
-  try{
-    const mod=await import(`${SCREENS[id]}?v=${VERSION}`);
-    if(token!==mountToken) return;
-    current=mod.default.mount(stage,{params,nav:navigate,meta:setMeta});
-    if(current&&current.onKey) stage.dataset.keyed='1';
-  }catch(e){
-    console.error(e);
-    stage.innerHTML=`<div class="empty err">screen failed to load: ${esc(e.message)}</div>`;
-  }
-}
-
-/* ---------- command line ---------- */
+/* ---------- commands ---------- */
 function parseCommand(raw){
   const parts=String(raw||'').trim().toUpperCase().split(/\s+/).filter(Boolean);
   if(!parts.length) return null;
   if(parts[parts.length-1]==='GO') parts.pop();
   if(!parts.length) return null;
-  if(['ADD','DEL','REMOVE','RM'].includes(parts[0])){
-    return {action:parts[0], sym:normalizeSymbol(parts[1]||'')};
+  if(['ADD','DEL','REMOVE','RM'].includes(parts[0])) return {action:parts[0], sym:normalizeSymbol(parts[1]||'')};
+  if(['WS','LAYOUT','GRID','PANEL'].includes(parts[0])){
+    const n=parts[1]?parts[1].replace(/[^1246]/g,''):'1';
+    return {layout:LAYOUTS.includes(n)?n:'1'};
   }
   const m=parts.map(p=>ALIASES[p]);
   if(m[0]) return {screen:m[0], sym:parts[1]?normalizeSymbol(parts[1]):undefined};
   if(m[1]) return {screen:m[1], sym:normalizeSymbol(parts[0])};
   return {screen:'des', sym:normalizeSymbol(parts[0])};
 }
-
+function cmdFor(screen,params){
+  const m=MNEM[screen]||screen.toUpperCase();
+  if(SYM_SCREENS.includes(screen)&&params&&params.sym) return `${params.sym} ${m}`;
+  return m;
+}
 function watchModify(action,sym){
   if(!sym) return;
   let list=lsGet('ks.watch',['BTC','ETH','SOL','XRP','DOGE','BNB']);
@@ -132,14 +110,140 @@ function watchModify(action,sym){
   setMeta(`${sym} ${action==='ADD'?'added to':'removed from'} watchlist · ${list.length} tracked`);
 }
 
+/* ---------- workspace ---------- */
+function setMeta(text){
+  const p=state.panels[state.active];
+  if(p&&p.metaEl) p.metaEl.textContent=text||'';
+  if(state.panels.length===1) scrMeta.textContent=text||'';
+  else scrMeta.textContent=`${state.panels.length} panels · click a panel to address it · WS 1/2/4/6 changes layout`;
+}
+function setActive(i){
+  if(i<0||i>=state.panels.length) return;
+  state.active=i;
+  state.panels.forEach((p,idx)=>p.el&&p.el.classList.toggle('active',idx===i));
+  tabsEl.querySelectorAll('button').forEach((b,idx)=>b.classList.toggle('on',idx===i));
+  save();
+}
+function buildTabs(){
+  tabsEl.innerHTML=state.panels.map((p,i)=>{
+    const q=parseCommand(p.cmd)||{screen:'mkt'};
+    const label=(MNEM[q.screen]||'MKT')+(q.sym?' '+q.sym:'');
+    return `<button data-i="${i}" class="${i===state.active?'on':''}">${i+1} ${esc(label)}</button>`;
+  }).join('');
+  tabsEl.querySelectorAll('button').forEach(b=>b.onclick=()=>setActive(+b.dataset.i));
+}
+function buildLayoutBar(){
+  layEl.innerHTML=LAYOUTS.map(l=>`<button data-l="${l}" class="${l===state.layout?'on':''}" title="workspace layout">${l}</button>`).join('');
+  layEl.querySelectorAll('button').forEach(b=>b.onclick=()=>setLayout(b.dataset.l));
+}
+async function mountPanel(i){
+  const p=state.panels[i];
+  const parsed=parseCommand(p.cmd)||{screen:'mkt'};
+  const screen=SCREENS[parsed.screen]?parsed.screen:'mkt';
+  if(p.inst&&p.inst.destroy){ try{ p.inst.destroy(); }catch(e){} }
+  p.inst=null;
+  if(!p.bodyEl) return;
+  p.bodyEl.innerHTML='';
+  p.bodyEl.removeAttribute('style');
+  if(p.metaEl) p.metaEl.textContent='';
+  try{
+    const mod=await import(`${SCREENS[screen]}?v=${VERSION}`);
+    if(!p.bodyEl.isConnected) return;
+    p.inst=mod.default.mount(p.bodyEl,{
+      params:{sym:parsed.sym},
+      nav:(id,pr)=>setPanelCmd(i,cmdFor(id,pr)),
+      meta:txt=>{ if(p.metaEl) p.metaEl.textContent=txt||''; if(state.panels.length===1) scrMeta.textContent=txt||''; }
+    });
+  }catch(e){
+    console.error(e);
+    p.bodyEl.innerHTML=`<div class="empty err">panel failed: ${esc(e.message)}</div>`;
+  }
+}
+function setPanelCmd(i,raw){
+  const p=state.panels[i];
+  if(!p) return;
+  const parsed=parseCommand(raw);
+  if(!parsed) return;
+  if(parsed.action){ watchModify(parsed.action,parsed.sym); return; }
+  if(parsed.layout){ setLayout(parsed.layout); return; }
+  p.cmd=(raw||'').trim().toUpperCase()||'MKT';
+  const input=p.el&&p.el.querySelector('.ccmd input');
+  if(input) input.value=p.cmd;
+  buildTabs(); mountPanel(i); save(); writeHash(); headTitle();
+}
+function setLayout(l){
+  if(!LAYOUTS.includes(l)) l='1';
+  const n=+l;
+  while(state.panels.length>n) state.panels.pop();
+  while(state.panels.length<n) state.panels.push({cmd:DEFAULTS[state.panels.length]||'MKT'});
+  state.layout=l;
+  if(state.active>=n) state.active=0;
+  renderWorkspace(); save(); writeHash(); headTitle();
+}
+function headTitle(){
+  if(state.panels.length===1){
+    const q=parseCommand(state.panels[0].cmd)||{screen:'mkt'};
+    scrTitle.textContent=(TITLES[q.screen]||'MARKETS')+(q.sym?' · '+q.sym:'');
+  } else {
+    scrTitle.textContent=`WORKSPACE · ${state.panels.length} PANELS`;
+  }
+}
+function renderWorkspace(){
+  wsEl.dataset.layout=state.layout;
+  wsEl.innerHTML='';
+  state.panels.forEach((p,i)=>{
+    const cell=document.createElement('section');
+    cell.className='cell'+(i===state.active?' active':'');
+    cell.dataset.i=i;
+    cell.innerHTML=`<div class="cellbar"><span class="cellnum">${i+1}</span>
+      <form class="ccmd" autocomplete="off"><input value="${esc(p.cmd)}" spellcheck="false" aria-label="panel ${i+1} command"/><button class="go" type="submit">GO</button></form>
+      <span class="cellmeta"></span></div><div class="cellbody"></div>`;
+    wsEl.appendChild(cell);
+    p.el=cell; p.bodyEl=cell.querySelector('.cellbody'); p.metaEl=cell.querySelector('.cellmeta');
+    const form=cell.querySelector('form');
+    form.addEventListener('submit',e=>{ e.preventDefault(); const v=form.querySelector('input').value; setPanelCmd(i,v); });
+    cell.querySelector('input').addEventListener('focus',()=>setActive(i));
+    cell.addEventListener('mousedown',()=>setActive(i),true);
+  });
+  buildTabs(); buildLayoutBar(); headTitle();
+  state.panels.forEach((p,i)=>mountPanel(i));
+}
+function save(){
+  lsSet('ks.ws',{layout:state.layout,cmds:state.panels.map(p=>p.cmd),active:state.active});
+}
+function writeHash(){
+  const cmds=state.panels.map(p=>encodeURIComponent(p.cmd).replace(/%20/g,'+')).join('/');
+  const h=`#w/${state.layout}/${cmds}`;
+  if(location.hash!==h) history_replace(h);
+}
+function history_replace(h){ try{ window.history.replaceState(null,'',h); }catch(e){ location.hash=h; } }
+function readHash(){
+  const raw=location.hash.replace(/^#/,'');
+  if(!raw) return null;
+  if(raw.startsWith('w/')){
+    const [ ,layout,...cmds]=raw.split('/');
+    return {layout:LAYOUTS.includes(layout)?layout:'1', cmds:cmds.map(c=>decodeURIComponent(c.replace(/\+/g,' ')).toUpperCase())};
+  }
+  const [id,sym]=raw.split('/');
+  if(SCREENS[(id||'').toLowerCase()]) return {layout:'1',cmds:[cmdFor(id.toLowerCase(),{sym:sym?normalizeSymbol(sym):undefined})]};
+  return null;
+}
+function screenForActive(id){
+  const cur=parseCommand(state.panels[state.active]?.cmd||'');
+  const sym=cur&&cur.sym&&SYM_SCREENS.includes(id)?cur.sym:undefined;
+  setPanelCmd(state.active,cmdFor(id,{sym}));
+}
+
+/* ---------- top command line ---------- */
 function run(raw){
   const parsed=parseCommand(raw);
   if(!parsed) return;
   if(raw&&raw.trim()){ history.push(raw.trim()); if(history.length>60) history.shift(); histIdx=-1; }
+  if(parsed.layout){ setLayout(parsed.layout); return; }
   if(parsed.action){ watchModify(parsed.action,parsed.sym); return; }
-  navigate(parsed.screen,{sym:parsed.sym});
+  const cmd=(raw||'').trim().toUpperCase();
+  setPanelCmd(state.active,cmd);
 }
-
 $('#cmd-form').addEventListener('submit',e=>{ e.preventDefault(); const v=cmdEl.value; cmdEl.value=''; hideSug(); run(v); });
 
 /* suggestions */
@@ -153,8 +257,7 @@ function showSug(items){
 function suggest(){
   const v=cmdEl.value.toUpperCase().trim();
   if(!v){ hideSug(); return; }
-  const out=[];
-  const parts=v.split(/\s+/);
+  const out=[], parts=v.split(/\s+/);
   const symbols=(get('spot')||[]).map(r=>r.sym);
   if(parts.length===1){
     const q=parts[0];
@@ -162,13 +265,12 @@ function suggest(){
       if(k.startsWith(q)&&k.length<=9) out.push({cmd:k,desc:TITLES[id]||id});
       if(out.length>=5) break;
     }
+    ['WS 1','WS 2','WS 4','WS 6'].filter(c=>c.startsWith(q)).forEach(c=>out.push({cmd:c,desc:'workspace layout'}));
     symbols.filter(s=>s.startsWith(q)).slice(0,5).forEach(s=>out.push({cmd:s+' DES',desc:'security page'}));
     symbols.filter(s=>s.startsWith(q)).slice(0,4).forEach(s=>out.push({cmd:s+' GP',desc:'chart'}));
   } else {
     const sym=parts[0], rest=parts[1];
-    for(const m of ['DES','GP','BOOK','OPT']){
-      if(m.startsWith(rest)) out.push({cmd:`${sym} ${m}`,desc:TITLES[ALIASES[m]]});
-    }
+    for(const m of ['DES','GP','BOOK','OPT']) if(m.startsWith(rest)) out.push({cmd:`${sym} ${m}`,desc:TITLES[ALIASES[m]]});
   }
   showSug(out.slice(0,9));
 }
@@ -197,26 +299,34 @@ cmdEl.addEventListener('keydown',e=>{
 
 /* global keys */
 document.addEventListener('keydown',e=>{
-  const inField=document.activeElement===cmdEl;
+  const inField=e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA';
   const fk=/^F([1-9]|1[0-2])$/.exec(e.key);
-  if(fk){ e.preventDefault(); const id=FKEYS[+fk[1]-1][2]; navigate(id); return; }
+  if(fk){ e.preventDefault(); screenForActive(FKEYS[+fk[1]-1][2]); return; }
+  if(e.altKey&&/^[1-6]$/.test(e.key)){ e.preventDefault(); setActive(+e.key-1); const p=state.panels[state.active]; p.el&&p.el.querySelector('.ccmd input').focus(); return; }
   if(e.key==='/'&&!inField){ e.preventDefault(); cmdEl.focus(); return; }
   if(e.key==='Escape'&&!inField){ cmdEl.focus(); return; }
-  if(!inField&&current&&current.onKey&&current.onKey(e)){ e.preventDefault(); return; }
-  if(!inField&&e.key.length===1&&/[a-zA-Z0-9]/.test(e.key)){
+  if(inField) return;
+  const active=state.panels[state.active];
+  if(active&&active.inst&&active.inst.onKey&&active.inst.onKey(e)){ e.preventDefault(); return; }
+  if(e.key.length===1&&/[a-zA-Z0-9]/.test(e.key)){
     cmdEl.focus(); cmdEl.value+=e.key.toUpperCase(); suggest();
   }
 });
+window.addEventListener('hashchange',()=>{ const h=readHash(); if(!h) return; applyState(h); });
 
-/* hash routing */
-function fromHash(){
-  const h=location.hash.replace(/^#/,'');
-  const [id,sym]=h.split('/');
-  return {id:id||'mkt', sym:sym?normalizeSymbol(sym):undefined};
+/* ---------- start ---------- */
+function applyState(h){
+  state.layout=h.layout;
+  state.panels=(h.cmds&&h.cmds.length?h.cmds:['MKT']).slice(0,+h.layout).map(c=>({cmd:c||'MKT'}));
+  while(state.panels.length<+h.layout) state.panels.push({cmd:DEFAULTS[state.panels.length]||'MKT'});
+  state.active=Math.min(state.active||0,state.panels.length-1);
+  renderWorkspace();
 }
-window.addEventListener('hashchange',()=>{ const {id,sym}=fromHash(); navigate(id,{sym},{fromHash:true}); });
-
-/* start */
-const start=fromHash();
-navigate(start.id,{sym:start.sym},{fromHash:true});
-window.KS={navigate,run};
+const fromHash=readHash();
+const stored=lsGet('ks.ws',null);
+if(fromHash) applyState(fromHash);
+else if(stored&&stored.cmds&&stored.cmds.length){
+  applyState({layout:LAYOUTS.includes(String(stored.layout))?String(stored.layout):'1',cmds:stored.cmds});
+} else applyState({layout:'1',cmds:['MKT']});
+save(); writeHash();
+window.KS={state,setPanelCmd,setLayout,run};

@@ -22,12 +22,12 @@ export default {
       {k:'sym',label:'Symbol',align:'left',fmt:r=>esc(r.sym)+'<span class="q">USDT</span>'},
       {k:'last',label:'Last',fmt:r=>fmtPrice(r.last)},
       {k:'chg',label:'24h %',fmt:r=>fmtPct(r.chg),cls:r=>cls(r.chg)},
-      {k:'high',label:'24h High',fmt:r=>fmtPrice(r.high)},
-      {k:'low',label:'24h Low',fmt:r=>fmtPrice(r.low)},
-      {k:'range',label:'Range %',fmt:r=>((r.high-r.low)/(r.low||1)*100).toFixed(2)+'%'},
+      {k:'high',label:'24h High',fmt:r=>fmtPrice(r.high),mob:false},
+      {k:'low',label:'24h Low',fmt:r=>fmtPrice(r.low),mob:false},
+      {k:'range',label:'Range %',fmt:r=>((r.high-r.low)/(r.low||1)*100).toFixed(2)+'%',mob:false},
       {k:'vol',label:'Quote Vol',fmt:r=>'$'+fmtCompact(r.vol)},
-      {k:'bid',label:'Bid',fmt:r=>fmtPrice(r.bid)},
-      {k:'ask',label:'Ask',fmt:r=>fmtPrice(r.ask)}
+      {k:'bid',label:'Bid',fmt:r=>fmtPrice(r.bid),mob:false},
+      {k:'ask',label:'Ask',fmt:r=>fmtPrice(r.ask),mob:false}
     ];
     function render(){
       const f=filter.toUpperCase();
