@@ -155,9 +155,9 @@ td.sym{color:var(--text);letter-spacing:.04em} td.sym .q{color:var(--dim2);font-
 .tbl-scroll{overflow:auto;height:100%}
 
 /* key/value blocks */
-.kv{display:grid;grid-template-columns:auto 1fr;gap:1px 12px;font-size:11.5px}
-.kv dt{color:var(--dim);letter-spacing:.04em;white-space:nowrap}
-.kv dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;color:var(--text)}
+.kv{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:1px 12px;font-size:11.5px}
+.kv dt{color:var(--dim);letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kv dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;color:var(--text);overflow:hidden;text-overflow:ellipsis}
 .tiles{display:grid;gap:1px;background:var(--line)}
 .tile{background:var(--panel2);padding:6px 9px}
 .tile .lbl{font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim2);margin-bottom:2px}
@@ -270,7 +270,7 @@ kbd{background:#141a1e;border:1px solid var(--line2);border-bottom-width:2px;pad
   .panel-bd.pad{padding:6px 7px}
   .kv{font-size:11px}
 }
-#d-depth .book-row{font-size:10px;line-height:16px}
+#d-depth .book-row{font-size:9.5px;line-height:16px;grid-template-columns:1fr .85fr .85fr;padding:0 6px}
 #d-depth .book-row span:nth-child(2),#d-depth .book-row span:nth-child(3){font-variant-numeric:tabular-nums}
 #d-tape .book-row{font-size:10px;line-height:15px}
 .kv dd{white-space:nowrap}
