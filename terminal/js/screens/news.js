@@ -1,6 +1,6 @@
-import { subscribe } from '../core/feeds.js?v=38';
-import { panel } from '../ui/components.js?v=38';
-import { ago, esc } from '../core/util.js?v=38';
+import { subscribe } from '../core/feeds.js?v=39';
+import { panel } from '../ui/components.js?v=39';
+import { ago, esc } from '../core/util.js?v=39';
 
 export default {
   id:'news', title:'NEWS WIRES',

@@ -1,6 +1,6 @@
-import { panel } from '../ui/components.js?v=38';
-import { fmtPrice, esc, hhmmss, ago } from '../core/util.js?v=38';
-import { rules, logEntries, addRule, removeRule, clearLog, ruleState } from '../core/alerts.js?v=38';
+import { panel } from '../ui/components.js?v=39';
+import { fmtPrice, esc, hhmmss, ago } from '../core/util.js?v=39';
+import { rules, logEntries, addRule, removeRule, clearLog, ruleState } from '../core/alerts.js?v=39';
 
 const KIND={price:'PRICE',funding:'FUNDING',vol:'VOLUME',print:'BIG PRINT'};
 

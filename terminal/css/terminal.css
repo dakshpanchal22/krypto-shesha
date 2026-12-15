@@ -266,7 +266,9 @@ kbd{background:#141a1e;border:1px solid var(--line2);border-bottom-width:2px;pad
   .sug-i span{font-size:9.5px;letter-spacing:.1em}
   .sug-i em{font-size:9px}
   .sug-foot{font-size:8.5px;gap:10px}
-  .tbl-scroll{overflow-x:hidden}
+  .tbl-scroll{overflow-x:auto}
+  #s-tbl .q{display:none}
+  #s-tbl th,#s-tbl td{padding:1px 3px;font-size:9.5px}
   .panel{min-height:240px}
   .fkeys{grid-template-columns:repeat(7,minmax(0,1fr))}
   .fk{padding:3px 1px}
