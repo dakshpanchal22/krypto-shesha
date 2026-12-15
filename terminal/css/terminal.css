@@ -35,7 +35,7 @@ a{color:var(--teal);text-decoration:none}
 .boot-skip{font-size:9px;letter-spacing:.2em;color:var(--dim2);text-transform:uppercase}
 
 /* app shell */
-.app{height:100%;display:grid;grid-template-rows:auto auto auto 1fr auto;background:var(--bg)}
+.app{height:100%;display:grid;grid-template-rows:auto auto auto 1fr auto;grid-template-columns:minmax(0,1fr);background:var(--bg)}
 .hd>*{min-width:0}
 .hd{display:grid;grid-template-columns:auto auto minmax(260px,1fr) auto;align-items:center;gap:14px;
   padding:6px 10px;background:linear-gradient(#111518,#0b0e10);border-bottom:1px solid var(--line)}
@@ -92,7 +92,7 @@ tr.cur td:first-child{box-shadow:inset 3px 0 0 var(--amber),inset 0 1px 0 #8a5f1
 .clocks{display:flex;gap:10px;font-size:10px;color:var(--dim);letter-spacing:.08em;white-space:nowrap;overflow:hidden;flex:0 1 auto;min-width:0}
 
 /* ticker tape */
-.tape{overflow:hidden;background:#050607;border-bottom:1px solid var(--line);height:22px;position:relative}
+.tape{max-width:100%;overflow:hidden;background:#050607;border-bottom:1px solid var(--line);height:22px;position:relative}
 .tape-track{display:flex;gap:22px;white-space:nowrap;will-change:transform;animation:tape 90s linear infinite;padding-left:10px;line-height:22px}
 .tape:hover .tape-track{animation-play-state:paused}
 @keyframes tape{from{transform:translateX(0)}to{transform:translateX(-50%)}}
