@@ -181,6 +181,10 @@ kbd{background:#141a1e;border:1px solid var(--line2);border-bottom-width:2px;pad
   .tape{height:20px} .tape-track{line-height:20px}
   th,td{padding:1px 5px}
   .tile .val{font-size:15px}
+  .tiles{grid-template-columns:1fr 1fr!important}
+  .chart-wrap{min-height:240px}
+  .panel-bd.pad{padding:6px 7px}
+  .kv{font-size:11px}
 }
 .book-head{display:grid;grid-template-columns:1fr 1fr 1fr;padding:1px 8px;font-size:9px;letter-spacing:.14em;color:var(--dim2);border-bottom:1px solid var(--line)}
 .book-head span:nth-child(2),.book-head span:nth-child(3){text-align:right}
