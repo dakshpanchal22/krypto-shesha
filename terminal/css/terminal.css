@@ -163,10 +163,10 @@ td.sym{color:var(--text);letter-spacing:.04em} td.sym .q{color:var(--dim2);font-
 .tape-list div span:nth-child(3){color:var(--dim2)}
 
 /* news */
-.news-item{display:grid;grid-template-columns:84px 1fr;gap:8px;padding:5px 9px;border-bottom:1px solid #12171a;cursor:pointer}
+.news-item{display:grid;grid-template-columns:84px minmax(0,1fr);gap:8px;padding:5px 9px;border-bottom:1px solid #12171a;cursor:pointer}
 .news-item:hover{background:#151b20}
 .news-src{font-size:8.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--amber-dim);overflow:hidden;text-overflow:ellipsis}
-.news-hl{font-size:11.5px;color:var(--text);line-height:1.35}
+.news-hl{font-size:11.5px;color:var(--text);line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
 .news-time{font-size:9px;color:var(--dim2);margin-top:1px}
 
 /* function keys */
