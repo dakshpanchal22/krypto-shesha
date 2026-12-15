@@ -1,7 +1,7 @@
 // Local alerts: rules live in the browser, the engine runs while the tab is open.
-import { get } from './feeds.js?v=43';
-import * as V from '../data/venues.js?v=43';
-import { lsGet, lsSet, fmtPrice, fmtCompact, esc } from './util.js?v=43';
+import { get } from './feeds.js?v=44';
+import * as V from '../data/venues.js?v=44';
+import { lsGet, lsSet, fmtPrice, fmtCompact, esc } from './util.js?v=44';
 
 const RULES='ks.alerts', LOG='ks.alertlog';
 const state=new Map();          // rule id -> {armed, lastSign, lastFire, seen}
@@ -99,34 +99,43 @@ function fire(rule,text){
 }
 
 /* ---------- engine ---------- */
-function spotPrice(sym){
-  const rows=get('spot');
-  if(!Array.isArray(rows)) return NaN;
-  const r=rows.find(x=>x.sym===sym);
-  return r?r.last:NaN;
+const memo=new Map();
+async function cached(key,ttl,fn){
+  const m=memo.get(key);
+  if(m&&Date.now()-m.at<ttl) return m.v;
+  const v=await fn();
+  memo.set(key,{at:Date.now(),v});
+  return v;
+}
+async function feed(name,ttl,fn){
+  const live=get(name);
+  if(live) return live;
+  try{ return await cached(name,ttl,fn); }catch(e){ return null; }
+}
+async function spotRow(sym){
+  const rows=await feed('spot',8000,V.okxSpot);
+  return Array.isArray(rows)?rows.find(r=>r.sym===sym):undefined;
 }
 async function fundingOf(sym){
   const d=await V.okxFunding(`${sym}-USDT`);
   return d&&isFinite(d.rate)?d.rate:NaN;
 }
-function swapPrice(sym){
-  const rows=get('swaps');
-  if(!Array.isArray(rows)) return NaN;
-  const r=rows.find(x=>x.sym===sym);
+async function spotPrice(sym){
+  const r=await spotRow(sym);
   return r?r.last:NaN;
 }
-function chg24(sym){
-  const rows=get('spot');
-  if(!Array.isArray(rows)) return NaN;
-  const r=rows.find(x=>x.sym===sym);
+async function chg24(sym){
+  const r=await spotRow(sym);
   return r?r.chg:NaN;
 }
-function oiUsd(sym){
-  const m=get('oi');
+async function oiUsd(sym){
+  const m=await feed('oi',60000,V.okxOpenInterest);
   return m&&typeof m.get==='function'?m.get(sym):NaN;
 }
-function basisPct(sym){
-  const sp=spotPrice(sym), pp=swapPrice(sym);
+async function basisPct(sym){
+  const sp=await spotPrice(sym);
+  const rows=await feed('swaps',20000,V.okxSwaps);
+  const pp=Array.isArray(rows)?(rows.find(r=>r.sym===sym)||{}).last:NaN;
   if(!isFinite(sp)||!isFinite(pp)||!sp) return NaN;
   return (pp/sp-1)*100;
 }
@@ -159,7 +168,7 @@ async function tick(){
       state.set(rule.id,st);
       try{
         if(rule.kind==='price'){
-          const px=spotPrice(rule.sym);
+          const px=await spotPrice(rule.sym);
           if(!isFinite(px)) continue;
           const cond=rule.op==='>'?px>rule.level:px<rule.level;
           if(st.armed&&cond){ fire(rule,`${rule.sym} ${rule.op==='>'?'above':'below'} ${fmtPrice(rule.level)} · last ${fmtPrice(px)}`); st.armed=false; }
@@ -179,7 +188,7 @@ async function tick(){
           if(st.armed&&cond){ fire(rule,`${rule.sym} funding ${rule.op==='>'?'above':'below'} ${rule.level}% · now ${pct.toFixed(4)}%`); st.armed=false; }
           else if(!st.armed&&!cond){ st.armed=true; }
         } else if(rule.kind==='oi'){
-          const cur=oiUsd(rule.sym);
+          const cur=await oiUsd(rule.sym);
           if(!isFinite(cur)||!cur) continue;
           if(!isFinite(st.base)){ st.base=cur; st.baseAt=Date.now(); continue; }
           const delta=(cur/st.base-1)*100;
@@ -189,13 +198,13 @@ async function tick(){
             st.base=cur; st.baseAt=Date.now(); st.lastFire=Date.now();
           }
         } else if(rule.kind==='basis'){
-          const b=basisPct(rule.sym);
+          const b=await basisPct(rule.sym);
           if(!isFinite(b)) continue;
           const cond=rule.op==='abs'?Math.abs(b)>=rule.level:(rule.op==='>'?b>rule.level:b<rule.level);
           if(st.armed&&cond){ fire(rule,`${rule.sym} basis ${b>0?'+':''}${b.toFixed(3)}% (perp vs spot)`); st.armed=false; }
           else if(!st.armed&&!cond){ st.armed=true; }
         } else if(rule.kind==='move'){
-          const c=chg24(rule.sym);
+          const c=await chg24(rule.sym);
           if(!isFinite(c)) continue;
           const cond=Math.abs(c)>=rule.pct;
           if(st.armed&&cond){ fire(rule,`${rule.sym} ${c>0?'+':''}${c.toFixed(2)}% on the day`); st.armed=false; }
