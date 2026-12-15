@@ -1,7 +1,7 @@
 // KRYPTO SHESHA terminal shell: workspaces, command line, function keys, tape, clocks.
-import { subscribe, get, health, errorOf } from './core/feeds.js?v=52';
-import { start as startAlerts, addRule as alertAdd } from './core/alerts.js?v=52';
-import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=52';
+import { subscribe, get, health, errorOf } from './core/feeds.js?v=53';
+import { start as startAlerts, addRule as alertAdd } from './core/alerts.js?v=53';
+import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=53';
 
 const SCREENS={
   help:'./screens/help.js', mkt:'./screens/mkt.js', des:'./screens/des.js', gp:'./screens/gp.js',
@@ -277,6 +277,10 @@ function readHash(){
   if(raw.startsWith('w/')){
     const [ ,layout,...cmds]=raw.split('/');
     return {layout:LAYOUTS.includes(layout)?layout:'1', cmds:cmds.map(c=>decodeURIComponent(c.replace(/\+/g,' ')).toUpperCase())};
+  }
+  if(raw.toLowerCase().startsWith('comp/')){
+    const syms=raw.split('/').slice(1).map(x=>x.toUpperCase()).filter(Boolean).slice(0,4);
+    return {layout:'1',cmds:[`COMP ${syms.length?syms.join(' '):'BTC ETH'}`]};
   }
   const [id,sym]=raw.split('/');
   if(SCREENS[(id||'').toLowerCase()]) return {layout:'1',cmds:[cmdFor(id.toLowerCase(),{sym:sym?normalizeSymbol(sym):undefined})]};

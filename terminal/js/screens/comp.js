@@ -1,8 +1,8 @@
 // Side-by-side comparison of two to four contracts, one column per symbol.
-import { subscribe, get } from '../core/feeds.js?v=52';
-import { panel } from '../ui/components.js?v=52';
-import { fmtPrice, fmtPct, fmtCompact, cls, esc } from '../core/util.js?v=52';
-import * as V from '../data/venues.js?v=52';
+import { subscribe, get } from '../core/feeds.js?v=53';
+import { panel } from '../ui/components.js?v=53';
+import { fmtPrice, fmtPct, fmtCompact, cls, esc } from '../core/util.js?v=53';
+import * as V from '../data/venues.js?v=53';
 
 const WINDOWS=[['24h','24h'],['7d','7d'],['30d','30d']];
 
@@ -65,7 +65,11 @@ export default {
       const rs=rows();
       const net=r=>{ const v=sparks.get(r.sym); return v&&v.length>1?(v[v.length-1]/v[0]-1)*100:NaN; };
       const head=`<tr><th class="hide-m">Metric</th>${rs.map((r,i)=>
-        `<th class="${i===cur?'on':''}" style="text-align:right">${esc(r.sym)}</th>`).join('')}</tr>`;
+        `<th class="col ${i===cur?'on':''}" data-i="${i}">
+           <div class="csym">${esc(r.sym)}</div>
+           <div class="cpx">${fmtPrice(r.last)}</div>
+           <div class="cchg ${cls(r.chg)}">${fmtPct(r.chg)}</div>
+         </th>`).join('')}</tr>`;
       const row=(label,fmt,clsOf,hideOnPhone)=>`<tr><td class="hide-m dim">${label}</td>${rs.map(r=>{
         const v=fmt(r);
         return `<td class="${clsOf?clsOf(r):''}${hideOnPhone?' hide-m':''}">${v}</td>`;
@@ -73,7 +77,6 @@ export default {
       tblHost.innerHTML=`<table class="comp">
         <thead>${head}</thead>
         <tbody>
-          ${row('Last',r=>fmtPrice(r.last))}
           ${row('24h',r=>fmtPct(r.chg),r=>cls(r.chg))}
           ${row('Window',r=>{const n=net(r); return isFinite(n)?fmtPct(n):'—';},r=>cls(net(r)))}
           ${row('Spark',r=>sparkline(sparks.get(r.sym)))}

@@ -190,6 +190,11 @@ table.corr{border-collapse:collapse;font-size:10px;width:100%;font-variant-numer
 table.corr th,table.corr td{padding:1px 3px;text-align:right;white-space:nowrap}
 table.comp th,table.comp td{padding:3px 8px;white-space:nowrap;font-variant-numeric:tabular-nums}
 table.comp th.on{color:var(--amber);background:#1a1206}
+table.comp th.col{vertical-align:bottom;padding:6px 10px;border-bottom:1px solid var(--line2)}
+table.comp th.col .csym{font-size:10px;letter-spacing:.16em;color:var(--dim)}
+table.comp th.col .cpx{font-size:17px;letter-spacing:.02em;color:var(--text);line-height:1.2}
+table.comp th.col .cchg{font-size:11px}
+table.comp th.col.on .csym{color:var(--amber)}
 table.comp tbody tr:hover td{background:#10161a}
 table.comp td svg{min-width:60px}
 table.corr th:first-child,table.corr td:first-child{text-align:left;color:var(--dim2);letter-spacing:.08em}
