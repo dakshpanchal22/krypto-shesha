@@ -1,6 +1,6 @@
-import { subscribe, get } from '../core/feeds.js?v=67';
-import { panel, tile, kv } from '../ui/components.js?v=67';
-import { fmtCompact, fmtPct, cls, esc } from '../core/util.js?v=67';
+import { subscribe, get } from '../core/feeds.js?v=68';
+import { panel, tile, kv } from '../ui/components.js?v=68';
+import { fmtCompact, fmtPct, cls, esc } from '../core/util.js?v=68';
 
 export default {
   id:'macro', title:'MACRO & SENTIMENT',

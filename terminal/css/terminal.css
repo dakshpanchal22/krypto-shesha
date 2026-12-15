@@ -296,6 +296,7 @@ kbd{background:#141a1e;border:1px solid var(--line2);border-bottom-width:2px;pad
   .m-panels[hidden]{display:none}
   body:not(.m-all) .cellbody>.panel.p-extra{display:none}
   .scr-hd{gap:6px;padding:3px 7px}
+  .scr-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
   .hide-m{display:none!important}
   .qs-m{display:inline}
   .sug{max-height:44vh}
