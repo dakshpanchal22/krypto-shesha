@@ -1,0 +1,147 @@
+// Local alerts: rules live in the browser, the engine runs while the tab is open.
+import { get } from './feeds.js?v=15';
+import * as V from '../data/venues.js?v=15';
+import { lsGet, lsSet, fmtPrice, fmtCompact, esc } from './util.js?v=15';
+
+const RULES='ks.alerts', LOG='ks.alertlog';
+const state=new Map();          // rule id -> {armed, lastSign, lastFire, seen}
+const throttle=new Map();       // sym -> {at, candles}
+let started=false;
+
+export function rules(){ const r=lsGet(RULES,[]); return Array.isArray(r)?r:[]; }
+function save(list){ lsSet(RULES,list); window.dispatchEvent(new Event('alerts-change')); }
+export function logEntries(){ const l=lsGet(LOG,[]); return Array.isArray(l)?l:[]; }
+export function clearLog(){ lsSet(LOG,[]); window.dispatchEvent(new Event('alerts-change')); }
+export function removeRule(id){ save(rules().filter(r=>r.id!==id)); state.delete(id); }
+
+export function normalizeSym(s){
+  return String(s||'').toUpperCase().replace(/[-_/]/g,'').replace(/(USDT|USD|PERP)$/,'')||'';
+}
+
+export function parseRule(text){
+  const parts=String(text||'').trim().toUpperCase().split(/\s+/).filter(Boolean);
+  if(parts.length<2) return null;
+  const sym=normalizeSym(parts[0]);
+  if(!sym) return null;
+  const rest=parts.slice(1);
+  const head=rest[0];
+  if(['FUNDING','FUND','FUNDINGFLIP'].includes(head)) return {kind:'funding',sym,label:`${sym} funding flips sign`};
+  if(['VOL','VOLUME','SPIKE'].includes(head)){
+    const mult=Math.max(1.5,Math.min(20,parseFloat(rest[1])||3));
+    return {kind:'vol',sym,mult,label:`${sym} 1m volume ≥ ${mult}× the 20-bar average`};
+  }
+  if(['PRINT','BIG','BLOCK'].includes(head)){
+    const level=Math.max(1000,parseFloat(String(rest[1]||'').replace(/[^0-9.]/g,''))||100000);
+    return {kind:'print',sym,level,label:`${sym} single print ≥ $${fmtCompact(level)}`};
+  }
+  const opTok=head, lvlTok=rest[1];
+  const op=['>','ABOVE','OVER','CROSS'].includes(opTok)?'>':['<','BELOW','UNDER'].includes(opTok)?'<':null;
+  const level=parseFloat(String(lvlTok||'').replace(/[^0-9.]/g,''));
+  if(!op||!isFinite(level)) return null;
+  return {kind:'price',sym,op,level,label:`${sym} ${op==='>'?'crosses above':'crosses below'} ${fmtPrice(level)}`};
+}
+
+export function addRule(text){
+  const r=parseRule(text);
+  if(!r) return null;
+  r.id='a'+Math.random().toString(36).slice(2,9);
+  r.at=Date.now();
+  save([...rules(),r]);
+  return r;
+}
+
+/* ---------- toast ---------- */
+function toast(entry){
+  let host=document.getElementById('alert-toasts');
+  if(!host){ host=document.createElement('div'); host.id='alert-toasts'; document.body.appendChild(host); }
+  const el=document.createElement('div');
+  el.className='alert-toast';
+  el.innerHTML=`<b>ALERT</b><span>${esc(entry.text)}</span><i>${entry.clock}</i>`;
+  host.appendChild(el);
+  setTimeout(()=>{ el.classList.add('out'); setTimeout(()=>el.remove(),400); },9000);
+  el.onclick=()=>el.remove();
+}
+
+function fire(rule,text){
+  const d=new Date();
+  const entry={id:rule.id,text,clock:d.toTimeString().slice(0,8),ts:Date.now(),sym:rule.sym};
+  const l=logEntries(); l.unshift(entry); lsSet(LOG,l.slice(0,120));
+  window.dispatchEvent(new Event('alerts-change'));
+  toast(entry);
+  if(navigator.vibrate) try{ navigator.vibrate(60); }catch(e){}
+}
+
+/* ---------- engine ---------- */
+function spotPrice(sym){
+  const rows=get('spot');
+  if(!Array.isArray(rows)) return NaN;
+  const r=rows.find(x=>x.sym===sym);
+  return r?r.last:NaN;
+}
+async function fundingOf(sym){
+  const d=await V.okxFunding(`${sym}-USDT`);
+  return d&&isFinite(d.rate)?d.rate:NaN;
+}
+async function candlesOf(sym){
+  const t=throttle.get(sym);
+  if(t&&Date.now()-t.at<30000) return t.candles;
+  const rows=await V.okxCandles(`${sym}-USDT`,'1m',26);
+  const candles=(rows||[]).map(c=>({ts:c.t,vol:c.v}));
+  throttle.set(sym,{at:Date.now(),candles});
+  return candles;
+}
+
+export function start(){
+  if(started) return; started=true;
+  setInterval(tick,8000);
+  setTimeout(tick,1500);
+}
+
+let ticking=false;
+async function tick(){
+  if(ticking) return; ticking=true;
+  try{
+    for(const rule of rules()){
+      const st=state.get(rule.id)||{armed:true};
+      state.set(rule.id,st);
+      try{
+        if(rule.kind==='price'){
+          const px=spotPrice(rule.sym);
+          if(!isFinite(px)) continue;
+          const cond=rule.op==='>'?px>rule.level:px<rule.level;
+          if(st.armed&&cond){ fire(rule,`${rule.sym} ${rule.op==='>'?'above':'below'} ${fmtPrice(rule.level)} · last ${fmtPrice(px)}`); st.armed=false; }
+          else if(!st.armed&&!cond){ st.armed=true; }
+        } else if(rule.kind==='funding'){
+          const f=await fundingOf(rule.sym);
+          if(!isFinite(f)) continue;
+          const sign=Math.sign(f);
+          if(st.lastSign===undefined) st.lastSign=sign;
+          else if(sign!==st.lastSign&&sign!==0){ fire(rule,`${rule.sym} funding flipped ${st.lastSign>0?'+':''}${(st.lastSign*100).toFixed(4)}% → ${(f*100).toFixed(4)}%`); st.lastSign=sign; }
+          else st.lastSign=sign;
+        } else if(rule.kind==='vol'){
+          const cs=await candlesOf(rule.sym);
+          if(!cs||cs.length<21) continue;
+          const last=cs[cs.length-2]||cs[cs.length-1];
+          const base=cs.slice(0,-2).slice(-20);
+          const avg=base.reduce((s,c)=>s+c.vol,0)/base.length;
+          if(!avg) continue;
+          const ratio=last.vol/avg;
+          if(ratio>=rule.mult&&(!st.lastFire||Date.now()-st.lastFire>300000)){
+            fire(rule,`${rule.sym} volume ${ratio.toFixed(1)}× the 20-bar average on the last 1m candle`);
+            st.lastFire=Date.now();
+          }
+        } else if(rule.kind==='print'){
+          const trades=await V.okxTradesAll(`${rule.sym}-USDT`,200);
+          if(!trades||!trades.length) continue;
+          const newest=Math.max(...trades.map(t=>t.ts));
+          if(st.seen===undefined){ st.seen=newest; continue; }
+          const hit=trades.filter(t=>t.ts>st.seen&&t.sz*t.px>=rule.level).sort((a,b)=>b.sz*b.px-a.sz*a.px)[0];
+          if(hit){ fire(rule,`${rule.sym} print $${fmtCompact(hit.sz*hit.px)} at ${fmtPrice(hit.px)}`); }
+          st.seen=Math.max(st.seen,newest);
+        }
+      }catch(e){ /* a single rule failing must not stop the others */ }
+    }
+  } finally { ticking=false; }
+}
+
+export function ruleState(id){ return state.get(id)||{}; }

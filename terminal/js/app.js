@@ -1,21 +1,21 @@
 // KRYPTO SHESHA terminal shell: workspaces, command line, function keys, tape, clocks.
-import { subscribe, get, health, errorOf } from './core/feeds.js?v=14';
-import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=14';
+import { subscribe, get, health, errorOf } from './core/feeds.js?v=15';
+import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=15';
 
 const SCREENS={
   help:'./screens/help.js', mkt:'./screens/mkt.js', des:'./screens/des.js', gp:'./screens/gp.js',
   book:'./screens/book.js', deriv:'./screens/deriv.js', opt:'./screens/opt.js', news:'./screens/news.js',
   scrn:'./screens/scrn.js', watch:'./screens/watch.js', defi:'./screens/defi.js', macro:'./screens/macro.js',
-  flow:'./screens/flow.js'
+  flow:'./screens/flow.js', alerts:'./screens/alerts.js'
 };
 const TITLES={help:'HELP',mkt:'MARKETS',des:'SECURITY',gp:'GRAPH',book:'BOOK',deriv:'DERIVATIVES',
-  opt:'OPTIONS',news:'NEWS',scrn:'SCREENER',watch:'WATCHLIST',defi:'DEFI',macro:'MACRO',flow:'ORDER FLOW'};
+  opt:'OPTIONS',news:'NEWS',scrn:'SCREENER',watch:'WATCHLIST',defi:'DEFI',macro:'MACRO',flow:'ORDER FLOW',alerts:'ALERTS'};
 const MNEM={help:'HELP',mkt:'MKT',des:'DES',gp:'GP',book:'BOOK',deriv:'DERIV',opt:'OPT',news:'NEWS',
-  scrn:'SCRN',watch:'WATCH',defi:'DEFI',macro:'MACRO',flow:'FLOW'};
+  scrn:'SCRN',watch:'WATCH',defi:'DEFI',macro:'MACRO',flow:'FLOW',alerts:'ALRT'};
 const SYM_SCREENS=['des','gp','book','opt','flow'];
 const FKEYS=[['F1','HELP','help'],['F2','MKT','mkt'],['F3','DES','des'],['F4','GP','gp'],['F5','BOOK','book'],
   ['F6','DERIV','deriv'],['F7','OPT','opt'],['F8','NEWS','news'],['F9','SCRN','scrn'],['F10','WATCH','watch'],
-  ['F11','DEFI','defi'],['F12','MACRO','macro'],['OF','FLOW','flow']];
+  ['F11','DEFI','defi'],['F12','MACRO','macro'],['OF','FLOW','flow'],['AL','ALERTS','alerts']];
 const ALIASES={
   HELP:'help',H:'help','?':'help',
   MKT:'mkt',M:'mkt',MARKETS:'mkt',MARKET:'mkt',TOP:'mkt',
@@ -29,7 +29,8 @@ const ALIASES={
   WATCH:'watch',W:'watch',LIST:'watch',WATCHLIST:'watch',
   DEFI:'defi',TVL:'defi',
   MACRO:'macro',SENT:'macro',SENTIMENT:'macro',GLOBAL:'macro',
-  FLOW:'flow',OF:'flow',FOOTPRINT:'flow',TAPE:'flow',LIQ:'flow'
+  FLOW:'flow',OF:'flow',FOOTPRINT:'flow',TAPE:'flow',LIQ:'flow',
+  ALERTS:'alerts',ALRT:'alerts',AL:'alerts'
 };
 const LAYOUTS=['1','2','4','6'];
 const DEFAULTS=['MKT','BTC GP','BOOK ETH','NEWS','DERIV','OPT'];
@@ -54,6 +55,8 @@ function finishBoot(){
 subscribe('spot',d=>{ if(d&&d.length){ bootStatus.textContent='MARKET DATA LIVE'; setTimeout(finishBoot,220); } });
 setTimeout(()=>{ if(bootEl&&!bootEl.classList.contains('gone')){ bootStatus.textContent='SLOW CONNECTION — ENTERING ANYWAY'; finishBoot(); } },6000);
 ['click','keydown'].forEach(ev=>document.addEventListener(ev,()=>{ if(bootEl&&!bootEl.classList.contains('gone')) finishBoot(); },{once:true}));
+
+startAlerts();
 
 /* ---------- clocks + tape + health ---------- */
 function tickClock(){
@@ -86,6 +89,7 @@ function parseCommand(raw){
   if(!parts.length) return null;
   if(parts[parts.length-1]==='GO') parts.pop();
   if(!parts.length) return null;
+  if(['ALERT','ALRT'].includes(parts[0])&&parts.length>1) return {alertRule:parts.slice(1).join(' ')};
   if(['ADD','DEL','REMOVE','RM'].includes(parts[0])) return {action:parts[0], sym:normalizeSymbol(parts[1]||'')};
   if(['WS','LAYOUT','GRID','PANEL'].includes(parts[0])){
     const n=parts[1]?parts[1].replace(/[^1246]/g,''):'1';
@@ -174,6 +178,7 @@ function setPanelCmd(i,raw){
   if(!p) return;
   const parsed=parseCommand(raw);
   if(!parsed) return;
+  if(parsed.alertRule){ const r=alertAdd(parsed.alertRule); setMeta(r?`alert set · ${r.label}`:'could not read that rule'); return; }
   if(parsed.action){ watchModify(parsed.action,parsed.sym); return; }
   if(parsed.layout){ setLayout(parsed.layout); return; }
   p.cmd=(raw||'').trim().toUpperCase()||'MKT';
@@ -250,6 +255,7 @@ function run(raw){
   if(!parsed) return;
   if(raw&&raw.trim()){ history.push(raw.trim()); if(history.length>60) history.shift(); histIdx=-1; }
   if(parsed.layout){ setLayout(parsed.layout); return; }
+  if(parsed.alertRule){ const r=alertAdd(parsed.alertRule); setMeta(r?`alert set · ${r.label}`:'could not read that rule'); return; }
   if(parsed.action){ watchModify(parsed.action,parsed.sym); return; }
   const cmd=(raw||'').trim().toUpperCase();
   setPanelCmd(state.active,cmd);

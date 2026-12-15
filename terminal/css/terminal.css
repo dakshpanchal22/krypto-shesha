@@ -170,7 +170,7 @@ td.sym{color:var(--text);letter-spacing:.04em} td.sym .q{color:var(--dim2);font-
 .news-time{font-size:9px;color:var(--dim2);margin-top:1px}
 
 /* function keys */
-.fkeys{display:grid;grid-template-columns:repeat(13,1fr);gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.fkeys{display:grid;grid-template-columns:repeat(14,1fr);gap:1px;background:var(--line);border-top:1px solid var(--line)}
 .fk{background:#0b0e10;border:0;padding:4px 2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px}
 .fk:hover{background:#161c21}
 .fk .k{font-size:9px;color:var(--amber-dim);letter-spacing:.1em}
@@ -221,3 +221,16 @@ kbd{background:#141a1e;border:1px solid var(--line2);border-bottom-width:2px;pad
 }
 .book-head{display:grid;grid-template-columns:1fr 1fr 1fr;padding:1px 8px;font-size:9px;letter-spacing:.14em;color:var(--dim2);border-bottom:1px solid var(--line)}
 .book-head span:nth-child(2),.book-head span:nth-child(3){text-align:right}
+
+/* ---------- alerts ---------- */
+.al-form{display:flex;gap:6px;padding:7px 8px;border-bottom:1px solid var(--line)}
+.al-form input{flex:1;min-width:0;background:#0b0e10;border:1px solid var(--line2);color:var(--text);font:inherit;font-size:11px;padding:4px 6px;letter-spacing:.02em}
+.al-form input:focus{outline:none;border-color:var(--amber)}
+.al-del{background:none;border:0;color:var(--dim);cursor:pointer;font-size:15px;line-height:1;padding:0 4px}
+.al-del:hover{color:var(--down)}
+#alert-toasts{position:fixed;right:14px;bottom:54px;display:flex;flex-direction:column;gap:8px;z-index:80;max-width:min(360px,80vw)}
+.alert-toast{background:#12171b;border:1px solid var(--amber);border-left-width:3px;padding:8px 10px;display:grid;grid-template-columns:auto 1fr;gap:3px 8px;font-size:11px;color:var(--text);box-shadow:0 8px 28px #000b;cursor:pointer;animation:toast-in .18s ease-out}
+.alert-toast b{color:var(--amber);font-size:10px;letter-spacing:.14em}
+.alert-toast i{grid-column:2;color:var(--dim);font-style:normal;font-size:10px}
+.alert-toast.out{opacity:0;transition:opacity .35s}
+@keyframes toast-in{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
