@@ -172,6 +172,7 @@ tbody tr{cursor:pointer}
 tbody tr:hover{background:#151b20}
 tbody tr.sel{background:#1b2329;box-shadow:inset 2px 0 0 var(--amber)}
 td.sym{color:var(--text);letter-spacing:.04em} td.sym .q{color:var(--dim2);font-size:9.5px;margin-left:3px}
+td.sym .q.tag{color:var(--amber);border:1px solid #3a2a10;padding:0 3px;font-size:8.5px;letter-spacing:.08em}
 .tbl-scroll{overflow:auto;height:100%}
 
 /* key/value blocks */

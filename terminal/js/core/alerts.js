@@ -1,7 +1,7 @@
 // Local alerts: rules live in the browser, the engine runs while the tab is open.
-import { get } from './feeds.js?v=107';
-import * as V from '../data/venues.js?v=107';
-import { lsGet, lsSet, fmtPrice, fmtCompact, esc } from './util.js?v=107';
+import { get } from './feeds.js?v=108';
+import * as V from '../data/venues.js?v=108';
+import { lsGet, lsSet, fmtPrice, fmtCompact, esc } from './util.js?v=108';
 
 const RULES='ks.alerts', LOG='ks.alertlog', SKEY='ks.alertstate.';
 /* rule state lives in localStorage, one key per rule, so a reload or a second tab cannot
@@ -10,9 +10,12 @@ function stGet(id){
   const v=lsGet(SKEY+id,{});
   return v&&typeof v==='object'?v:{};
 }
+let stateDirty=false;
 function stPatch(id,patch){
-  const next=Object.assign({},stGet(id),patch);
+  const prev=stGet(id);
+  const next=Object.assign({},prev,patch);
   lsSet(SKEY+id,next);
+  for(const k of Object.keys(patch)) if(prev[k]!==next[k]) stateDirty=true;
   return next;
 }
 function stDrop(id){ try{ localStorage.removeItem(SKEY+id); }catch(e){} }
@@ -383,7 +386,10 @@ async function tick(){
         }
       }catch(e){ /* a single rule failing must not stop the others */ }
     }
-  } finally { ticking=false; }
+  } finally {
+    ticking=false;
+    if(stateDirty){ stateDirty=false; window.dispatchEvent(new Event('alerts-change')); }
+  }
 }
 
 export function ruleState(id){ return stGet(id); }

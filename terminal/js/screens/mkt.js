@@ -1,7 +1,7 @@
-import { subscribe, get } from '../core/feeds.js?v=107';
-import { panel, tile, makeTable } from '../ui/components.js?v=107';
-import { fmtPrice, fmtPct, cls, fmtCompact, esc } from '../core/util.js?v=107';
-import * as V from '../data/venues.js?v=107';
+import { subscribe, get } from '../core/feeds.js?v=108';
+import { panel, tile, makeTable } from '../ui/components.js?v=108';
+import { fmtPrice, fmtPct, cls, fmtCompact, esc } from '../core/util.js?v=108';
+import * as V from '../data/venues.js?v=108';
 
 const SPARK_TTL=300000, sparkCache=new Map(), sparkBusy=new Set();
 function sparkData(sym){ const e=sparkCache.get(sym); return e&&Date.now()-e.at<SPARK_TTL?e.v:null; }
@@ -46,8 +46,10 @@ export default {
     const all=host.querySelector('#m-all'), mov=host.querySelector('#m-mov'), breadth=host.querySelector('#m-breadth');
     const mountAt={sparkAt:0};
     let tableAll, tableMov;
-    const off=subscribe('spot',rows=>{
-      if(!rows) return;
+    const off=subscribe('spot',rawRows=>{
+      if(!rawRows) return;
+      /* breadth and the volume table are crypto only: OKX lists tokenised equities and gold beside it */
+      const rows=rawRows.filter(r=>(r.cls||'crypto')==='crypto');
       const sorted=[...rows].sort((a,b)=>b.vol-a.vol);
       const top=sorted.slice(0,60);
       const cols=[
@@ -88,7 +90,7 @@ export default {
           ${tile('Declining',`<span class="down">${down}</span>`,`${(down/total*100).toFixed(0)}% of book`)}
         </div>
         <div class="tiles" style="grid-template-columns:1fr 1fr;margin-top:1px">
-          ${tile('Average 24h',`<span class="${cls(avg)}">${fmtPct(avg)}</span>`,'across all USDT pairs')}
+          ${tile('Average 24h',`<span class="${cls(avg)}">${fmtPct(avg)}</span>`,'across all crypto USDT pairs')}
           ${tile('USDT Volume',`$${fmtCompact(vol)}`,'24h, OKX spot')}
         </div>
         <div style="margin-top:9px" class="hint">BREADTH</div>
@@ -96,7 +98,7 @@ export default {
         <div class="hint" style="line-height:1.7">Best ${gain?`<span class="up">${esc(gain.sym)} ${fmtPct(gain.chg)}</span>`:''} ·
         Worst ${lose?`<span class="down">${esc(lose.sym)} ${fmtPct(lose.chg)}</span>`:''}</div>
         <div class="hint" style="margin-top:8px">Click any row for its security page. Type a symbol + GP for the chart.</div>`;
-      ctx.meta(`${total} USDT pairs · updated ${new Date().toLocaleTimeString('en-GB')}`);
+      ctx.meta(`${total} crypto USDT pairs · updated ${new Date().toLocaleTimeString('en-GB')}`);
     });
     return {destroy(){ off(); }};
   }

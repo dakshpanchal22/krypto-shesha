@@ -1,6 +1,6 @@
-import { subscribe, get } from '../core/feeds.js?v=107';
-import { panel, makeTable, toast } from '../ui/components.js?v=107';
-import { fmtPrice, fmtPct, fmtCompact, cls, esc, lsGet, lsSet } from '../core/util.js?v=107';
+import { subscribe, get } from '../core/feeds.js?v=108';
+import { panel, makeTable, toast } from '../ui/components.js?v=108';
+import { fmtPrice, fmtPct, fmtCompact, cls, esc, lsGet, lsSet } from '../core/util.js?v=108';
 
 const SAVED='ks.screens';
 const PRESETS=[
@@ -38,7 +38,9 @@ export default {
           <span class="scrn-chips" id="s-presets"></span>
         </div>
         <div class="scrn-bar">
-          <span class="hint">MIN VOL</span>
+          <span class="hint">ASSET</span>
+          <span class="scrn-chips" id="s-assets"></span>
+          <span class="hint" style="margin-left:10px">MIN VOL</span>
           <span class="scrn-chips" id="s-mins"></span>
           <span class="hint" style="margin-left:auto" id="s-n"></span>
           <button class="chip" id="s-save" title="save this screen">SAVE SCREEN</button>
@@ -53,6 +55,7 @@ export default {
 
     const q=host.querySelector('#s-q'), tblHost=host.querySelector('#s-tbl'), nEl=host.querySelector('#s-n');
     const presEl=host.querySelector('#s-presets'), minEl=host.querySelector('#s-mins');
+    const assetEl=host.querySelector('#s-assets');
     const savedBar=host.querySelector('#s-savedbar'), savedEl=host.querySelector('#s-saved');
     const saveBtn=host.querySelector('#s-save');
     const moreBtn=host.querySelector('#s-more'), summEl=host.querySelector('#s-summ');
@@ -62,10 +65,11 @@ export default {
       moreBtn.setAttribute('aria-expanded',open?'true':'false');
     };
 
-    let preset='all', minVol=0, filter='', table, all=[];
+    let preset='all', minVol=0, filter='', table, all=[], asset='crypto';
+    const ASSETS=[['crypto','CRYPTO'],['equity','STOCKS'],['commodity','GOLD'],['all','ALL']];
 
     const cols=[
-      {k:'sym',label:'Contract',align:'left',fmt:r=>esc(r.sym)+`<span class="q">${r.perp?'PERP':'SPOT'}</span>`},
+      {k:'sym',label:'Contract',align:'left',fmt:r=>esc(r.sym)+`<span class="q">${r.perp?'PERP':'SPOT'}</span>`+(r.cls!=='crypto'?`<span class="q tag">${r.cls==='equity'?'STOCK':'GOLD'}</span>`:'')},
       {k:'last',label:'Last',fmt:r=>fmtPrice(r.last)},
       {k:'chg',label:'24h %',fmt:r=>fmtPct(r.chg),cls:r=>cls(r.chg)},
       {k:'vol',label:'Quote Vol',fmt:r=>'$'+fmtCompact(r.vol)},
@@ -85,7 +89,7 @@ export default {
         const sp=spot.get(s), sw=swaps.get(s), f=fund.get(s);
         const rate=f?f.rate*100:NaN;
         out.push({
-          sym:s, perp:!!sw,
+          sym:s, perp:!!sw, cls:sp?(sp.cls||'crypto'):'crypto',
           last:sp?sp.last:(sw?sw.last:NaN),
           chg:sp?sp.chg:(sw?sw.chg:NaN),
           vol:(sp?sp.vol:0)+(sw?sw.vol:0),
@@ -100,7 +104,7 @@ export default {
     function currentPreset(){ return PRESETS.find(p=>p.id===preset)||PRESETS[0]; }
     function view(){
       const f=filter.trim().toUpperCase();
-      let rs=all.filter(r=>(!f||r.sym.includes(f))&&r.vol>=minVol);
+      let rs=all.filter(r=>(!f||r.sym.includes(f))&&r.vol>=minVol&&(asset==='all'||r.cls===asset));
       const p=currentPreset();
       if(p.id==='gain') rs=rs.filter(r=>r.chg>0);
       if(p.id==='lose') rs=rs.filter(r=>r.chg<0);
@@ -115,6 +119,8 @@ export default {
       presEl.querySelectorAll('button').forEach(b=>b.onclick=()=>{ preset=b.dataset.p; paintPresets(); render(); });
       minEl.innerHTML=MINS.map(([v,l])=>`<button class="chip${v===minVol?' on':''}" data-v="${v}">${esc(l)}</button>`).join('');
       minEl.querySelectorAll('button').forEach(b=>b.onclick=()=>{ minVol=+b.dataset.v; paintPresets(); render(); });
+      assetEl.innerHTML=ASSETS.map(([v,l])=>`<button class="chip${v===asset?' on':''}" data-a="${v}">${esc(l)}</button>`).join('');
+      assetEl.querySelectorAll('button').forEach(b=>b.onclick=()=>{ asset=b.dataset.a; paintPresets(); render(); });
     }
     function paintSaved(){
       const list=savedScreens();
@@ -133,13 +139,14 @@ export default {
     let lastKey='';
     function render(){
       const p=currentPreset(), rs=view();
-      nEl.textContent=`${rs.length} of ${all.length} · ${p.note}`;
-      summEl.textContent=`${p.label}${minVol?' · >'+fmtCompact(minVol):''}${filter?' · '+filter.toUpperCase():''} · ${rs.length} of ${all.length}`;
+      nEl.textContent=`${rs.length} of ${all.filter(r=>asset==='all'||r.cls===asset).length} · ${p.note}`;
+      const pool=all.filter(r=>asset==='all'||r.cls===asset).length;
+      summEl.textContent=`${asset==='all'?'ALL ASSETS':asset==='equity'?'STOCKS':asset==='commodity'?'GOLD':'CRYPTO'} · ${p.label}${minVol?' · >'+fmtCompact(minVol):''}${filter?' · '+filter.toUpperCase():''} · ${rs.length} of ${pool}`;
       if(!table||p.id!==lastKey){
         table=makeTable(tblHost,{cols,rows:rs,sortKey:p.sort,sortDir:p.dir,empty:'nothing matches those filters',onSelect:r=>ctx.nav('des',{sym:r.sym})});
         lastKey=p.id;
       } else table.setRows(rs);
-      ctx.meta(`SCREENER · ${rs.length} of ${all.length} · ${p.note}`);
+      ctx.meta(`SCREENER · ${rs.length} of ${all.filter(r=>asset==='all'||r.cls===asset).length} · ${asset} · ${p.note}`);
     }
     q.oninput=()=>{ filter=q.value; render(); };
     saveBtn.onclick=()=>{

@@ -1,7 +1,7 @@
 // Adapters: every function returns normalized plain objects. All endpoints are public
 // and CORS-enabled, so the terminal talks to exchanges straight from the browser.
-import { getJSON } from '../core/net.js?v=107';
-import { normalizeSymbol } from '../core/util.js?v=107';
+import { getJSON } from '../core/net.js?v=108';
+import { normalizeSymbol } from '../core/util.js?v=108';
 
 const OKX='https://www.okx.com';
 const GATE='https://api.gateio.ws/api/v4';
@@ -13,8 +13,22 @@ const LLAMA='https://api.llama.fi';
 const CG='https://api.coingecko.com/api/v3';
 
 /* ---------- OKX: the primary book ---------- */
+/* OKX lists tokenised equities and commodities beside crypto. instCategory tells them apart:
+   1 crypto, 3 tokenised equity, 4 tokenised commodity. XRP starts with X and XAUT is gold, so a
+   name prefix cannot decide this. */
+export async function okxCategories(){
+  const d=await getJSON(OKX+'/api/v5/public/instruments?instType=SPOT',{ttl:3600000});
+  const m=new Map();
+  for(const r of d.data||[]){
+    const c=+r.instCategory;
+    m.set(r.instId, c===3?'equity':c===4?'commodity':'crypto');
+  }
+  return m;
+}
 export async function okxSpot(){
   const d=await getJSON(OKX+'/api/v5/market/tickers?instType=SPOT',{ttl:5000});
+  let cats=new Map();
+  try{ cats=await okxCategories(); }catch(e){}
   const out=[];
   for(const r of d.data||[]){
     if(!r.instId.endsWith('-USDT')) continue;
@@ -23,7 +37,7 @@ export async function okxSpot(){
     out.push({
       sym:r.instId.slice(0,-5), inst:r.instId, venue:'OKX',
       last, open, high:+r.high24h, low:+r.low24h,
-      vol:+(r.volCcy24h||0), bid:+r.bidPx, ask:+r.askPx,
+      vol:+(r.volCcy24h||0), bid:+r.bidPx, ask:+r.askPx, cls:cats.get(r.instId)||'crypto',
       chg:open>0?(last/open-1)*100:0, ts:+r.ts
     });
   }

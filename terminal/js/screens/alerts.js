@@ -1,7 +1,7 @@
-import { panel } from '../ui/components.js?v=107';
-import { fmtPrice, esc, ago, fmtCompact, hhmmss } from '../core/util.js?v=107';
-import { rules, logEntries, addRule, removeRule, clearLog, ruleState, updateRule, setEnabled, resetRule, ruleShort, ruleText, testRule, parseRule } from '../core/alerts.js?v=107';
-import { subscribe } from '../core/feeds.js?v=107';
+import { panel } from '../ui/components.js?v=108';
+import { fmtPrice, esc, ago, fmtCompact, hhmmss } from '../core/util.js?v=108';
+import { rules, logEntries, addRule, removeRule, clearLog, ruleState, updateRule, setEnabled, resetRule, ruleShort, ruleText, testRule, parseRule } from '../core/alerts.js?v=108';
+import { subscribe } from '../core/feeds.js?v=108';
 
 /* one table drives the builder, the preview and the rule rows */
 const KINDS=[
@@ -202,7 +202,7 @@ export default {
       if(!Array.isArray(rows)||!rows.length) return;
       symList.innerHTML=rows.slice(0,120).map(r=>`<option value="${esc(r.sym)}"></option>`).join('');
     });
-    const t=setInterval(paintList,15000);
+    const t=setInterval(paintList,5000);
     paintOps(); paintList(); paintLog();
     ctx.meta(`${rules().length} rules · ${logEntries().length} fired · checked every 8s while this tab is open`);
     listEl.addEventListener('keydown',e=>{
