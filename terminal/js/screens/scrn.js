@@ -1,44 +1,148 @@
-import { subscribe } from '../core/feeds.js?v=33';
-import { panel, makeTable } from '../ui/components.js?v=33';
-import { fmtPrice, fmtPct, fmtCompact, cls, esc } from '../core/util.js?v=33';
+import { subscribe, get } from '../core/feeds.js?v=34';
+import { panel, makeTable, toast } from '../ui/components.js?v=34';
+import { fmtPrice, fmtPct, fmtCompact, cls, esc, lsGet, lsSet } from '../core/util.js?v=34';
+
+const SAVED='ks.screens';
+const PRESETS=[
+  {id:'all',   label:'ALL',      sort:'vol',  dir:-1, note:'by quote volume'},
+  {id:'gain',  label:'GAINERS',  sort:'chg',  dir:-1, note:'24h change, best first'},
+  {id:'lose',  label:'LOSERS',   sort:'chg',  dir: 1, note:'24h change, worst first'},
+  {id:'vol',   label:'VOLUME',   sort:'vol',  dir:-1, note:'most traded'},
+  {id:'fundp', label:'FUNDING +',sort:'rate', dir:-1, note:'longs pay the most'},
+  {id:'fundn', label:'FUNDING -',sort:'rate', dir: 1, note:'shorts pay the most'},
+  {id:'oi',    label:'OPEN INT', sort:'oi',   dir:-1, note:'most open interest'},
+  {id:'basis', label:'BASIS',    sort:'basis',dir:-1, note:'perp richest to spot'}
+];
+const MINS=[[0,'ANY'],[1e6,'> $1M'],[1e7,'> $10M'],[1e8,'> $100M']];
+
+function savedScreens(){
+  const v=lsGet(SAVED,[]);
+  return Array.isArray(v)?v.filter(s=>s&&s.preset):[];
+}
 
 export default {
   id:'scrn', title:'SCREENER',
   mount(host,ctx){
     host.style.gridTemplateColumns='1fr';
-    host.style.gridTemplateRows='auto 1fr';
-    host.style.gridTemplateAreas='"f" "t"';
+    host.style.gridTemplateRows='1fr';
+    host.style.gridTemplateAreas='"t"';
     host.innerHTML=[
-      panel({title:'FILTER',src:'',inner:`<div class="pad" style="display:flex;gap:8px;align-items:center">
-        <span class="hint">QUERY</span>
-        <input id="s-q" placeholder="type to filter: BTC, SOL, USDT…" style="flex:1;background:#0a0d0f;border:1px solid var(--line2);padding:3px 7px;outline:none"/>
-        <span class="hint" id="s-n"></span></div>`,cls:'p-f'}),
-      panel({title:'ALL OKX USDT SPOT PAIRS',src:'okx.com',inner:'<div class="tbl-scroll" id="s-tbl"><div class="empty">loading…</div></div>'})
+      panel({title:'SCREENER · SPOT + PERPS',src:'okx · bitget · live',cls:'p-main',inner:`
+        <div class="scrn-bar">
+          <span class="hint">QUERY</span>
+          <input id="s-q" placeholder="BTC, SOL, USDT…" spellcheck="false" aria-label="filter by symbol"/>
+          <span class="scrn-chips" id="s-presets"></span>
+        </div>
+        <div class="scrn-bar">
+          <span class="hint">MIN VOL</span>
+          <span class="scrn-chips" id="s-mins"></span>
+          <span class="hint" style="margin-left:auto" id="s-n"></span>
+          <button class="chip" id="s-save" title="save this screen">SAVE SCREEN</button>
+        </div>
+        <div class="scrn-bar" id="s-savedbar" hidden>
+          <span class="hint">SAVED</span>
+          <span class="scrn-chips" id="s-saved"></span>
+        </div>
+        <div class="tbl-scroll" id="s-tbl"><div class="empty">loading…</div></div>`})
     ].join('');
-    host.querySelectorAll('.panel').forEach((p,i)=>{ p.classList.add([0,1].includes(i)?'p-main':'p-extra'); p.style.gridArea=['f','t'][i]; });
+    host.querySelector('.panel').style.gridArea='t';
+
     const q=host.querySelector('#s-q'), tblHost=host.querySelector('#s-tbl'), nEl=host.querySelector('#s-n');
-    let rows=[], table, filter='';
+    const presEl=host.querySelector('#s-presets'), minEl=host.querySelector('#s-mins');
+    const savedBar=host.querySelector('#s-savedbar'), savedEl=host.querySelector('#s-saved');
+    const saveBtn=host.querySelector('#s-save');
+
+    let preset='all', minVol=0, filter='', table, all=[];
+
     const cols=[
-      {k:'sym',label:'Symbol',align:'left',fmt:r=>esc(r.sym)+'<span class="q">USDT</span>'},
+      {k:'sym',label:'Contract',align:'left',fmt:r=>esc(r.sym)+`<span class="q">${r.perp?'PERP':'SPOT'}</span>`},
       {k:'last',label:'Last',fmt:r=>fmtPrice(r.last)},
       {k:'chg',label:'24h %',fmt:r=>fmtPct(r.chg),cls:r=>cls(r.chg)},
-      {k:'high',label:'24h High',fmt:r=>fmtPrice(r.high),mob:false},
-      {k:'low',label:'24h Low',fmt:r=>fmtPrice(r.low),mob:false},
-      {k:'range',label:'Range %',fmt:r=>((r.high-r.low)/(r.low||1)*100).toFixed(2)+'%',mob:false},
       {k:'vol',label:'Quote Vol',fmt:r=>'$'+fmtCompact(r.vol)},
-      {k:'bid',label:'Bid',fmt:r=>fmtPrice(r.bid),mob:false},
-      {k:'ask',label:'Ask',fmt:r=>fmtPrice(r.ask),mob:false}
+      {k:'rate',label:'Funding 8h',fmt:r=>isFinite(r.rate)?r.rate.toFixed(4)+'%':'—',cls:r=>cls(r.rate)},
+      {k:'ann',label:'Ann.',fmt:r=>isFinite(r.ann)?r.ann.toFixed(0)+'%':'—',cls:r=>cls(r.ann),mob:false},
+      {k:'oi',label:'Open interest',fmt:r=>r.oi?'$'+fmtCompact(r.oi):'—',mob:false},
+      {k:'basis',label:'Basis',fmt:r=>isFinite(r.basis)?r.basis.toFixed(3)+'%':'—',cls:r=>cls(r.basis),mob:false},
+      {k:'range',label:'24h range',fmt:r=>isFinite(r.range)?r.range.toFixed(1)+'%':'—',mob:false}
     ];
+
+    function buildRows(){
+      const spot=new Map((get('spot')||[]).map(r=>[r.sym,r]));
+      const swaps=new Map((get('swaps')||[]).map(r=>[r.sym,r]));
+      const fund=get('funding')||new Map(), oi=get('oi')||new Map();
+      const out=[];
+      for(const s of new Set([...spot.keys(),...swaps.keys()])){
+        const sp=spot.get(s), sw=swaps.get(s), f=fund.get(s);
+        const rate=f?f.rate*100:NaN;
+        out.push({
+          sym:s, perp:!!sw,
+          last:sp?sp.last:(sw?sw.last:NaN),
+          chg:sp?sp.chg:(sw?sw.chg:NaN),
+          vol:(sp?sp.vol:0)+(sw?sw.vol:0),
+          rate, ann:isFinite(rate)?rate*3*365:NaN,
+          oi:oi.get(s)||0,
+          basis:(sp&&sw)?(sw.last/sp.last-1)*100:NaN,
+          range:(sp&&sp.low>0)?((sp.high-sp.low)/sp.low*100):NaN
+        });
+      }
+      return out;
+    }
+    function currentPreset(){ return PRESETS.find(p=>p.id===preset)||PRESETS[0]; }
+    function view(){
+      const f=filter.trim().toUpperCase();
+      let rs=all.filter(r=>(!f||r.sym.includes(f))&&r.vol>=minVol);
+      const p=currentPreset();
+      if(p.id==='gain') rs=rs.filter(r=>r.chg>0);
+      if(p.id==='lose') rs=rs.filter(r=>r.chg<0);
+      if(p.id==='fundp') rs=rs.filter(r=>isFinite(r.rate)&&r.rate>0);
+      if(p.id==='fundn') rs=rs.filter(r=>isFinite(r.rate)&&r.rate<0);
+      if(p.id==='oi') rs=rs.filter(r=>r.oi>0);
+      if(p.id==='basis') rs=rs.filter(r=>isFinite(r.basis));
+      return rs;
+    }
+    function paintPresets(){
+      presEl.innerHTML=PRESETS.map(p=>`<button class="chip${p.id===preset?' on':''}" data-p="${p.id}">${esc(p.label)}</button>`).join('');
+      presEl.querySelectorAll('button').forEach(b=>b.onclick=()=>{ preset=b.dataset.p; paintPresets(); render(); });
+      minEl.innerHTML=MINS.map(([v,l])=>`<button class="chip${v===minVol?' on':''}" data-v="${v}">${esc(l)}</button>`).join('');
+      minEl.querySelectorAll('button').forEach(b=>b.onclick=()=>{ minVol=+b.dataset.v; paintPresets(); render(); });
+    }
+    function paintSaved(){
+      const list=savedScreens();
+      savedBar.hidden=!list.length;
+      savedEl.innerHTML=list.map((s,i)=>`<button class="chip" data-i="${i}">${esc(s.name)}</button><button class="chip del" data-del="${i}" title="delete">x</button>`).join('');
+      savedEl.querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>{
+        const s=savedScreens()[+b.dataset.i];
+        if(!s) return;
+        preset=s.preset; minVol=s.minVol||0; filter=s.q||''; q.value=filter;
+        paintPresets(); render(); toast('screen loaded',s.name);
+      });
+      savedEl.querySelectorAll('button[data-del]').forEach(b=>b.onclick=()=>{
+        const list=savedScreens(); list.splice(+b.dataset.del,1); lsSet(SAVED,list); paintSaved(); toast('screen deleted');
+      });
+    }
+    let lastKey='';
     function render(){
-      const f=filter.toUpperCase();
-      const view=rows.filter(r=>!f||r.sym.includes(f));
-      nEl.textContent=`${view.length} of ${rows.length}`;
-      if(!table) table=makeTable(tblHost,{cols,rows:view,sortKey:'vol',onSelect:r=>ctx.nav('des',{sym:r.sym})});
-      else table.setRows(view);
-      ctx.meta(`${view.length} pairs · sorted by quote volume · click a header to re-sort`);
+      const p=currentPreset(), rs=view();
+      nEl.textContent=`${rs.length} of ${all.length} · ${p.note}`;
+      if(!table||p.id!==lastKey){
+        table=makeTable(tblHost,{cols,rows:rs,sortKey:p.sort,sortDir:p.dir,empty:'nothing matches those filters',onSelect:r=>ctx.nav('des',{sym:r.sym})});
+        lastKey=p.id;
+      } else table.setRows(rs);
+      ctx.meta(`SCREENER · ${rs.length} of ${all.length} · ${p.note}`);
     }
     q.oninput=()=>{ filter=q.value; render(); };
-    const off=subscribe('spot',d=>{ if(d&&d.length){ rows=d; render(); } });
-    return {destroy(){ off(); }};
+    saveBtn.onclick=()=>{
+      const p=currentPreset();
+      const name=`${p.label}${minVol?' >'+fmtCompact(minVol):''}${filter?' '+filter.toUpperCase():''}`;
+      const list=savedScreens().filter(s=>s.name!==name);
+      list.push({name,preset,minVol,q:filter});
+      lsSet(SAVED,list.slice(-8)); paintSaved(); toast('screen saved',name);
+    };
+
+    paintPresets(); paintSaved();
+    const rebuild=()=>{ all=buildRows(); if(all.length) render(); };
+    const offs=[subscribe('spot',rebuild),subscribe('swaps',rebuild),subscribe('funding',rebuild),subscribe('oi',rebuild)];
+    rebuild();
+    return {destroy(){ offs.forEach(f=>f()); }};
   }
 };

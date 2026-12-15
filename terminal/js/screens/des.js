@@ -1,8 +1,8 @@
-import { subscribe, get } from '../core/feeds.js?v=33';
-import { panel, tile, kv } from '../ui/components.js?v=33';
-import { createChart } from '../ui/chart.js?v=33';
-import { fmtPrice, fmtPct, fmtCompact, fmtNum, cls, esc, pctChange } from '../core/util.js?v=33';
-import * as V from '../data/venues.js?v=33';
+import { subscribe, get } from '../core/feeds.js?v=34';
+import { panel, tile, kv } from '../ui/components.js?v=34';
+import { createChart } from '../ui/chart.js?v=34';
+import { fmtPrice, fmtPct, fmtCompact, fmtNum, cls, esc, pctChange } from '../core/util.js?v=34';
+import * as V from '../data/venues.js?v=34';
 
 export default {
   id:'des', title:'SECURITY DESCRIPTION',
@@ -95,7 +95,7 @@ export default {
           return `<div class="book-row ${side}"><span class="depth" style="width:${w}%"></span>
             <span class="${side==='bid'?'up':'down'}">${fmtPrice(r.px)}</span><span>${r.sz.toFixed(3)}</span><span>${'$'+fmtCompact(r.sz*r.px)}</span></div>`;
         };
-        depthEl.innerHTML=`<div class="book-head"><span>PRICE</span><span>SIZE</span><span>NOTIONAL</span></div>
+        depthEl.innerHTML=`<div class="book-head"><span>PRICE</span><span>SIZE</span><span>VALUE</span></div>
           <div>${asks.slice().reverse().map(r=>row(r,'ask')).join('')}</div>
           <div class="book-mid"><span class="amber">${fmtPrice((bestB+bestA)/2)}</span>
             <span class="hint">spread ${(((bestA-bestB)/bestA)*100).toFixed(3)}%</span></div>
