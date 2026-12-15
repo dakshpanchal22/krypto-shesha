@@ -170,7 +170,7 @@ td.sym{color:var(--text);letter-spacing:.04em} td.sym .q{color:var(--dim2);font-
 .news-time{font-size:9px;color:var(--dim2);margin-top:1px}
 
 /* function keys */
-.fkeys{display:grid;grid-template-columns:repeat(12,1fr);gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.fkeys{display:grid;grid-template-columns:repeat(13,1fr);gap:1px;background:var(--line);border-top:1px solid var(--line)}
 .fk{background:#0b0e10;border:0;padding:4px 2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px}
 .fk:hover{background:#161c21}
 .fk .k{font-size:9px;color:var(--amber-dim);letter-spacing:.1em}

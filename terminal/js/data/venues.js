@@ -1,7 +1,7 @@
 // Adapters: every function returns normalized plain objects. All endpoints are public
 // and CORS-enabled, so the terminal talks to exchanges straight from the browser.
-import { getJSON } from '../core/net.js?v=11';
-import { normalizeSymbol } from '../core/util.js?v=11';
+import { getJSON } from '../core/net.js?v=12';
+import { normalizeSymbol } from '../core/util.js?v=12';
 
 const OKX='https://www.okx.com';
 const GATE='https://api.gateio.ws/api/v4';
@@ -41,6 +41,10 @@ export async function okxBook(inst,sz=40){
   const o=(d.data||[])[0]||{bids:[],asks:[]};
   const norm=a=>a.map(r=>({px:+r[0],sz:+r[1],orders:+r[3]||0}));
   return {bids:norm(o.bids),asks:norm(o.asks),ts:+o.ts||Date.now()};
+}
+export async function okxTradesAll(inst,limit=500){
+  const d=await getJSON(`${OKX}/api/v5/market/trades?instId=${inst}&limit=${limit}`,{ttl:2500});
+  return (d.data||[]).map(r=>({px:+r.px,sz:+r.sz,side:r.side,ts:+r.ts}));
 }
 export async function okxTrades(inst,limit=50){
   const d=await getJSON(`${OKX}/api/v5/market/trades?instId=${inst}&limit=${limit}`,{ttl:2500});
@@ -120,6 +124,14 @@ export async function krakenTicker(sym){
 export async function venuesFor(sym){
   const res=await Promise.all([gateTicker(sym),bitgetTicker(sym),coinbaseTicker(sym),krakenTicker(sym)]);
   return res.filter(Boolean);
+}
+
+export async function gateLiquidations(limit=60){
+  const d=await getJSON(`${GATE}/futures/usdt/liq_orders?limit=${limit}`,{ttl:20000});
+  return (Array.isArray(d)?d:[]).map(r=>({
+    sym:(r.contract||'').replace('_USDT',''), px:+r.fill_price, sz:Math.abs(+r.size||0),
+    side:(+r.size<0?'long':'short'), ts:(+r.time||0)*1000
+  }));
 }
 
 /* ---------- Deribit options ---------- */

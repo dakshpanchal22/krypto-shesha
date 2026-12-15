@@ -1,20 +1,21 @@
 // KRYPTO SHESHA terminal shell: workspaces, command line, function keys, tape, clocks.
-import { subscribe, get, health, errorOf } from './core/feeds.js?v=11';
-import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=11';
+import { subscribe, get, health, errorOf } from './core/feeds.js?v=12';
+import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=12';
 
 const SCREENS={
   help:'./screens/help.js', mkt:'./screens/mkt.js', des:'./screens/des.js', gp:'./screens/gp.js',
   book:'./screens/book.js', deriv:'./screens/deriv.js', opt:'./screens/opt.js', news:'./screens/news.js',
-  scrn:'./screens/scrn.js', watch:'./screens/watch.js', defi:'./screens/defi.js', macro:'./screens/macro.js'
+  scrn:'./screens/scrn.js', watch:'./screens/watch.js', defi:'./screens/defi.js', macro:'./screens/macro.js',
+  flow:'./screens/flow.js'
 };
 const TITLES={help:'HELP',mkt:'MARKETS',des:'SECURITY',gp:'GRAPH',book:'BOOK',deriv:'DERIVATIVES',
-  opt:'OPTIONS',news:'NEWS',scrn:'SCREENER',watch:'WATCHLIST',defi:'DEFI',macro:'MACRO'};
+  opt:'OPTIONS',news:'NEWS',scrn:'SCREENER',watch:'WATCHLIST',defi:'DEFI',macro:'MACRO',flow:'ORDER FLOW'};
 const MNEM={help:'HELP',mkt:'MKT',des:'DES',gp:'GP',book:'BOOK',deriv:'DERIV',opt:'OPT',news:'NEWS',
-  scrn:'SCRN',watch:'WATCH',defi:'DEFI',macro:'MACRO'};
-const SYM_SCREENS=['des','gp','book','opt'];
+  scrn:'SCRN',watch:'WATCH',defi:'DEFI',macro:'MACRO',flow:'FLOW'};
+const SYM_SCREENS=['des','gp','book','opt','flow'];
 const FKEYS=[['F1','HELP','help'],['F2','MKT','mkt'],['F3','DES','des'],['F4','GP','gp'],['F5','BOOK','book'],
   ['F6','DERIV','deriv'],['F7','OPT','opt'],['F8','NEWS','news'],['F9','SCRN','scrn'],['F10','WATCH','watch'],
-  ['F11','DEFI','defi'],['F12','MACRO','macro']];
+  ['F11','DEFI','defi'],['F12','MACRO','macro'],['OF','FLOW','flow']];
 const ALIASES={
   HELP:'help',H:'help','?':'help',
   MKT:'mkt',M:'mkt',MARKETS:'mkt',MARKET:'mkt',TOP:'mkt',
@@ -27,7 +28,8 @@ const ALIASES={
   SCRN:'scrn',SCREEN:'scrn',SCREENER:'scrn',SCR:'scrn',
   WATCH:'watch',W:'watch',LIST:'watch',WATCHLIST:'watch',
   DEFI:'defi',TVL:'defi',
-  MACRO:'macro',SENT:'macro',SENTIMENT:'macro',GLOBAL:'macro'
+  MACRO:'macro',SENT:'macro',SENTIMENT:'macro',GLOBAL:'macro',
+  FLOW:'flow',OF:'flow',FOOTPRINT:'flow',TAPE:'flow',LIQ:'flow'
 };
 const LAYOUTS=['1','2','4','6'];
 const DEFAULTS=['MKT','BTC GP','BOOK ETH','NEWS','DERIV','OPT'];

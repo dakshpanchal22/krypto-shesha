@@ -1,6 +1,6 @@
-import { subscribe } from '../core/feeds.js?v=11';
-import { panel, makeTable } from '../ui/components.js?v=11';
-import { fmtPrice, fmtPct, fmtCompact, cls, esc, lsGet, lsSet } from '../core/util.js?v=11';
+import { subscribe } from '../core/feeds.js?v=12';
+import { panel, makeTable } from '../ui/components.js?v=12';
+import { fmtPrice, fmtPct, fmtCompact, cls, esc, lsGet, lsSet } from '../core/util.js?v=12';
 
 const KEY='ks.watch';
 const DEFAULT=['BTC','ETH','SOL','XRP','DOGE','BNB'];
