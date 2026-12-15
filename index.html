@@ -4,49 +4,71 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>KRYPTO SHESHA — A digital assets terminal</title>
-<meta name="description" content="KRYPTO SHESHA is a Bloomberg-style terminal for crypto: one screen, a command line, live market data. It never places an order."/>
+<meta name="description" content="KRYPTO SHESHA is a Bloomberg-style terminal for crypto: multi-panel workspaces, a command line, live market data. It never places an order."/>
 <link rel="icon" href="assets/logo.svg"/>
 <style>
-  :root{--bg:#08090a;--amber:#ff9f1a;--teal:#2ee6c8;--text:#d8dee3;--dim:#7d878f;--line:#1e2429;
+  :root{--bg:#08090a;--amber:#ff9f1a;--teal:#2ee6c8;--text:#e2e8ec;--dim:#8a949b;--line:#1b2126;
     --mono:ui-monospace,"SF Mono","JetBrains Mono","Cascadia Mono",Menlo,Consolas,monospace}
   *{box-sizing:border-box}
-  html,body{margin:0;height:100%}
-  body{background:var(--bg);color:var(--text);font-family:var(--mono);
-    background-image:radial-gradient(circle at 50% -10%,#141a1f 0%,#08090a 60%),linear-gradient(#0a0b0d,#08090a);}
-  .wrap{min-height:100%;display:grid;place-items:center;padding:32px 20px}
-  .card{max-width:760px;width:100%;text-align:center}
-  .logo{width:104px;height:104px;margin:0 auto 26px;filter:drop-shadow(0 0 26px rgba(255,159,26,.28))}
-  h1{font-size:clamp(30px,7vw,58px);letter-spacing:.14em;margin:0 0 10px;font-weight:700;line-height:1}
-  h1 b{color:var(--amber)}
-  .tag{color:var(--teal);letter-spacing:.34em;font-size:clamp(10px,2.2vw,13px);text-transform:uppercase;margin-bottom:26px}
-  .lede{color:#9aa4ab;font-size:14px;line-height:1.75;max-width:560px;margin:0 auto 30px}
-  .lede em{color:var(--text);font-style:normal}
-  .cta{display:inline-flex;align-items:center;gap:12px;background:var(--amber);color:#0a0b0d;text-decoration:none;
-    font-weight:700;letter-spacing:.12em;padding:15px 30px;border-radius:2px;font-size:13px;border:1px solid var(--amber)}
-  .cta:hover{background:#ffb545}
-  .meta{margin-top:26px;color:#5f686f;font-size:11px;letter-spacing:.18em;text-transform:uppercase}
-  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line);margin-top:38px}
-  .cell{background:#0c0e10;padding:14px 12px;text-align:left}
-  .cell b{display:block;color:var(--amber);font-size:11px;letter-spacing:.18em;margin-bottom:6px}
-  .cell span{color:#8b959c;font-size:11px;line-height:1.5}
-  @media(max-width:640px){.grid{grid-template-columns:1fr}}
+  html,body{margin:0;min-height:100%}
+  body{background:var(--bg);color:var(--text);font-family:var(--mono);overflow-x:hidden;
+    background-image:radial-gradient(900px 500px at 78% 8%,rgba(255,159,26,.10),transparent 60%),
+      radial-gradient(700px 400px at 8% 90%,rgba(46,230,200,.07),transparent 60%),
+      linear-gradient(#0a0b0d,#08090a 40%,#060708);}
+  .hero{min-height:100vh;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);align-items:center;
+    gap:clamp(20px,4vw,64px);padding:clamp(22px,5vw,64px);max-width:1680px;margin:0 auto}
+  .mark{width:clamp(96px,13vw,180px);height:auto;filter:drop-shadow(0 0 60px rgba(255,159,26,.35))}
+  h1{font-size:clamp(40px,8.2vw,124px);line-height:.86;letter-spacing:-.02em;margin:22px 0 14px;font-weight:800}
+  h1 span{color:var(--amber);display:block}
+  .tag{color:var(--teal);letter-spacing:.42em;font-size:clamp(10px,1.4vw,15px);text-transform:uppercase}
+  .lede{color:#a8b2b9;font-size:clamp(13px,1.35vw,17px);line-height:1.7;max-width:36ch;margin:26px 0 34px}
+  .lede b{color:var(--text);font-weight:600}
+  .cta{display:inline-flex;align-items:center;gap:14px;background:var(--amber);color:#08090a;text-decoration:none;
+    font-weight:800;letter-spacing:.1em;padding:clamp(14px,1.6vw,20px) clamp(24px,2.6vw,40px);font-size:clamp(12px,1.2vw,15px);
+    border:1px solid var(--amber);box-shadow:0 18px 50px -18px rgba(255,159,26,.75)}
+  .cta:hover{background:#ffb545;transform:translateY(-1px)}
+  .note{margin-top:22px;color:#5f686f;font-size:clamp(9px,1vw,11px);letter-spacing:.22em;text-transform:uppercase}
+  .frame{position:relative;border:1px solid var(--line);background:#050607;aspect-ratio:16/10;overflow:hidden;
+    box-shadow:0 40px 120px -40px rgba(0,0,0,.9),0 0 0 1px rgba(255,159,26,.08)}
+  .frame iframe{position:absolute;top:0;left:0;width:150%;height:150%;border:0;transform:scale(.6667);transform-origin:top left;pointer-events:none}
+  .frame::after{content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(115deg,rgba(8,9,10,.92) 0%,rgba(8,9,10,.25) 34%,rgba(8,9,10,0) 60%,rgba(8,9,10,.35) 100%)}
+  .frame .cap{position:absolute;left:0;bottom:0;right:0;display:flex;justify-content:space-between;padding:6px 9px;
+    font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--amber);background:linear-gradient(transparent,rgba(5,6,7,.95))}
+  .frame .cap .live{color:var(--teal)}
+  .facts{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);
+    border:1px solid var(--line);margin-top:clamp(18px,3vw,40px)}
+  .fact{background:#0a0c0e;padding:clamp(12px,1.6vw,22px)}
+  .fact b{display:block;color:var(--amber);font-size:clamp(10px,1vw,12px);letter-spacing:.2em;margin-bottom:8px}
+  .fact span{color:#8b959c;font-size:clamp(10px,1vw,12px);line-height:1.6}
+  @media(max-width:900px){
+    .hero{grid-template-columns:1fr;min-height:auto;padding-top:44px}
+    .frame{display:none}
+    .facts{grid-template-columns:1fr}
+    h1{font-size:clamp(46px,15vw,80px)}
+  }
 </style>
 </head>
 <body>
-<div class="wrap"><div class="card">
-  <img class="logo" src="assets/logo.svg" alt="Krypto Shesha"/>
-  <h1><b>KRYPTO</b> SHESHA</h1>
-  <div class="tag">A digital assets terminal</div>
-  <p class="lede">One screen, a command line, and the whole crypto market on it.
-    Type <em>BTC GP</em> for a chart, <em>MKT</em> for the tape, <em>BOOK</em> for depth, <em>NEWS</em> for the wires.
-    Built like the terminal you would sit in front of all day, not a dashboard.</p>
-  <a class="cta" href="terminal/">ENTER TERMINAL <span aria-hidden="true">&rarr;</span></a>
-  <div class="meta">co-powered by Shesha Fintech and AI &middot; it never places an order</div>
-  <div class="grid">
-    <div class="cell"><b>LIVE DATA</b><span>Spot and perp prices from OKX, Gate, Bitget, Coinbase, Kraken. Options from Deribit. On-chain TVL from DefiLlama.</span></div>
-    <div class="cell"><b>TERMINAL SPEED</b><span>Function keys, mnemonic commands, dense panels, no page scrolling. Keyboard first, works on a phone.</span></div>
-    <div class="cell"><b>RESEARCH ONLY</b><span>Read-only by design. No wallet, no keys, no orders. Nothing here can move money.</span></div>
+<div class="hero">
+  <div>
+    <img class="mark" src="assets/logo.svg" alt="Krypto Shesha"/>
+    <h1>KRYPTO<span>SHESHA</span></h1>
+    <div class="tag">A digital assets terminal</div>
+    <p class="lede">Bloomberg's power is the screen you build yourself. <b>Workspaces</b> put markets, a chart, the book and the wires side by side.
+      Type <b>BTC GP</b> in any panel. Press <b>F4</b> to change it. <b>WS 4</b> gives you four.</p>
+    <a class="cta" href="terminal/">ENTER TERMINAL <span aria-hidden="true">&rarr;</span></a>
+    <div class="note">co-powered by Shesha Fintech and AI &middot; it never places an order</div>
   </div>
-</div></div>
+  <div class="frame" aria-hidden="true">
+    <iframe src="terminal/#w/4/MKT/BTC+GP/BOOK+ETH/NEWS" title="live terminal" tabindex="-1" loading="lazy"></iframe>
+    <div class="cap"><span>live terminal &middot; four panels</span><span class="live">&#9679; read-only</span></div>
+  </div>
+  <div class="facts">
+    <div class="fact"><b>LIVE DATA</b><span>Spot and perp prices from OKX, Gate, Bitget, Coinbase, Kraken. Options from Deribit. TVL from DefiLlama. Every number is a real API call.</span></div>
+    <div class="fact"><b>COMPOSE A SCREEN</b><span>One panel or six, each with its own command line and function. The layout is saved and comes back on reload.</span></div>
+    <div class="fact"><b>RESEARCH ONLY</b><span>Read-only by design. No wallet, no keys, no orders. Nothing here can move money.</span></div>
+  </div>
+</div>
 </body>
 </html>
