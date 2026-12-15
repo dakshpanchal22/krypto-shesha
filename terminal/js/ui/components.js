@@ -1,4 +1,4 @@
-import { esc } from '../core/util.js?v=16';
+import { esc } from '../core/util.js?v=17';
 
 export function el(html){ const t=document.createElement('template'); t.innerHTML=html.trim(); return t.content.firstElementChild; }
 

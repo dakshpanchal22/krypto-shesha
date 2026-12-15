@@ -1,6 +1,6 @@
-import { subscribe } from '../core/feeds.js?v=16';
-import { panel, makeTable } from '../ui/components.js?v=16';
-import { fmtPrice, fmtPct, fmtCompact, cls, esc } from '../core/util.js?v=16';
+import { subscribe } from '../core/feeds.js?v=17';
+import { panel, makeTable } from '../ui/components.js?v=17';
+import { fmtPrice, fmtPct, fmtCompact, cls, esc } from '../core/util.js?v=17';
 
 export default {
   id:'scrn', title:'SCREENER',
