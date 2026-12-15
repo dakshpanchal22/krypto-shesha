@@ -1,7 +1,7 @@
-import { subscribe } from '../core/feeds.js?v=90';
-import { panel, kv } from '../ui/components.js?v=90';
-import { fmtPrice, fmtCompact, cls, esc } from '../core/util.js?v=90';
-import * as V from '../data/venues.js?v=90';
+import { subscribe } from '../core/feeds.js?v=91';
+import { panel, kv } from '../ui/components.js?v=91';
+import { fmtPrice, fmtCompact, cls, esc } from '../core/util.js?v=91';
+import * as V from '../data/venues.js?v=91';
 
 export default {
   id:'book', title:'ORDER BOOK & TAPE',
@@ -22,7 +22,7 @@ export default {
     async function pull(){
       try{
         const [b,t]=await Promise.all([V.okxBook(inst,40),V.okxTrades(inst,40)]);
-        const bids=b.bids.slice(0,14), asks=b.asks.slice(0,14);
+        const bids=b.bids.slice(0,30), asks=b.asks.slice(0,30);
         const bestBid=bids[0]?bids[0].px:0, bestAsk=asks[0]?asks[0].px:0;
         const mid=(bestBid+bestAsk)/2;
         const maxSz=Math.max(...bids.map(r=>r.sz),...asks.map(r=>r.sz))||1;
@@ -47,8 +47,8 @@ export default {
         prevMid=mid;
         const move=midHistory.reduce((a,b)=>a+b,0);
         statsEl.innerHTML=`<div class="tiles" style="grid-template-columns:1fr 1fr">
-            ${`<div class="tile"><div class="lbl">Bid side (top 14)</div><div class="val up" style="font-size:14px">$${fmtCompact(bidVol)}</div></div>`}
-            ${`<div class="tile"><div class="lbl">Ask side (top 14)</div><div class="val down" style="font-size:14px">$${fmtCompact(askVol)}</div></div>`}
+            ${`<div class="tile"><div class="lbl">Bid side (top 30)</div><div class="val up" style="font-size:14px">$${fmtCompact(bidVol)}</div></div>`}
+            ${`<div class="tile"><div class="lbl">Ask side (top 30)</div><div class="val down" style="font-size:14px">$${fmtCompact(askVol)}</div></div>`}
           </div>
           <div style="margin-top:9px" class="hint">BOOK IMBALANCE — ${imb.toFixed(1)}% BID</div>
           <div class="bar" style="height:6px;margin:4px 0 10px"><i style="width:${imb.toFixed(1)}%;background:${imb>50?'var(--up)':'var(--down)'}"></i></div>
@@ -60,7 +60,7 @@ export default {
             ['30-tick drift',`<span class="${cls(move)}">${move.toFixed(4)}</span>`],
             ['Trades seen',String(t.length)]
           ])}
-          <div class="hint" style="margin-top:9px;line-height:1.7">Depth is the top 14 levels each side. Bars show size relative to the largest resting order.</div>`;
+          <div class="hint" style="margin-top:9px;line-height:1.7">Depth is the top 30 levels each side; the ladder trims to what fits. Bars show size relative to the largest resting order.</div>`;
       }catch(e){ bookEl.innerHTML='<div class="empty err">book unavailable</div>'; }
     }
     pull();
