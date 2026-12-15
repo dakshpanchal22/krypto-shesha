@@ -1,25 +1,28 @@
-import { subscribe, get } from '../core/feeds.js?v=28';
-import { panel, tile, kv } from '../ui/components.js?v=28';
-import { createChart } from '../ui/chart.js?v=28';
-import { fmtPrice, fmtPct, fmtCompact, fmtNum, cls, esc, pctChange } from '../core/util.js?v=28';
-import * as V from '../data/venues.js?v=28';
+import { subscribe, get } from '../core/feeds.js?v=29';
+import { panel, tile, kv } from '../ui/components.js?v=29';
+import { createChart } from '../ui/chart.js?v=29';
+import { fmtPrice, fmtPct, fmtCompact, fmtNum, cls, esc, pctChange } from '../core/util.js?v=29';
+import * as V from '../data/venues.js?v=29';
 
 export default {
   id:'des', title:'SECURITY DESCRIPTION',
   mount(host,ctx){
     const sym=ctx.params.sym||'BTC';
     const inst=`${sym}-USDT`;
-    host.style.gridTemplateColumns='1fr 1fr 300px';
-    host.style.gridTemplateRows='auto 1fr';
-    host.style.gridTemplateAreas='"head head head" "chart ven facts"';
+    host.style.gridTemplateColumns='1.15fr 1fr 310px';
+    host.style.gridTemplateRows='auto 1fr 1fr';
+    host.style.gridTemplateAreas='"head head head" "chart chart depth" "tape ven facts"';
     host.innerHTML=[
       panel({title:`${sym} · USDT`,src:'okx spot',inner:'<div id="d-head" class="pad">loading…</div>',cls:'p-head'}),
       panel({title:`${sym}-USDT · 1H CANDLES`,src:'okx',inner:'<div class="chart-wrap" id="d-chart"></div>'}),
+      panel({title:'DEPTH · TOP 8 EACH SIDE',src:'okx level 2',inner:'<div id="d-depth"><div class="empty">loading book…</div></div>'}),
+      panel({title:'TIME & SALES',src:'okx prints',inner:'<div id="d-tape"><div class="empty">reading tape…</div></div>'}),
       panel({title:'CROSS-VENUE',src:'gate · bitget · coinbase · kraken',inner:'<div id="d-ven" class="pad"></div>'}),
       panel({title:'PROFILE & DERIVATIVES',src:'coingecko · bitget · okx',inner:'<div id="d-facts" class="pad"></div>'})
     ].join('');
-    host.querySelectorAll('.panel').forEach((p,i)=>{ p.classList.add([0,1].includes(i)?'p-main':'p-extra'); p.style.gridArea=['head','chart','ven','facts'][i]; });
+    host.querySelectorAll('.panel').forEach((p,i)=>{ p.classList.add([0,1].includes(i)?'p-main':'p-extra'); p.style.gridArea=['head','chart','depth','tape','ven','facts'][i]; });
     const head=host.querySelector('#d-head'), ven=host.querySelector('#d-ven'), facts=host.querySelector('#d-facts');
+    const depthEl=host.querySelector('#d-depth'), tapeEl=host.querySelector('#d-tape');
     const chart=createChart(host.querySelector('#d-chart'));
 
     let spot=null;
@@ -33,7 +36,11 @@ export default {
           ${tile('24h Range',`${fmtPrice(spot.low)}–${fmtPrice(spot.high)}`,`open ${fmtPrice(spot.open)}`)}
           ${tile('Quote Volume',`$${fmtCompact(spot.vol)}`,'24h · OKX spot')}
           ${tile('Book',`${fmtPrice(spot.bid)} / ${fmtPrice(spot.ask)}`,`spread ${(((spot.ask-spot.bid)/spot.ask)*100).toFixed(3)}%`)}
-        </div>`;
+        </div>
+        <div class="d-chips">${[['GP','chart','gp'],['BOOK','depth','book'],['FLOW','order flow','flow'],['OPT','options','opt'],['DERIV','funding','deriv']]
+          .map(([m,d,id])=>`<button class="chip" data-screen="${id}">${m} <i>${d}</i></button>`).join('')}
+          <span class="hint" style="align-self:center;margin-left:4px">ENTER on a chip opens it for ${esc(sym)}</span></div>`;
+      head.querySelectorAll('.chip').forEach(b=>b.onclick=()=>ctx.nav(b.dataset.screen,{sym}));
       facts.innerHTML=kv([
         ['Rank',cg.rank?`#${cg.rank}`:'—'],
         ['Market cap',cg.mcap?'$'+fmtCompact(cg.mcap):'—'],
@@ -77,7 +84,46 @@ export default {
     });
     const offTop=subscribe('cgtop',paint), offFund=subscribe('funding',paint), offOi=subscribe('oi',paint), offSwaps=subscribe('swaps',paint);
     V.okxCandles(inst,'1h',240).then(c=>chart.setData(c)).catch(()=>{});
+
+    let live=true;
+    async function pullDepth(){
+      try{
+        const bk=await V.okxBook(inst,20);
+        if(!live) return;
+        const bids=bk.bids.slice(0,8), asks=bk.asks.slice(0,8);
+        const maxSz=Math.max(...bids.map(r=>r.sz),...asks.map(r=>r.sz))||1;
+        const bestB=bids[0]?bids[0].px:0, bestA=asks[0]?asks[0].px:0;
+        const row=(r,side)=>{
+          const w=(r.sz/maxSz*100).toFixed(1);
+          return `<div class="book-row ${side}"><span class="depth" style="width:${w}%"></span>
+            <span class="${side==='bid'?'up':'down'}">${fmtPrice(r.px)}</span><span>${r.sz.toFixed(3)}</span><span>${'$'+fmtCompact(r.sz*r.px)}</span></div>`;
+        };
+        depthEl.innerHTML=`<div class="book-head"><span>PRICE</span><span>SIZE</span><span>NOTIONAL</span></div>
+          <div>${asks.slice().reverse().map(r=>row(r,'ask')).join('')}</div>
+          <div class="book-mid"><span class="amber">${fmtPrice((bestB+bestA)/2)}</span>
+            <span class="hint">spread ${(((bestA-bestB)/bestA)*100).toFixed(3)}%</span></div>
+          <div>${bids.map(r=>row(r,'bid')).join('')}</div>`;
+      }catch(e){ if(live) depthEl.innerHTML='<div class="empty err">book unavailable</div>'; }
+    }
+    async function pullTape(){
+      try{
+        const t=await V.okxTrades(inst,40);
+        if(!live) return;
+        let buy=0, sell=0;
+        for(const x of t){ const n=x.sz*x.px; if(x.side==='buy') buy+=n; else sell+=n; }
+        const tot=buy+sell||1;
+        tapeEl.innerHTML=`<div class="book-head"><span>PRICE</span><span>SIZE</span><span>TIME</span></div>
+          <div style="overflow:hidden">${t.slice(0,26).map(x=>`<div class="book-row">
+            <span class="${x.side==='buy'?'up':'down'}">${fmtPrice(x.px)}</span>
+            <span style="text-align:right">${x.sz.toFixed(4)}</span>
+            <span style="text-align:right;color:var(--dim)">${new Date(x.ts).toLocaleTimeString('en-GB')}</span></div>`).join('')}</div>
+          <div class="hint" style="padding:3px 8px;border-top:1px solid var(--line)">LAST 40 PRINTS · ${(buy/tot*100).toFixed(0)}% BUY</div>`;
+      }catch(e){ if(live) tapeEl.innerHTML='<div class="empty err">tape unavailable</div>'; }
+    }
+    pullDepth(); pullTape();
+    const t1=setInterval(pullDepth,1600), t2=setInterval(pullTape,2200);
+
     ctx.meta(`DES ${sym} · real prices, read-only`);
-    return {destroy(){ offSpot();offTop();offFund();offOi();offSwaps(); chart.destroy(); }};
+    return {destroy(){ live=false; clearInterval(t1); clearInterval(t2); offSpot();offTop();offFund();offOi();offSwaps(); chart.destroy(); }};
   }
 };
