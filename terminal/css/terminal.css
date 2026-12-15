@@ -55,7 +55,7 @@ a{color:var(--teal);text-decoration:none}
 #cmd::placeholder{color:#6c777f;letter-spacing:.1em}
 .go{background:var(--amber);color:#08090a;border:0;font-weight:700;letter-spacing:.12em;font-size:10px;padding:4px 10px;cursor:pointer}
 .go:hover{background:var(--amber-2)}
-.sug{position:absolute;top:calc(100% + 4px);left:0;right:auto;width:min(820px,100%);background:#0e1215;border:1px solid var(--line2);z-index:40;max-height:min(66vh,620px);overflow:auto;box-shadow:0 12px 28px #000a}
+.sug{position:absolute;top:calc(100% + 4px);left:0;right:auto;width:min(820px,100%);background:#0e1215;border:1px solid var(--line2);z-index:40;max-height:min(84vh,640px);overflow:auto;box-shadow:0 12px 28px #000a}
 .sug-i{padding:2px 8px;font-size:11px;line-height:1.5;color:var(--dim);cursor:pointer;display:grid;grid-template-columns:184px 1fr;gap:10px;align-items:baseline}
 .sug-i.sel,.sug-i:hover{background:#161c21}
 .sug-i b{color:var(--amber);font-weight:600;letter-spacing:.05em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
