@@ -107,7 +107,8 @@ tr.cur td:first-child{box-shadow:inset 3px 0 0 var(--amber),inset 0 1px 0 #8a5f1
 .qstrip{display:flex;align-items:center;gap:14px;padding:4px 10px 7px;background:#0d1216;border-bottom:1px solid #1d252c;
   font-size:10px;letter-spacing:.08em;white-space:nowrap;overflow:hidden;text-transform:uppercase}
 .qstrip[hidden]{display:none}
-.qs-sym{color:var(--amber);font-weight:600;letter-spacing:.14em}
+.qs-sym{color:var(--amber);font-weight:600;letter-spacing:.14em;background:none;border:0;padding:0 2px 0 0;cursor:pointer;font:inherit;font-weight:600}
+.qs-sym:hover{text-decoration:underline}
 .qs-m{display:none}
 .qstrip[hidden]+.scr-hd{}
 .qs-k{color:var(--dim2);margin-right:5px}
@@ -309,10 +310,19 @@ kbd{background:#141a1e;border:1px solid var(--line2);border-bottom-width:2px;pad
   .qstrip{gap:9px;padding:2px 7px;font-size:9px}
   #alert-toasts{left:8px;right:8px;bottom:56px;max-width:none}
   .fkeys{grid-template-columns:repeat(7,minmax(0,1fr))}
-  .fk{padding:3px 1px}
-  .fk .n{font-size:9px}
-  .tape{height:20px} .tape-track{line-height:20px}
+  .fk{padding:7px 1px 8px;min-height:40px;justify-content:center}
+  .fk .n{font-size:9.5px}
+  .tape{height:34px} .tape-track{line-height:34px}
+  .tape-item{padding:7px 9px;font-size:11px;touch-action:manipulation}
+  .tape-item:active{background:#1a2228}
   th,td{padding:1px 5px}
+  tbody tr{height:34px}
+  tbody td{padding:7px 5px;touch-action:manipulation}
+  tbody tr:active{background:#1b2329}
+  #cmd{padding:9px 0;font-size:13px}
+  .cmd{padding:3px 3px 3px 10px}
+  .cmd .go{padding:8px 12px}
+  .celltabs button{padding:9px 10px;font-size:10px}
   .tile .val{font-size:15px}
   .tiles{grid-template-columns:1fr 1fr!important}
   .chart-wrap{min-height:300px}

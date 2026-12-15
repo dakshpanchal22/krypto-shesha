@@ -1,8 +1,8 @@
 // KRYPTO SHESHA terminal shell: workspaces, command line, function keys, tape, clocks.
-import { subscribe, get, health, errorOf, healthList } from './core/feeds.js?v=64';
-import { start as startAlerts, addRule as alertAdd } from './core/alerts.js?v=64';
-import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=64';
-import * as V from './data/venues.js?v=64';
+import { subscribe, get, health, errorOf, healthList } from './core/feeds.js?v=65';
+import { start as startAlerts, addRule as alertAdd } from './core/alerts.js?v=65';
+import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=65';
+import * as V from './data/venues.js?v=65';
 
 const SCREENS={
   help:'./screens/help.js', mkt:'./screens/mkt.js', des:'./screens/des.js', gp:'./screens/gp.js',
@@ -295,6 +295,7 @@ function renderWorkspace(){
     form.addEventListener('submit',e=>{ e.preventDefault(); const v=form.querySelector('input').value; setPanelCmd(i,v); });
     cell.querySelector('input').addEventListener('focus',()=>setActive(i));
     cell.addEventListener('mousedown',()=>setActive(i),true);
+    cell.addEventListener('pointerdown',()=>setActive(i),true);
   });
   buildTabs(); buildLayoutBar(); headTitle();
   state.panels.forEach((p,i)=>mountPanel(i));
@@ -377,7 +378,7 @@ function paintQuote(){
   const spread=mid?(spot.ask-spot.bid)/mid*10000:NaN;
   const cell=(k,v,c)=>`<span><span class="qs-k">${k}</span><span class="qs-v ${c||''}">${v}</span></span>`;
   qstripEl.innerHTML=[
-    `<span class="qs-sym">${esc(sym)}</span>`,
+    `<button class="qs-sym" data-sym="${esc(sym)}" title="open ${esc(sym)} security page">${esc(sym)}</button>`,
     cell('LAST',ref?fmtPrice(ref.last):'-'),
     cell('24H',ref?fmtPct(ref.chg):'-',ref?cls(ref.chg):''),
     cell('<span class="hide-m">1M CANDLE</span><span class="qs-m">1M CNDL</span>',isFinite(q1m)?fmtPct(q1m):'-',isFinite(q1m)?cls(q1m):''),
@@ -385,6 +386,8 @@ function paintQuote(){
     `<span class="hide-m">${cell('SPREAD',isFinite(spread)?spread.toFixed(1)+' bp':'-')}</span>`,
     `<span class="hide-m">${cell('VENUE',swap?'OKX PERP':'OKX SPOT')}</span>`
   ].join('');
+  const symBtn=qstripEl.querySelector('.qs-sym');
+  if(symBtn) symBtn.onclick=()=>setPanelCmd(state.active,`${sym} DES`);
   if(changed||Date.now()-q1mAt>20000){
     if(!q1mBusy){
       q1mBusy=true; q1mAt=Date.now();
