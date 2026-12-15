@@ -1,7 +1,7 @@
-import { subscribe } from '../core/feeds.js?v=89';
-import { panel, kv } from '../ui/components.js?v=89';
-import { fmtPrice, fmtCompact, cls, esc } from '../core/util.js?v=89';
-import * as V from '../data/venues.js?v=89';
+import { subscribe } from '../core/feeds.js?v=90';
+import { panel, kv } from '../ui/components.js?v=90';
+import { fmtPrice, fmtCompact, cls, esc } from '../core/util.js?v=90';
+import * as V from '../data/venues.js?v=90';
 
 export default {
   id:'book', title:'ORDER BOOK & TAPE',
@@ -26,20 +26,18 @@ export default {
         const bestBid=bids[0]?bids[0].px:0, bestAsk=asks[0]?asks[0].px:0;
         const mid=(bestBid+bestAsk)/2;
         const maxSz=Math.max(...bids.map(r=>r.sz),...asks.map(r=>r.sz))||1;
-        let cum=0;
-        const row=(r,side)=>{
-          const w=(r.sz/maxSz*100).toFixed(1);
-          cum+=r.sz*r.px;
-          return `<div class="book-row ${side}"><span class="depth" style="width:${w}%"></span>
-            <span class="${side==='bid'?'up':'down'}">${fmtPrice(r.px)}</span><span>${r.sz.toFixed(3)}</span><span>${fmtCompact(cum)}</span></div>`;
-        };
-        cum=0;
-        const askRows=asks.slice().reverse().map(r=>row(r,'ask')).join('');
-        cum=0;
-        const bidRows=bids.map(r=>row(r,'bid')).join('');
-        bookEl.innerHTML=`<div class="book-head"><span>PRICE</span><span>SIZE</span><span>CUM</span></div><div>${askRows}</div>
+        let ca=0, cb=0;
+        const askCum=asks.map(r=>{ ca+=r.sz*r.px; return ca; });
+        const bidCum=bids.map(r=>{ cb+=r.sz*r.px; return cb; });
+        const maxA=ca||1, maxB=cb||1;
+        const row=(px,sz,cum,max,side)=>`<div class="book-row ${side}"><span class="depth" style="width:${Math.min(100,cum/max*100).toFixed(1)}%"></span>`+
+          `<span class="${side==='bid'?'up':'down'}">${fmtPrice(px)}</span><span>${sz.toFixed(3)}</span><span>${fmtCompact(cum)}</span></div>`;
+        const askRows=asks.map((r,i)=>row(r.px,r.sz,askCum[i],maxA,'ask')).reverse().join('');
+        const bidRows=bids.map((r,i)=>row(r.px,r.sz,bidCum[i],maxB,'bid')).join('');
+        bookEl.innerHTML=`<div class="book-head"><span>PRICE</span><span>SIZE</span><span>CUM</span></div>
+          <div class="book-asks">${askRows}</div>
           <div class="book-mid"><span class="amber">${fmtPrice(mid)}</span><span class="hint">spread ${((bestAsk-bestBid)/bestAsk*100).toFixed(3)}%</span></div>
-          <div>${bidRows}</div>`;
+          <div class="book-bids">${bidRows}</div>`;
         tapeEl.innerHTML=`<div class="book-head"><span>PRICE</span><span>SIZE</span><span>TIME</span></div>`+
           t.slice(0,34).map(x=>`<div><span class="${x.side==='buy'?'up':'down'}">${fmtPrice(x.px)}</span>
             <span>${x.sz.toFixed(4)}</span><span>${new Date(x.ts).toLocaleTimeString('en-GB')}</span></div>`).join('');
