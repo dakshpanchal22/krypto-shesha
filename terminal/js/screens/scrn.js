@@ -1,6 +1,6 @@
-import { subscribe, get } from '../core/feeds.js?v=116';
-import { panel, makeTable, toast } from '../ui/components.js?v=116';
-import { fmtPrice, fmtPct, fmtCompact, cls, esc, lsGet, lsSet } from '../core/util.js?v=116';
+import { subscribe, get } from '../core/feeds.js?v=117';
+import { panel, makeTable, toast } from '../ui/components.js?v=117';
+import { fmtPrice, fmtPct, fmtCompact, cls, esc, lsGet, lsSet } from '../core/util.js?v=117';
 
 const SAVED='ks.screens';
 const PRESETS=[
@@ -65,7 +65,8 @@ export default {
       moreBtn.setAttribute('aria-expanded',open?'true':'false');
     };
 
-    let preset='all', minVol=0, filter='', table, all=[], asset='crypto';
+    const wanted=(ctx&&ctx.params&&ctx.params.preset)||'';
+    let preset=PRESETS.some(p=>p.id===wanted)?wanted:'all', minVol=0, filter='', table, all=[], asset='crypto';
     const ASSETS=[['crypto','CRYPTO'],['equity','STOCKS'],['commodity','GOLD'],['all','ALL']];
 
     const cols=[

@@ -1,9 +1,9 @@
 // KRYPTO SHESHA terminal shell: workspaces, command line, function keys, tape, clocks.
-import { subscribe, get, health, errorOf, healthList } from './core/feeds.js?v=116';
-import { start as startAlerts, addRule as alertAdd, testToasts as alertTest } from './core/alerts.js?v=116';
-import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=116';
-import * as V from './data/venues.js?v=116';
-import { list as watchList } from './core/watchlist.js?v=116';
+import { subscribe, get, health, errorOf, healthList } from './core/feeds.js?v=117';
+import { start as startAlerts, addRule as alertAdd, testToasts as alertTest } from './core/alerts.js?v=117';
+import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=117';
+import * as V from './data/venues.js?v=117';
+import { list as watchList } from './core/watchlist.js?v=117';
 
 const SCREENS={
   help:'./screens/help.js', mkt:'./screens/mkt.js', des:'./screens/des.js', gp:'./screens/gp.js',
@@ -37,6 +37,11 @@ const ALIASES={
   STATUS:'status',STAT:'status',FEEDS:'status',HEALTH:'status',PIPE:'status'
 };
 const LAYOUTS=['1','2','4','6'];
+/* screener presets as first-class commands: the screen had these filters, the command line could not reach them */
+const PRESET_ALIASES={GAINERS:'gain',GAINER:'gain',GAIN:'gain',WINNERS:'gain',LOSERS:'lose',LOSER:'lose',LOSE:'lose',
+  VOLUME:'vol',VOL:'vol',MOSTTRADED:'vol',OI:'oi',OPENINT:'oi',OPENINTEREST:'oi',BASIS:'basis',
+  'FUND+':'fundp',FUNDP:'fundp','FUNDING+':'fundp','FUND-':'fundn',FUNDN:'fundn','FUNDING-':'fundn',ALL:'all'};
+const PRESET_MNEM={gain:'GAINERS',lose:'LOSERS',vol:'VOL',oi:'OI',basis:'BASIS',fundp:'FUND+',fundn:'FUND-',all:'ALL'};
 const DEFAULTS=['MKT','BTC GP','BOOK ETH','NEWS','BTC DERIV','BTC OPT'];
 const VERSION=new URL(import.meta.url).searchParams.get('v')||'1';
 
@@ -158,6 +163,7 @@ function parseCommand(raw){
     const n=parts[1]?parts[1].replace(/[^1246]/g,''):'1';
     return {layout:LAYOUTS.includes(n)?n:'1'};
   }
+  if(PRESET_ALIASES[parts[0]]&&parts[0]!=='ALL') return {screen:'scrn', preset:PRESET_ALIASES[parts[0]]};
   const COMP=['COMP','COMPARE','CMP','VS'];
   if(COMP.includes(parts[0])){
     const list=parts.slice(1).map(p=>normalizeSymbol(p)).filter(Boolean).slice(0,4);
@@ -169,12 +175,14 @@ function parseCommand(raw){
     return {screen:'comp', syms:list.length?list:['BTC','ETH']};
   }
   const m=parts.map(p=>ALIASES[p]);
+  if(m[0]==='scrn'&&parts[1]&&PRESET_ALIASES[parts[1]]) return {screen:'scrn', preset:PRESET_ALIASES[parts[1]]};
   if(m[0]) return {screen:m[0], sym:parts[1]?normalizeSymbol(parts[1]):undefined};
   if(m[1]) return {screen:m[1], sym:normalizeSymbol(parts[0])};
   return {screen:'des', sym:normalizeSymbol(parts[0])};
 }
 function cmdFor(screen,params){
   const m=MNEM[screen]||screen.toUpperCase();
+  if(screen==='scrn'&&params&&params.preset&&PRESET_MNEM[params.preset]) return `SCRN ${PRESET_MNEM[params.preset]}`;
   if(screen==='comp') return `COMP ${((params&&params.syms)||['BTC','ETH']).join(' ')}`;
   if(SYM_SCREENS.includes(screen)&&params&&params.sym) return `${params.sym} ${m}`;
   return m;
@@ -238,7 +246,7 @@ function setActive(i){
 function buildTabs(){
   tabsEl.innerHTML=state.panels.map((p,i)=>{
     const q=parseCommand(p.cmd)||{screen:'mkt'};
-    const label=(MNEM[q.screen]||'MKT')+(q.sym?' '+q.sym:'');
+    const label=(MNEM[q.screen]||'MKT')+(q.sym?' '+q.sym:'')+(q.preset&&PRESET_MNEM[q.preset]?' '+PRESET_MNEM[q.preset]:'');
     return `<button data-i="${i}" class="${i===state.active?'on':''}">${i+1} ${esc(label)}</button>`;
   }).join('');
   tabsEl.querySelectorAll('button').forEach(b=>b.onclick=()=>setActive(+b.dataset.i));
@@ -269,7 +277,7 @@ async function mountPanel(i){
       p.ro.observe(p.bodyEl);
     }
     p.inst=mod.default.mount(p.bodyEl,{
-      params:{sym:parsed.sym, syms:parsed.syms, win:parsed.win},
+      params:{sym:parsed.sym, syms:parsed.syms, win:parsed.win, preset:parsed.preset},
       nav:(id,pr)=>setPanelCmd(i,cmdFor(id,pr)),
       meta:txt=>{ if(p.metaEl) p.metaEl.textContent=txt||''; if(state.panels.length===1) scrMeta.textContent=txt||''; }
     });
@@ -596,7 +604,14 @@ const VERBS=[...FNS.map(f=>({m:f.m,t:f.t,arg:f.arg,id:f.id})),
   {m:'WS',t:'WORKSPACE LAYOUT',arg:'1 / 2 / 4 / 6'},
   {m:'ADD',t:'ADD TO WATCHLIST',arg:'SYMBOL'},
   {m:'DEL',t:'REMOVE FROM WATCHLIST',arg:'SYMBOL'},
-  {m:'ALERTTEST',t:'FIRE N TEST TOASTS',arg:'1-5'}
+  {m:'ALERTTEST',t:'FIRE N TEST TOASTS',arg:'1-5'},
+  {m:'GAINERS',t:'SCREENER · BEST 24H CHANGE',arg:''},
+  {m:'LOSERS',t:'SCREENER · WORST 24H CHANGE',arg:''},
+  {m:'VOL',t:'SCREENER · MOST TRADED',arg:''},
+  {m:'OI',t:'SCREENER · MOST OPEN INTEREST',arg:''},
+  {m:'BASIS',t:'SCREENER · PERP RICHEST TO SPOT',arg:''},
+  {m:'FUND+',t:'SCREENER · LONGS PAY MOST',arg:''},
+  {m:'FUND-',t:'SCREENER · SHORTS PAY MOST',arg:''}
 ];
 const RULE_TPL=[
   {suf:'> 100000',t:'price crosses above a level'},
