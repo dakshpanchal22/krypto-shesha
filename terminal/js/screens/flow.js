@@ -1,7 +1,7 @@
-import { subscribe } from '../core/feeds.js?v=13';
-import { panel, tile, kv } from '../ui/components.js?v=13';
-import { fmtPrice, fmtCompact, cls, esc, hhmmss } from '../core/util.js?v=13';
-import * as V from '../data/venues.js?v=13';
+import { subscribe } from '../core/feeds.js?v=14';
+import { panel, tile, kv } from '../ui/components.js?v=14';
+import { fmtPrice, fmtCompact, cls, esc, hhmmss } from '../core/util.js?v=14';
+import * as V from '../data/venues.js?v=14';
 
 const BUCKETS=26;
 
@@ -45,7 +45,7 @@ export default {
       panel({title:'CUMULATIVE DELTA',src:'buy − sell, 5s buckets',inner:'<div class="pad" id="f-delta"></div>'}),
       panel({title:'BIG PRINTS & LIQUIDATIONS',src:'okx tape · gate liquidations',inner:'<div id="f-liq"></div>'})
     ].join('');
-    host.querySelectorAll('.panel').forEach((p,i)=>{ p.classList.add([0,1].includes(i)?'p-main':'p-extra'); p.style.gridArea=['fp','d','liq'][i]; });
+    host.querySelectorAll('.panel').forEach((p,i)=>{ p.classList.add(i===0?'p-main':'p-extra'); p.style.gridArea=['fp','d','liq'][i]; });
     const fpEl=host.querySelector('#f-fp'), dEl=host.querySelector('#f-delta'), liqEl=host.querySelector('#f-liq');
     let trades=[], liqs=[];
 
@@ -77,6 +77,7 @@ export default {
       const pts=series.map((p,i)=>`${(i/(series.length-1)*W).toFixed(1)},${(H-((p.v-min)/span)*H).toFixed(1)}`).join(' ');
       const zero=(H-((0-min)/span)*H).toFixed(1);
       const last=vals[vals.length-1];
+      ctx.meta(`FLOW ${sym} · Δ ${last>0?'+':''}${fmtCompact(last)} · 500 prints · 4s`);
       dEl.innerHTML=`<div class="tiles" style="grid-template-columns:1fr 1fr 1fr">
           ${tile('Buy vol','$'+fmtCompact(buy),'aggressive',"up")}
           ${tile('Sell vol','$'+fmtCompact(sell),'aggressive',"down")}
