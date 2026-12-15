@@ -1,8 +1,8 @@
-import { subscribe, get } from '../core/feeds.js?v=24';
-import { panel, tile, makeTable } from '../ui/components.js?v=24';
-import { createSeries } from '../ui/series.js?v=24';
-import { okxFundingHistory, okxCandles } from '../data/venues.js?v=24';
-import { fmtPrice, fmtPct, fmtCompact, cls, esc } from '../core/util.js?v=24';
+import { subscribe, get } from '../core/feeds.js?v=25';
+import { panel, tile, makeTable } from '../ui/components.js?v=25';
+import { createSeries } from '../ui/series.js?v=25';
+import { okxFundingHistory, okxCandles } from '../data/venues.js?v=25';
+import { fmtPrice, fmtPct, fmtCompact, cls, esc } from '../core/util.js?v=25';
 
 const CORR=['BTC','ETH','SOL','XRP','DOGE','BNB'];
 const histCache=new Map();   // symbol -> {fund, basis, at}
@@ -73,7 +73,7 @@ export default {
         {k:'rate',label:'Funding 8h',fmt:r=>isFinite(r.rate)?r.rate.toFixed(4)+'%':'—',cls:r=>cls(r.rate)},
         {k:'ann',label:'Ann.',fmt:r=>isFinite(r.ann)?r.ann.toFixed(1)+'%':'—',cls:r=>cls(r.ann),mob:false},
         {k:'next',label:'Next',fmt:r=>r.next?new Date(r.next).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'—',mob:false},
-        {k:'oi',label:'Open interest',fmt:r=>'$'+fmtCompact(r.oi)},
+        {k:'oi',label:'Open interest',fmt:r=>'$'+fmtCompact(r.oi),mob:false},
         {k:'basis',label:'Basis',fmt:r=>isFinite(r.basis)?r.basis.toFixed(3)+'%':'—',cls:r=>cls(r.basis),mob:false},
         {k:'vol',label:'Vol',fmt:r=>'$'+fmtCompact(r.vol),mob:false}
       ];
