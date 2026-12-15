@@ -1,7 +1,7 @@
-import { subscribe } from '../core/feeds.js?v=104';
-import { panel, tile, kv } from '../ui/components.js?v=104';
-import { fmtPrice, fmtCompact, cls, esc, hhmmss } from '../core/util.js?v=104';
-import * as V from '../data/venues.js?v=104';
+import { subscribe } from '../core/feeds.js?v=105';
+import { panel, tile, kv } from '../ui/components.js?v=105';
+import { fmtPrice, fmtCompact, cls, esc, hhmmss } from '../core/util.js?v=105';
+import * as V from '../data/venues.js?v=105';
 
 const BUCKETS=26;
 

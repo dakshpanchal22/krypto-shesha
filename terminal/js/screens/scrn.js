@@ -1,6 +1,6 @@
-import { subscribe, get } from '../core/feeds.js?v=104';
-import { panel, makeTable, toast } from '../ui/components.js?v=104';
-import { fmtPrice, fmtPct, fmtCompact, cls, esc, lsGet, lsSet } from '../core/util.js?v=104';
+import { subscribe, get } from '../core/feeds.js?v=105';
+import { panel, makeTable, toast } from '../ui/components.js?v=105';
+import { fmtPrice, fmtPct, fmtCompact, cls, esc, lsGet, lsSet } from '../core/util.js?v=105';
 
 const SAVED='ks.screens';
 const PRESETS=[
@@ -28,6 +28,10 @@ export default {
     host.style.gridTemplateAreas='"t"';
     host.innerHTML=[
       panel({title:'SCREENER · SPOT + PERPS',src:'okx · bitget · live',cls:'p-main',inner:`
+        <div class="scrn-top">
+          <button class="chip" id="s-more" aria-expanded="false">FILTERS</button>
+          <span class="scrn-summ" id="s-summ"></span>
+        </div>
         <div class="scrn-bar">
           <span class="hint">QUERY</span>
           <input id="s-q" placeholder="BTC, SOL, USDT…" spellcheck="false" aria-label="filter by symbol"/>
@@ -51,6 +55,12 @@ export default {
     const presEl=host.querySelector('#s-presets'), minEl=host.querySelector('#s-mins');
     const savedBar=host.querySelector('#s-savedbar'), savedEl=host.querySelector('#s-saved');
     const saveBtn=host.querySelector('#s-save');
+    const moreBtn=host.querySelector('#s-more'), summEl=host.querySelector('#s-summ');
+    const panelEl=host.querySelector('.panel');
+    moreBtn.onclick=()=>{
+      const open=panelEl.classList.toggle('scrn-open');
+      moreBtn.setAttribute('aria-expanded',open?'true':'false');
+    };
 
     let preset='all', minVol=0, filter='', table, all=[];
 
@@ -124,6 +134,7 @@ export default {
     function render(){
       const p=currentPreset(), rs=view();
       nEl.textContent=`${rs.length} of ${all.length} · ${p.note}`;
+      summEl.textContent=`${p.label}${minVol?' · >'+fmtCompact(minVol):''}${filter?' · '+filter.toUpperCase():''} · ${rs.length} of ${all.length}`;
       if(!table||p.id!==lastKey){
         table=makeTable(tblHost,{cols,rows:rs,sortKey:p.sort,sortDir:p.dir,empty:'nothing matches those filters',onSelect:r=>ctx.nav('des',{sym:r.sym})});
         lastKey=p.id;
