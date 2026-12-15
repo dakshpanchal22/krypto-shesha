@@ -1,6 +1,6 @@
-import { subscribe, get } from '../core/feeds.js?v=12';
-import { panel, tile, makeTable, kv } from '../ui/components.js?v=12';
-import { fmtPrice, fmtPct, fmtCompact, cls, esc } from '../core/util.js?v=12';
+import { subscribe, get } from '../core/feeds.js?v=13';
+import { panel, tile, makeTable, kv } from '../ui/components.js?v=13';
+import { fmtPrice, fmtPct, fmtCompact, cls, esc } from '../core/util.js?v=13';
 
 export default {
   id:'deriv', title:'DERIVATIVES — PERPS, FUNDING, OPEN INTEREST',
