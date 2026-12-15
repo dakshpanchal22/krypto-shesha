@@ -1,9 +1,9 @@
 // KRYPTO SHESHA terminal shell: workspaces, command line, function keys, tape, clocks.
-import { subscribe, get, health, errorOf, healthList } from './core/feeds.js?v=80';
-import { start as startAlerts, addRule as alertAdd } from './core/alerts.js?v=80';
-import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=80';
-import * as V from './data/venues.js?v=80';
-import { list as watchList } from './core/watchlist.js?v=80';
+import { subscribe, get, health, errorOf, healthList } from './core/feeds.js?v=81';
+import { start as startAlerts, addRule as alertAdd } from './core/alerts.js?v=81';
+import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=81';
+import * as V from './data/venues.js?v=81';
+import { list as watchList } from './core/watchlist.js?v=81';
 
 const SCREENS={
   help:'./screens/help.js', mkt:'./screens/mkt.js', des:'./screens/des.js', gp:'./screens/gp.js',
@@ -221,9 +221,14 @@ function updateMPanels(){
 }
 if(mPanelsEl) mPanelsEl.onclick=()=>{ document.body.classList.toggle('m-all'); updateMPanels(); };
 
+function paintBodyScreen(){
+  const q=parseCommand((state.panels[state.active]||{}).cmd)||{screen:'mkt'};
+  document.body.dataset.scr=q.screen||'mkt';
+}
 function setActive(i){
   if(i<0||i>=state.panels.length) return;
   state.active=i;
+  paintBodyScreen();
   state.panels.forEach((p,idx)=>p.el&&p.el.classList.toggle('active',idx===i));
   tabsEl.querySelectorAll('button').forEach((b,idx)=>b.classList.toggle('on',idx===i));
   updateMPanels();
@@ -286,7 +291,7 @@ function setPanelCmd(i,raw){
   if(parsed.sym) pushRecent(parsed.sym);
   const input=p.el&&p.el.querySelector('.ccmd input');
   if(input) input.value=p.cmd;
-  buildTabs(); mountPanel(i); save(); writeHash(); headTitle(); paintQuote();
+  buildTabs(); mountPanel(i); save(); writeHash(); headTitle(); paintBodyScreen(); paintQuote();
 }
 function setLayout(l){
   if(!LAYOUTS.includes(l)) l='1';
@@ -325,7 +330,7 @@ function renderWorkspace(){
     cell.addEventListener('mousedown',()=>setActive(i),true);
     cell.addEventListener('pointerdown',()=>setActive(i),true);
   });
-  buildTabs(); buildLayoutBar(); headTitle();
+  buildTabs(); buildLayoutBar(); headTitle(); paintBodyScreen();
   state.panels.forEach((p,i)=>mountPanel(i));
 }
 function save(){

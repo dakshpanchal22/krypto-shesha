@@ -419,3 +419,10 @@ kbd{background:#141a1e;border:1px solid var(--line2);border-bottom-width:2px;pad
 body.has-toasts .stage{padding-bottom:calc(var(--toast-h,0px) + 6px)}
 .rail.fade-r{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 20px),transparent);
   mask-image:linear-gradient(to right,#000 calc(100% - 20px),transparent)}
+
+/* phone: on a contract screen the rail is the switcher, so the marquee gives up its 40px */
+@media(max-width:820px){
+  body[data-scr="des"] .tape,body[data-scr="gp"] .tape,body[data-scr="book"] .tape,
+  body[data-scr="deriv"] .tape,body[data-scr="opt"] .tape,body[data-scr="flow"] .tape,
+  body[data-scr="comp"] .tape{display:none}
+}
