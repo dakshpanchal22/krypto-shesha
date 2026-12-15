@@ -1,6 +1,6 @@
-import { panel, tile, kv } from '../ui/components.js?v=26';
-import { fmtPrice, fmtCompact, cls, esc, dteLabel } from '../core/util.js?v=26';
-import * as V from '../data/venues.js?v=26';
+import { panel, tile, kv } from '../ui/components.js?v=27';
+import { fmtPrice, fmtCompact, cls, esc, dteLabel } from '../core/util.js?v=27';
+import * as V from '../data/venues.js?v=27';
 
 export default {
   id:'opt', title:'OPTIONS — DERIBIT',

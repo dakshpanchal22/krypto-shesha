@@ -1,19 +1,20 @@
-import { subscribe, get } from '../core/feeds.js?v=26';
-import { panel, makeTable, toast } from '../ui/components.js?v=26';
-import { fmtPrice, fmtPct, fmtCompact, cls, esc } from '../core/util.js?v=26';
-import { list as watchList } from '../core/watchlist.js?v=26';
+import { subscribe, get } from '../core/feeds.js?v=27';
+import { panel, makeTable, toast } from '../ui/components.js?v=27';
+import { fmtPrice, fmtPct, fmtCompact, cls, esc } from '../core/util.js?v=27';
+import { list as watchList } from '../core/watchlist.js?v=27';
 
 export default {
   id:'watch', title:'WATCHLIST',
   mount(host,ctx){
     host.style.gridTemplateColumns='1fr';
-    host.style.gridTemplateRows='auto 1fr';
-    host.style.gridTemplateAreas='"h" "t"';
+    host.style.gridTemplateRows='1fr';
+    host.style.gridTemplateAreas='"t"';
     host.innerHTML=[
-      panel({title:'WATCHLIST',src:'stored in this browser',inner:'<div class="pad hint" id="w-h"></div>',cls:'p-main'}),
-      panel({title:'TRACKED PAIRS',src:'okx spot + perps',inner:'<div class="tbl-scroll" id="w-tbl"><div class="empty">loading…</div></div>',cls:'p-main'})
+      panel({title:'TRACKED PAIRS',src:'okx spot + perps',cls:'p-main',inner:
+        `<div class="pad hint" id="w-h" style="padding:5px 10px;border-bottom:1px solid var(--line)"></div>
+         <div class="tbl-scroll" id="w-tbl"><div class="empty">loading…</div></div>`})
     ].join('');
-    host.querySelectorAll('.panel').forEach((p,i)=>p.style.gridArea=['h','t'][i]);
+    host.querySelector('.panel').style.gridArea='t';
     const hEl=host.querySelector('#w-h'), tblHost=host.querySelector('#w-tbl');
     let table;
     const cols=[
