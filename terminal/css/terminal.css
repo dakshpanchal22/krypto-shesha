@@ -129,6 +129,8 @@ tr.cur td:first-child{box-shadow:inset 3px 0 0 var(--amber),inset 0 1px 0 #8a5f1
 .cellbody.compact .p-extra{display:none!important}
 .cellbody.compact .p-main{grid-area:auto!important;min-height:0}
 .cellbody.compact:has(> .p-main + .p-main){grid-template-rows:1fr 1fr!important}
+body.m-all .cellbody.compact .p-extra{display:flex!important}
+body.m-all .cellbody{grid-template-rows:none!important;grid-auto-rows:minmax(240px,auto)!important;overflow:auto}
 .celltabs{display:none}
 .m-panels{display:none}
 .lay{display:flex;gap:1px;flex:0 0 auto}
