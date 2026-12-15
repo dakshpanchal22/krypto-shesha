@@ -1,5 +1,5 @@
 // The user's curated watchlist: add/remove from any table row, stored in this browser.
-import { lsGet, lsSet } from './util.js?v=113';
+import { lsGet, lsSet } from './util.js?v=114';
 
 const KEY='ks.watch';
 const DEFAULT=['BTC','ETH','SOL','XRP','DOGE','BNB'];

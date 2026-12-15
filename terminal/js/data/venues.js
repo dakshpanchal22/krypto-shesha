@@ -1,7 +1,7 @@
 // Adapters: every function returns normalized plain objects. All endpoints are public
 // and CORS-enabled, so the terminal talks to exchanges straight from the browser.
-import { getJSON } from '../core/net.js?v=113';
-import { normalizeSymbol } from '../core/util.js?v=113';
+import { getJSON } from '../core/net.js?v=114';
+import { normalizeSymbol } from '../core/util.js?v=114';
 
 const OKX='https://www.okx.com';
 const GATE='https://api.gateio.ws/api/v4';

@@ -1,7 +1,7 @@
-import { subscribe } from '../core/feeds.js?v=113';
-import { panel, kv } from '../ui/components.js?v=113';
-import { fmtPrice, fmtCompact, fmtSz, fmtSpread, cls, esc } from '../core/util.js?v=113';
-import * as V from '../data/venues.js?v=113';
+import { subscribe } from '../core/feeds.js?v=114';
+import { panel, kv } from '../ui/components.js?v=114';
+import { fmtPrice, fmtCompact, fmtSz, fmtSpread, cls, esc } from '../core/util.js?v=114';
+import * as V from '../data/venues.js?v=114';
 
 export default {
   id:'book', title:'ORDER BOOK & TAPE',
@@ -38,13 +38,15 @@ export default {
           <div class="book-asks">${askRows}</div>
           <div class="book-mid"><span class="amber">${fmtPrice(mid)}</span><span class="hint">spread ${fmtSpread(bestBid,bestAsk)}</span></div>
           <div class="book-bids">${bidRows}</div>`;
-        // trim the deepest row on each side until the ladder fits its box, so a row is never cut in half
+        // trim the deepest row on each side until the ladder fits its box, so a row is never cut in half.
+        // asks are laid out bottom-up against the mid, so their deep end is the FIRST child, not the last.
         requestAnimationFrame(()=>{
-          for(const el of [bookEl.querySelector('.book-asks'),bookEl.querySelector('.book-bids')]){
-            if(!el) continue;
-            let guard=40;
-            while(el.scrollHeight>el.clientHeight+1 && el.children.length>1 && guard-->0) el.lastElementChild.remove();
-          }
+          const rowsH=el=>{ let h=0; for(const c of el.children) h+=c.getBoundingClientRect().height; return h; };
+          const asksEl=bookEl.querySelector('.book-asks'), bidsEl=bookEl.querySelector('.book-bids');
+          let g=60;
+          while(asksEl && asksEl.children.length>1 && rowsH(asksEl)>asksEl.clientHeight+1 && g-->0) asksEl.firstElementChild.remove();
+          g=60;
+          while(bidsEl && bidsEl.children.length>1 && rowsH(bidsEl)>bidsEl.clientHeight+1 && g-->0) bidsEl.lastElementChild.remove();
         });
         tapeEl.innerHTML=`<div class="book-head"><span>PRICE</span><span>SIZE</span><span>NOTIONAL</span><span>TIME</span></div>`+
           t.slice(0,34).map(x=>`<div><span class="${x.side==='buy'?'up':'down'}">${fmtPrice(x.px)}</span>`+
