@@ -96,9 +96,13 @@ tr.cur td:first-child{box-shadow:inset 3px 0 0 var(--amber),inset 0 1px 0 #8a5f1
 .tape-track{display:flex;gap:22px;white-space:nowrap;will-change:transform;animation:tape 90s linear infinite;padding-left:10px;line-height:22px}
 .tape:hover .tape-track{animation-play-state:paused}
 @keyframes tape{from{transform:translateX(0)}to{transform:translateX(-50%)}}
-.tape-item{font-size:10.5px;letter-spacing:.06em;color:var(--dim)}
+.tape-item{font-size:10.5px;letter-spacing:.06em;color:var(--dim);background:none;border:0;padding:0;
+  font-family:inherit;cursor:pointer;white-space:nowrap}
+.tape-item:hover{background:#0f1417}
+.tape-item:hover b{color:var(--amber)}
 .tape-item b{color:var(--text);font-weight:600;margin-right:5px}
 .tape-item .px{color:var(--text);margin-right:5px}
+.tape-item .ch{font-variant-numeric:tabular-nums}
 
 /* screen header */
 .scr-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:3px 10px;background:#0a0d0f;

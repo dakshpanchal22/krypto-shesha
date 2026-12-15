@@ -1,7 +1,7 @@
 // KRYPTO SHESHA terminal shell: workspaces, command line, function keys, tape, clocks.
-import { subscribe, get, health, errorOf, healthList } from './core/feeds.js?v=58';
-import { start as startAlerts, addRule as alertAdd } from './core/alerts.js?v=58';
-import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=58';
+import { subscribe, get, health, errorOf, healthList } from './core/feeds.js?v=59';
+import { start as startAlerts, addRule as alertAdd } from './core/alerts.js?v=59';
+import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=59';
 
 const SCREENS={
   help:'./screens/help.js', mkt:'./screens/mkt.js', des:'./screens/des.js', gp:'./screens/gp.js',
@@ -70,11 +70,44 @@ function tickClock(){
   $('#clk-utc').textContent=now.toISOString().slice(11,19)+' UTC';
 }
 setInterval(tickClock,1000); tickClock();
+let tapeSig='', tapeEls=new Map();
+function tapeItem(r){
+  return `<button class="tape-item" data-sym="${esc(r.sym)}" title="${esc(r.sym)} · click for its security page">`+
+    `<b>${esc(r.sym)}</b><span class="px">${fmtPrice(r.last)}</span>`+
+    `<span class="ch ${cls(r.chg)}">${r.chg>=0?'▲':'▼'} ${fmtPct(r.chg)}</span></button>`;
+}
+function tapeBind(){
+  tapeEls=new Map();
+  tapeEl.querySelectorAll('.tape-item').forEach(b=>{
+    const sym=b.dataset.sym;
+    if(!tapeEls.has(sym)) tapeEls.set(sym,[]);
+    tapeEls.get(sym).push(b);
+    b.onclick=()=>{ setPanelCmd(state.active, `${sym} DES`); };
+  });
+}
 subscribe('spot',rows=>{
   if(!rows||!rows.length) return;
-  const top=[...rows].sort((a,b)=>b.vol-a.vol).slice(0,16);
-  const html=top.map(r=>`<span class="tape-item"><b>${esc(r.sym)}</b><span class="px">${fmtPrice(r.last)}</span><span class="${cls(r.chg)}">${fmtPct(r.chg)}</span></span>`).join('');
-  tapeEl.innerHTML=html+html;
+  const top=[...rows].sort((a,b)=>b.vol-a.vol).slice(0,24);
+  const sig=top.map(r=>r.sym).join(',');
+  if(sig!==tapeSig){
+    tapeSig=sig;
+    const html=top.map(tapeItem).join('');
+    tapeEl.innerHTML=html+html;
+    tapeBind();
+    requestAnimationFrame(()=>{
+      const w=tapeEl.scrollWidth/2;
+      if(w>0) tapeEl.style.animationDuration=Math.max(45,Math.round(w/70))+'s';
+    });
+    return;
+  }
+  for(const r of top){
+    const els=tapeEls.get(r.sym)||[];
+    for(const el of els){
+      const px=el.querySelector('.px'), ch=el.querySelector('.ch');
+      if(px) px.textContent=fmtPrice(r.last);
+      if(ch){ ch.textContent=`${r.chg>=0?'▲':'▼'} ${fmtPct(r.chg)}`; ch.className='ch '+cls(r.chg); }
+    }
+  }
 });
 setInterval(()=>{
   const h=health(), spotErr=errorOf('spot');
