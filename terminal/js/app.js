@@ -1,6 +1,7 @@
 // KRYPTO SHESHA terminal shell: workspaces, command line, function keys, tape, clocks.
-import { subscribe, get, health, errorOf } from './core/feeds.js?v=15';
-import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=15';
+import { subscribe, get, health, errorOf } from './core/feeds.js?v=16';
+import { start as startAlerts, addRule as alertAdd } from './core/alerts.js?v=16';
+import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=16';
 
 const SCREENS={
   help:'./screens/help.js', mkt:'./screens/mkt.js', des:'./screens/des.js', gp:'./screens/gp.js',
@@ -56,7 +57,7 @@ subscribe('spot',d=>{ if(d&&d.length){ bootStatus.textContent='MARKET DATA LIVE'
 setTimeout(()=>{ if(bootEl&&!bootEl.classList.contains('gone')){ bootStatus.textContent='SLOW CONNECTION — ENTERING ANYWAY'; finishBoot(); } },6000);
 ['click','keydown'].forEach(ev=>document.addEventListener(ev,()=>{ if(bootEl&&!bootEl.classList.contains('gone')) finishBoot(); },{once:true}));
 
-startAlerts();
+try{ startAlerts(); }catch(e){ console.warn('alerts engine',e); }
 
 /* ---------- clocks + tape + health ---------- */
 function tickClock(){
