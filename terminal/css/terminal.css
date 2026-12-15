@@ -416,7 +416,7 @@ kbd{background:#141a1e;border:1px solid var(--line2);border-bottom-width:2px;pad
 }
 
 /* the workspace gives up the band the alert stack sits in, so alerts never hide numbers */
-body.has-toasts .stage{padding-bottom:calc(var(--toast-h,0px) + 6px)}
+body.has-toasts .stage{padding-bottom:calc(var(--toast-h,0px) + 14px)}
 .rail.fade-r{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 20px),transparent);
   mask-image:linear-gradient(to right,#000 calc(100% - 20px),transparent)}
 
