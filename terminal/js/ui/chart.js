@@ -97,8 +97,12 @@ export function createChart(host,{onHover}={}){
     for(let s=0;s<steps;s++){
       const i=Math.floor(s*(n-1)/(steps-1||1));
       const d=new Date(data[i].t);
-      const lbl=n>200?`${d.getDate()}/${d.getMonth()+1}`:`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
-      ctx.fillText(lbl, x(i), H-6);
+      const lbl=n>200
+        ? `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}`
+        : `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+      const first=s===0, last=s===steps-1;
+      ctx.textAlign = first?'left':(last?'right':'center');
+      ctx.fillText(lbl, first?padL:(last?W-padR:x(i)), H-6);
     }
 
     // crosshair
