@@ -1,7 +1,7 @@
-import { panel } from '../ui/components.js?v=95';
-import { fmtPrice, esc, ago, fmtCompact } from '../core/util.js?v=95';
-import { rules, logEntries, addRule, removeRule, clearLog, ruleState, updateRule, setEnabled, resetRule, ruleShort, ruleText, testRule, parseRule } from '../core/alerts.js?v=95';
-import { subscribe } from '../core/feeds.js?v=95';
+import { panel } from '../ui/components.js?v=96';
+import { fmtPrice, esc, ago, fmtCompact } from '../core/util.js?v=96';
+import { rules, logEntries, addRule, removeRule, clearLog, ruleState, updateRule, setEnabled, resetRule, ruleShort, ruleText, testRule, parseRule } from '../core/alerts.js?v=96';
+import { subscribe } from '../core/feeds.js?v=96';
 
 /* one table drives the builder, the preview and the rule rows */
 const KINDS=[
@@ -50,7 +50,7 @@ export default {
           <input id="al-val" class="al-f" placeholder="45000" inputmode="decimal" spellcheck="false" aria-label="level"/>
           <button class="go" id="al-set" type="button">SET</button>
         </div>
-        <div class="al-note" id="al-note">price alert · crosses when the last OKX spot price passes the level</div>
+        <div class="al-note"><span id="al-note">price alert · crosses when the last OKX spot price passes the level</span><button class="chip al-test" id="al-test" type="button" title="check this rule against live data now">TEST</button></div>
         <div class="al-typed">
           <input id="al-input" placeholder="or type a rule · BTC &gt; 45000 · SOL FUNDING · ETH BASIS 0.15" spellcheck="false" aria-label="new alert rule in text"/>
           <button class="go" id="al-add-btn" type="button">ADD</button>
@@ -68,10 +68,11 @@ export default {
     const setBtn=host.querySelector('#al-set'), noteEl=host.querySelector('#al-note');
     const input=host.querySelector('#al-input'), addBtn=host.querySelector('#al-add-btn');
     const countEl=host.querySelector('#al-count'), symList=host.querySelector('#al-syms');
+    const testBtn=host.querySelector('#al-test');
     listEl.tabIndex=0; listEl.dataset.kbd='list'; listEl.classList.add('kbd');
     let cur=0, editId=null;
 
-    function say(text,cls=''){ noteEl.className='al-note '+cls; noteEl.innerHTML=esc(text); }
+    function say(text,cls=''){ noteEl.className=cls; noteEl.textContent=text; }
     function paintOps(){
       const k=kindOf(kindEl.value);
       opEl.hidden=!k.op.length;
@@ -181,6 +182,7 @@ export default {
     }
 
     setBtn.onclick=commit;
+    testBtn.onclick=runTest;
     addBtn.onclick=commitText;
     input.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); commitText(); } });
     [symEl,valEl].forEach(el=>el.addEventListener('input',preview));
