@@ -1,8 +1,9 @@
 // KRYPTO SHESHA terminal shell: workspaces, command line, function keys, tape, clocks.
-import { subscribe, get, health, errorOf, healthList } from './core/feeds.js?v=75';
-import { start as startAlerts, addRule as alertAdd } from './core/alerts.js?v=75';
-import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=75';
-import * as V from './data/venues.js?v=75';
+import { subscribe, get, health, errorOf, healthList } from './core/feeds.js?v=76';
+import { start as startAlerts, addRule as alertAdd } from './core/alerts.js?v=76';
+import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=76';
+import * as V from './data/venues.js?v=76';
+import { list as watchList } from './core/watchlist.js?v=76';
 
 const SCREENS={
   help:'./screens/help.js', mkt:'./screens/mkt.js', des:'./screens/des.js', gp:'./screens/gp.js',
@@ -262,9 +263,10 @@ function setPanelCmd(i,raw){
   const parsed=parseCommand(raw);
   if(!parsed) return;
   if(parsed.alertRule){ const r=alertAdd(parsed.alertRule); setMeta(r?`alert set · ${r.label}`:'could not read that rule'); return; }
-  if(parsed.action){ watchModify(parsed.action,parsed.sym); return; }
+  if(parsed.action){ watchModify(parsed.action,parsed.sym); paintRail(); return; }
   if(parsed.layout){ setLayout(parsed.layout); return; }
   p.cmd=(raw||'').trim().toUpperCase()||'MKT';
+  if(parsed.sym) pushRecent(parsed.sym);
   const input=p.el&&p.el.querySelector('.ccmd input');
   if(input) input.value=p.cmd;
   buildTabs(); mountPanel(i); save(); writeHash(); headTitle(); paintQuote();
@@ -408,6 +410,42 @@ function paintQuote(){
     }
   }
 }
+/* ---------- contract rail: the same contract one tap away ---------- */
+const railEl=$('#rail');
+function recents(){ const r=lsGet('ks.recent',[]); return Array.isArray(r)?r:[]; }
+function pushRecent(sym){
+  if(!sym) return;
+  const r=[sym,...recents().filter(s=>s!==sym)].slice(0,10);
+  lsSet('ks.recent',r);
+  paintRail();
+}
+function railTarget(sym){
+  const q=parseCommand((state.panels[state.active]||{}).cmd)||{};
+  const scr=SYM_SCREENS.includes(q.screen)?q.screen:'des';
+  return `${sym} ${scr.toUpperCase()}`;
+}
+function paintRail(){
+  if(!railEl) return;
+  const wl=(watchList()||[]).filter(Boolean);
+  const rec=recents();
+  const seen=new Set();
+  const chips=[];
+  if(wl.length){
+    chips.push('<span class="rail-l">WATCH</span>');
+    for(const s of wl.slice(0,10)){ if(seen.has(s)) continue; seen.add(s); chips.push(`<button class="rail-i w" data-sym="${esc(s)}" title="watchlist · open ${esc(s)}">${esc(s)}</button>`); }
+  }
+  const recOnly=rec.filter(s=>!seen.has(s)).slice(0,8);
+  if(recOnly.length){
+    chips.push('<span class="rail-l">RECENT</span>');
+    for(const s of recOnly) chips.push(`<button class="rail-i" data-sym="${esc(s)}" title="recent · open ${esc(s)}">${esc(s)}</button>`);
+  }
+  railEl.hidden=!chips.length;
+  if(!chips.length){ railEl.innerHTML=''; return; }
+  railEl.innerHTML=chips.join('');
+  railEl.querySelectorAll('.rail-i').forEach(b=>b.onclick=()=>setPanelCmd(state.active,railTarget(b.dataset.sym)));
+}
+paintRail();
+
 const warnEl=$('#warn'), warnBad=new Set();
 function paintWarn(){
   if(!warnEl) return;

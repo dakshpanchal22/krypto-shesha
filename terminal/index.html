@@ -7,7 +7,7 @@
 <link rel="icon" type="image/svg+xml" href="../assets/serpent.svg"/>
 <link rel="alternate icon" href="../assets/favicon.ico" sizes="16x16 32x32 48x48"/>
 <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png"/>
-<link rel="stylesheet" href="css/terminal.css?v=75"/>
+<link rel="stylesheet" href="css/terminal.css?v=76"/>
 </head>
 <body>
 <div id="boot" class="boot">
@@ -32,6 +32,7 @@
   </header>
   <div class="tape" id="tape-wrap"><div class="tape-track" id="tape"></div></div>
   <div class="qstrip" id="qstrip" aria-label="active contract quote" hidden></div>
+  <div class="rail" id="rail" aria-label="recent and watched contracts" hidden></div>
   <div class="warn" id="warn" role="status" hidden></div>
   <div class="scr-hd">
     <span class="scr-title" id="scr-title">MARKETS</span>
@@ -54,6 +55,6 @@
   window.addEventListener('error',e=>{const s=document.getElementById('boot-status');if(s)s.textContent='STARTUP ERROR · '+(e.message||'unknown');});
   window.addEventListener('unhandledrejection',e=>{const s=document.getElementById('boot-status');if(s)s.textContent='STARTUP ERROR · '+((e.reason&&(e.reason.message||e.reason))||'unknown');});
 </script>
-<script type="module" src="js/app.js?v=75"></script>
+<script type="module" src="js/app.js?v=76"></script>
 </body>
 </html>

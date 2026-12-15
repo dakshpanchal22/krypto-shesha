@@ -2,7 +2,13 @@
 const cache=new Map();
 const inflight=new Map();
 
+// ?deadfeed=okx sends every request to that host to a dead address, so feed-failure
+// handling can be proven instead of hoped for. No effect without the query param.
+const DEAD=(()=>{ try{ const d=new URLSearchParams(location.search).get('deadfeed'); return d?d.split(',').map(x=>x.trim()).filter(Boolean):[]; }catch(e){ return []; } })();
+function deaden(url){ for(const host of DEAD){ if(String(url).includes(host)) return 'https://dead-feed.invalid/'; } return url; }
+
 export function getJSON(url,{ttl=5000,timeout=14000,retry=1}={}){
+  url=deaden(url);
   const now=Date.now();
   const hit=cache.get(url);
   if(hit&&now-hit.at<ttl) return Promise.resolve(hit.data);
