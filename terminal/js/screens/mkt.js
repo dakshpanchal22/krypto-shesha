@@ -1,7 +1,7 @@
-import { subscribe, get } from '../core/feeds.js?v=59';
-import { panel, tile, makeTable } from '../ui/components.js?v=59';
-import { fmtPrice, fmtPct, cls, fmtCompact, esc } from '../core/util.js?v=59';
-import * as V from '../data/venues.js?v=59';
+import { subscribe, get } from '../core/feeds.js?v=60';
+import { panel, tile, makeTable } from '../ui/components.js?v=60';
+import { fmtPrice, fmtPct, cls, fmtCompact, esc } from '../core/util.js?v=60';
+import * as V from '../data/venues.js?v=60';
 
 const SPARK_TTL=300000, sparkCache=new Map(), sparkBusy=new Set();
 function sparkData(sym){ const e=sparkCache.get(sym); return e&&Date.now()-e.at<SPARK_TTL?e.v:null; }
@@ -17,12 +17,15 @@ function sparkCell(sym){
 }
 async function ensureSparks(syms){
   let added=false;
-  for(const s of syms){
-    if(sparkData(s)||sparkBusy.has(s)) continue;
-    sparkBusy.add(s);
-    try{ const rows=await V.okxCandles(`${s}-USDT`,'1h',24); sparkCache.set(s,{at:Date.now(),v:(rows||[]).map(c=>c.c)}); added=true; }
-    catch(e){ sparkCache.set(s,{at:Date.now(),v:[]}); }
-    sparkBusy.delete(s);
+  const need=syms.filter(s=>!sparkData(s)&&!sparkBusy.has(s));
+  for(let i=0;i<need.length;i+=4){
+    const chunk=need.slice(i,i+4);
+    chunk.forEach(s=>sparkBusy.add(s));
+    await Promise.all(chunk.map(async s=>{
+      try{ const rows=await V.okxCandles(`${s}-USDT`,'1h',24); sparkCache.set(s,{at:Date.now(),v:(rows||[]).map(c=>c.c)}); added=true; }
+      catch(e){ sparkCache.set(s,{at:Date.now(),v:[]}); }
+      sparkBusy.delete(s);
+    }));
   }
   return added;
 }
