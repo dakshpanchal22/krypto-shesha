@@ -1,7 +1,7 @@
-import { subscribe } from '../core/feeds.js?v=112';
-import { panel, kv } from '../ui/components.js?v=112';
-import { fmtPrice, fmtCompact, fmtSz, fmtSpread, cls, esc } from '../core/util.js?v=112';
-import * as V from '../data/venues.js?v=112';
+import { subscribe } from '../core/feeds.js?v=113';
+import { panel, kv } from '../ui/components.js?v=113';
+import { fmtPrice, fmtCompact, fmtSz, fmtSpread, cls, esc } from '../core/util.js?v=113';
+import * as V from '../data/venues.js?v=113';
 
 export default {
   id:'book', title:'ORDER BOOK & TAPE',
@@ -38,6 +38,14 @@ export default {
           <div class="book-asks">${askRows}</div>
           <div class="book-mid"><span class="amber">${fmtPrice(mid)}</span><span class="hint">spread ${fmtSpread(bestBid,bestAsk)}</span></div>
           <div class="book-bids">${bidRows}</div>`;
+        // trim the deepest row on each side until the ladder fits its box, so a row is never cut in half
+        requestAnimationFrame(()=>{
+          for(const el of [bookEl.querySelector('.book-asks'),bookEl.querySelector('.book-bids')]){
+            if(!el) continue;
+            let guard=40;
+            while(el.scrollHeight>el.clientHeight+1 && el.children.length>1 && guard-->0) el.lastElementChild.remove();
+          }
+        });
         tapeEl.innerHTML=`<div class="book-head"><span>PRICE</span><span>SIZE</span><span>NOTIONAL</span><span>TIME</span></div>`+
           t.slice(0,34).map(x=>`<div><span class="${x.side==='buy'?'up':'down'}">${fmtPrice(x.px)}</span>`+
             `<span>${fmtSz(x.sz)}</span><span>${'$'+fmtCompact(x.px*x.sz)}</span>`+
