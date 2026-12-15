@@ -1,7 +1,7 @@
 // KRYPTO SHESHA terminal shell: workspaces, command line, function keys, tape, clocks.
-import { subscribe, get, health, errorOf } from './core/feeds.js?v=35';
-import { start as startAlerts, addRule as alertAdd } from './core/alerts.js?v=35';
-import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=35';
+import { subscribe, get, health, errorOf } from './core/feeds.js?v=36';
+import { start as startAlerts, addRule as alertAdd } from './core/alerts.js?v=36';
+import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=36';
 
 const SCREENS={
   help:'./screens/help.js', mkt:'./screens/mkt.js', des:'./screens/des.js', gp:'./screens/gp.js',
@@ -40,7 +40,7 @@ const VERSION=new URL(import.meta.url).searchParams.get('v')||'1';
 const $=s=>document.querySelector(s);
 const wsEl=$('#ws'), tabsEl=$('#celltabs'), layEl=$('#lay'), cmdEl=$('#cmd'), sugEl=$('#sug'),
       fkeysEl=$('#fkeys'), tapeEl=$('#tape'), scrTitle=$('#scr-title'), scrMeta=$('#scr-meta'),
-      led=$('#led'), feedState=$('#feed-state');
+      led=$('#led'), feedState=$('#feed-state'), mPanelsEl=$('#m-panels');
 
 const state={layout:'1',panels:[{cmd:'MKT'}],active:0};
 let history=[], histIdx=-1;
@@ -134,11 +134,25 @@ function focusPanel(i){
   const t=p.el.querySelector('[data-kbd]')||p.el.querySelector('.ccmd input');
   if(t) t.focus();
 }
+function updateMPanels(){
+  if(!mPanelsEl) return;
+  const p=state.panels[state.active];
+  const tot=p&&p.bodyEl?p.bodyEl.querySelectorAll('.panel').length:0;
+  const main=p&&p.bodyEl?p.bodyEl.querySelectorAll('.panel:not(.p-extra)').length:0;
+  if(!tot||tot<=main){ mPanelsEl.hidden=true; return; }
+  const on=document.body.classList.contains('m-all');
+  mPanelsEl.hidden=false;
+  mPanelsEl.textContent=on?`ALL ${tot} PANELS`:`${main} OF ${tot} PANELS`;
+  mPanelsEl.title=on?'show only the primary panels':'show every panel on this screen';
+}
+if(mPanelsEl) mPanelsEl.onclick=()=>{ document.body.classList.toggle('m-all'); updateMPanels(); };
+
 function setActive(i){
   if(i<0||i>=state.panels.length) return;
   state.active=i;
   state.panels.forEach((p,idx)=>p.el&&p.el.classList.toggle('active',idx===i));
   tabsEl.querySelectorAll('button').forEach((b,idx)=>b.classList.toggle('on',idx===i));
+  updateMPanels();
   save();
 }
 function buildTabs(){
@@ -179,6 +193,7 @@ async function mountPanel(i){
       nav:(id,pr)=>setPanelCmd(i,cmdFor(id,pr)),
       meta:txt=>{ if(p.metaEl) p.metaEl.textContent=txt||''; if(state.panels.length===1) scrMeta.textContent=txt||''; }
     });
+    setTimeout(updateMPanels,0);
   }catch(e){
     console.error(e);
     p.bodyEl.innerHTML=`<div class="empty err">panel failed: ${esc(e.message)}</div>`;
@@ -529,6 +544,7 @@ document.addEventListener('keydown',e=>{
   if(fk){ e.preventDefault(); screenForActive(FKEYS[+fk[1]-1][2]); return; }
   if(e.altKey&&/^[1-6]$/.test(e.key)){ e.preventDefault(); focusPanel(+e.key-1); return; }
   if(e.altKey&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){ e.preventDefault(); focusPanel(state.active+(e.key==='ArrowRight'?1:-1)); return; }
+  if(e.altKey&&e.key.toLowerCase()==='p'){ e.preventDefault(); document.body.classList.toggle('m-all'); updateMPanels(); setMeta(document.body.classList.contains('m-all')?'all panels':'primary panels only'); return; }
   if(e.altKey&&e.key.toLowerCase()==='l'){ e.preventDefault(); const o=LAYOUTS; setLayout(o[(o.indexOf(state.layout)+1)%o.length]); setMeta(`workspace ${state.layout} panels · alt-L cycles`); return; }
   if(!palEl.hidden&&e.key==='Escape'){ e.preventDefault(); palClose(); return; }
   if((e.key==='/'||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'))&&!inField){ e.preventDefault(); palOpen(''); return; }
