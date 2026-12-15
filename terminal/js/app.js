@@ -1,7 +1,7 @@
 // KRYPTO SHESHA terminal shell: workspaces, command line, function keys, tape, clocks.
-import { subscribe, get, health, errorOf } from './core/feeds.js?v=19';
-import { start as startAlerts, addRule as alertAdd } from './core/alerts.js?v=19';
-import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=19';
+import { subscribe, get, health, errorOf } from './core/feeds.js?v=20';
+import { start as startAlerts, addRule as alertAdd } from './core/alerts.js?v=20';
+import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=20';
 
 const SCREENS={
   help:'./screens/help.js', mkt:'./screens/mkt.js', des:'./screens/des.js', gp:'./screens/gp.js',
@@ -323,7 +323,7 @@ function matchFn(q){
   hits.sort((a,b)=>a.score-b.score||a.f.m.length-b.f.m.length);
   return hits.map(h=>h.f);
 }
-function spotSyms(){ return (get('spot')||[]).map(r=>r.sym).filter(Boolean); }
+function spotSyms(){ return [...new Set((get('spot')||[]).map(r=>r.sym).filter(Boolean))]; }
 function showSug(items){
   if(!items.length){ hideSug(); return; }
   sugEl.innerHTML=items.slice(0,9).map((it,i)=>
