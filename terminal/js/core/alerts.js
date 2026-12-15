@@ -1,10 +1,21 @@
 // Local alerts: rules live in the browser, the engine runs while the tab is open.
-import { get } from './feeds.js?v=100';
-import * as V from '../data/venues.js?v=100';
-import { lsGet, lsSet, fmtPrice, fmtCompact, esc } from './util.js?v=100';
+import { get } from './feeds.js?v=101';
+import * as V from '../data/venues.js?v=101';
+import { lsGet, lsSet, fmtPrice, fmtCompact, esc } from './util.js?v=101';
 
-const RULES='ks.alerts', LOG='ks.alertlog';
-const state=new Map();          // rule id -> {armed, lastSign, lastFire, seen}
+const RULES='ks.alerts', LOG='ks.alertlog', SKEY='ks.alertstate';
+/* rule state lives in localStorage so a reload or a second tab cannot re-fire what already fired */
+function allState(){ const v=lsGet(SKEY,{}); return v&&typeof v==='object'?v:{}; }
+function stGet(id){ return allState()[id]||{}; }
+function stPatch(id,patch){ const a=allState(); a[id]=Object.assign({},a[id]||{},patch); lsSet(SKEY,a); }
+function stDrop(id){ const a=allState(); delete a[id]; lsSet(SKEY,a); }
+/* claim a fire before it happens, so two tabs racing the same rule cannot both fire it */
+function claim(id,gap=45000){
+  const st=stGet(id), now=Date.now();
+  if(st.lastFire&&now-st.lastFire<gap) return false;
+  stPatch(id,{lastFire:now});
+  return true;
+}
 const throttle=new Map();       // sym -> {at, candles}
 let started=false;
 
@@ -12,8 +23,8 @@ export function rules(){ const r=lsGet(RULES,[]); return Array.isArray(r)?r:[]; 
 function save(list){ lsSet(RULES,list); window.dispatchEvent(new Event('alerts-change')); }
 export function logEntries(){ const l=lsGet(LOG,[]); return Array.isArray(l)?l:[]; }
 export function clearLog(){ lsSet(LOG,[]); window.dispatchEvent(new Event('alerts-change')); }
-export function removeRule(id){ save(rules().filter(r=>r.id!==id)); state.delete(id); }
-export function resetRule(id){ state.delete(id); window.dispatchEvent(new Event('alerts-change')); }
+export function removeRule(id){ save(rules().filter(r=>r.id!==id)); stDrop(id); }
+export function resetRule(id){ stDrop(id); window.dispatchEvent(new Event('alerts-change')); }
 export function setEnabled(id,on){
   const list=rules().map(r=>r.id===id?{...r,off:on?undefined:true}:r);
   save(list.map(r=>{ const c={...r}; if(c.off===undefined) delete c.off; return c; }));
@@ -25,7 +36,7 @@ export function updateRule(id,text){
   if(!r) return null;
   r.id=id; r.at=cur.at; r.off=cur.off;
   save(rules().map(x=>x.id===id?r:x));
-  state.delete(id);
+  stDrop(id);
   return r;
 }
 
@@ -184,10 +195,9 @@ function toast(entry){
 }
 
 function fire(rule,text){
-  const st=state.get(rule.id);
   const now=Date.now();
-  if(st&&st.lastFire&&now-st.lastFire<60000) return;
-  if(st) st.lastFire=now;
+  const prev=logEntries()[0];
+  if(prev&&prev.id===rule.id&&prev.text===text&&now-(prev.ts||0)<30000) return;  /* the other tab logged it first */
   const d=new Date();
   const entry={id:rule.id,text,clock:d.toTimeString().slice(0,8),ts:Date.now(),sym:rule.sym};
   const l=logEntries(); l.unshift(entry); lsSet(LOG,l.slice(0,120));
@@ -271,51 +281,56 @@ async function tick(){
   try{
     for(const rule of rules()){
       if(rule.off) continue;
-      const st=state.get(rule.id)||{armed:true};
-      state.set(rule.id,st);
       try{
         if(rule.kind==='price'){
           const px=await spotPrice(rule.sym);
           if(!isFinite(px)) continue;
           const cond=rule.op==='>'?px>rule.level:px<rule.level;
-          if(st.armed&&cond){ fire(rule,`${rule.sym} ${rule.op==='>'?'above':'below'} ${fmtPrice(rule.level)} · last ${fmtPrice(px)}`); st.armed=false; }
-          else if(!st.armed&&!cond){ st.armed=true; }
+          const st=stGet(rule.id);
+          if(cond&&!st.fired){
+            if(claim(rule.id)){ fire(rule,`${rule.sym} ${rule.op==='>'?'above':'below'} ${fmtPrice(rule.level)} \u00b7 last ${fmtPrice(px)}`); stPatch(rule.id,{fired:true}); }
+          } else if(!cond&&st.fired){ stPatch(rule.id,{fired:false}); }
         } else if(rule.kind==='funding'){
           const f=await fundingOf(rule.sym);
           if(!isFinite(f)) continue;
-          const sign=Math.sign(f);
-          if(st.lastSign===undefined) st.lastSign=sign;
-          else if(sign!==st.lastSign&&sign!==0){ fire(rule,`${rule.sym} funding flipped ${st.lastSign>0?'+':''}${(st.lastSign*100).toFixed(4)}% → ${(f*100).toFixed(4)}%`); st.lastSign=sign; }
-          else st.lastSign=sign;
+          const sign=Math.sign(f), st=stGet(rule.id);
+          if(st.lastSign===undefined){ stPatch(rule.id,{lastSign:sign}); continue; }
+          if(sign!==st.lastSign&&sign!==0){
+            if(claim(rule.id)) fire(rule,`${rule.sym} funding flipped ${st.lastSign>0?'+':''}${(st.lastSign*100).toFixed(4)}% \u2192 ${(f*100).toFixed(4)}%`);
+            stPatch(rule.id,{lastSign:sign});
+          } else stPatch(rule.id,{lastSign:sign});
         } else if(rule.kind==='fundlevel'){
           const f=await fundingOf(rule.sym);
           if(!isFinite(f)) continue;
-          const pct=f*100;
-          const cond=rule.op==='>'?pct>rule.level:pct<rule.level;
-          if(st.armed&&cond){ fire(rule,`${rule.sym} funding ${rule.op==='>'?'above':'below'} ${rule.level}% · now ${pct.toFixed(4)}%`); st.armed=false; }
-          else if(!st.armed&&!cond){ st.armed=true; }
+          const pct=f*100, cond=rule.op==='>'?pct>rule.level:pct<rule.level, st=stGet(rule.id);
+          if(cond&&!st.fired){
+            if(claim(rule.id)){ fire(rule,`${rule.sym} funding ${rule.op==='>'?'above':'below'} ${rule.level}% \u00b7 now ${pct.toFixed(4)}%`); stPatch(rule.id,{fired:true}); }
+          } else if(!cond&&st.fired){ stPatch(rule.id,{fired:false}); }
         } else if(rule.kind==='oi'){
           const cur=await oiUsd(rule.sym);
           if(!isFinite(cur)||!cur) continue;
-          if(!isFinite(st.base)){ st.base=cur; st.baseAt=Date.now(); continue; }
+          const st=stGet(rule.id);
+          if(!isFinite(st.base)){ stPatch(rule.id,{base:cur,baseAt:now}); continue; }
           const delta=(cur/st.base-1)*100;
           const hit=rule.pct>0?delta>=rule.pct:delta<=-Math.abs(rule.pct);
-          if(hit&&(!st.lastFire||Date.now()-st.lastFire>600000)){
-            fire(rule,`${rule.sym} open interest ${delta>0?'+':''}${delta.toFixed(1)}% since ${new Date(st.baseAt).toTimeString().slice(0,5)} · $${fmtCompact(cur)}`);
-            st.base=cur; st.baseAt=Date.now(); st.lastFire=Date.now();
+          if(hit&&claim(rule.id,600000)){
+            fire(rule,`${rule.sym} open interest ${delta>0?'+':''}${delta.toFixed(1)}% since ${new Date(st.baseAt).toTimeString().slice(0,5)} \u00b7 $${fmtCompact(cur)}`);
+            stPatch(rule.id,{base:cur,baseAt:now});
           }
         } else if(rule.kind==='basis'){
           const b=await basisPct(rule.sym);
           if(!isFinite(b)) continue;
-          const cond=rule.op==='abs'?Math.abs(b)>=rule.level:(rule.op==='>'?b>rule.level:b<rule.level);
-          if(st.armed&&cond){ fire(rule,`${rule.sym} basis ${b>0?'+':''}${b.toFixed(3)}% (perp vs spot)`); st.armed=false; }
-          else if(!st.armed&&!cond){ st.armed=true; }
+          const cond=rule.op==='abs'?Math.abs(b)>=rule.level:(rule.op==='>'?b>rule.level:b<rule.level), st=stGet(rule.id);
+          if(cond&&!st.fired){
+            if(claim(rule.id)){ fire(rule,`${rule.sym} basis ${b>0?'+':''}${b.toFixed(3)}% (perp vs spot)`); stPatch(rule.id,{fired:true}); }
+          } else if(!cond&&st.fired){ stPatch(rule.id,{fired:false}); }
         } else if(rule.kind==='move'){
           const c=await chg24(rule.sym);
           if(!isFinite(c)) continue;
-          const cond=Math.abs(c)>=rule.pct;
-          if(st.armed&&cond){ fire(rule,`${rule.sym} ${c>0?'+':''}${c.toFixed(2)}% on the day`); st.armed=false; }
-          else if(!st.armed&&Math.abs(c)<rule.pct*0.8){ st.armed=true; }
+          const cond=Math.abs(c)>=rule.pct, st=stGet(rule.id);
+          if(cond&&!st.fired){
+            if(claim(rule.id)){ fire(rule,`${rule.sym} ${c>0?'+':''}${c.toFixed(2)}% on the day`); stPatch(rule.id,{fired:true}); }
+          } else if(!cond&&st.fired&&Math.abs(c)<rule.pct*0.8){ stPatch(rule.id,{fired:false}); }
         } else if(rule.kind==='vol'){
           const cs=await candlesOf(rule.sym);
           if(!cs||cs.length<21) continue;
@@ -324,22 +339,19 @@ async function tick(){
           const avg=base.reduce((s,c)=>s+c.vol,0)/base.length;
           if(!avg) continue;
           const ratio=last.vol/avg;
-          if(ratio>=rule.mult&&(!st.lastFire||Date.now()-st.lastFire>300000)){
-            fire(rule,`${rule.sym} volume ${ratio.toFixed(1)}× the 20-bar average on the last 1m candle`);
-            st.lastFire=Date.now();
-          }
+          if(ratio>=rule.mult&&claim(rule.id,300000)) fire(rule,`${rule.sym} volume ${ratio.toFixed(1)}\u00d7 the 20-bar average on the last 1m candle`);
         } else if(rule.kind==='print'){
           const trades=await V.okxTradesAll(`${rule.sym}-USDT`,200);
           if(!trades||!trades.length) continue;
-          const newest=Math.max(...trades.map(t=>t.ts));
-          if(st.seen===undefined){ st.seen=newest; continue; }
+          const newest=Math.max(...trades.map(t=>t.ts)), st=stGet(rule.id);
+          if(st.seen===undefined){ stPatch(rule.id,{seen:newest}); continue; }
           const hit=trades.filter(t=>t.ts>st.seen&&t.sz*t.px>=rule.level).sort((a,b)=>b.sz*b.px-a.sz*a.px)[0];
-          if(hit){ fire(rule,`${rule.sym} print $${fmtCompact(hit.sz*hit.px)} at ${fmtPrice(hit.px)}`); }
-          st.seen=Math.max(st.seen,newest);
+          if(hit&&claim(rule.id,20000)) fire(rule,`${rule.sym} print $${fmtCompact(hit.sz*hit.px)} at ${fmtPrice(hit.px)}`);
+          stPatch(rule.id,{seen:Math.max(st.seen,newest)});
         }
       }catch(e){ /* a single rule failing must not stop the others */ }
     }
   } finally { ticking=false; }
 }
 
-export function ruleState(id){ return state.get(id)||{}; }
+export function ruleState(id){ return stGet(id); }

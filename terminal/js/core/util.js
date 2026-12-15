@@ -20,6 +20,16 @@ export function fmtCompact(v){
   if(a>=1e3) return (v/1e3).toFixed(1)+'K';
   return v.toFixed(2);
 }
+/* a spread printed as a percentage of price rounds to 0.000% on anything liquid:
+   show the absolute gap and its size in basis points instead */
+export function fmtSpread(bid,ask){
+  if(!isNum(bid)||!isNum(ask)||ask<=0||bid<=0) return '\u2014';
+  const abs=ask-bid, bps=abs/ask*1e4;
+  const a=Math.abs(abs);
+  const absTxt=abs.toFixed(a>=1?2:a>=0.01?3:5);
+  const bpsTxt=bps<1?bps.toFixed(2):bps.toFixed(1);
+  return `${absTxt} \u00b7 ${bpsTxt} bp`;
+}
 /* order sizes: never round a real size down to zeros */
 export function fmtSz(v){
   if(!isNum(v)) return '\u2014';

@@ -1,8 +1,8 @@
-import { subscribe, get } from '../core/feeds.js?v=100';
-import { panel, tile, kv } from '../ui/components.js?v=100';
-import { createChart } from '../ui/chart.js?v=100';
-import { fmtPrice, fmtPct, fmtCompact, fmtNum, fmtSz, cls, esc, pctChange } from '../core/util.js?v=100';
-import * as V from '../data/venues.js?v=100';
+import { subscribe, get } from '../core/feeds.js?v=101';
+import { panel, tile, kv } from '../ui/components.js?v=101';
+import { createChart } from '../ui/chart.js?v=101';
+import { fmtPrice, fmtPct, fmtCompact, fmtNum, fmtSz, fmtSpread, cls, esc, pctChange } from '../core/util.js?v=101';
+import * as V from '../data/venues.js?v=101';
 
 export default {
   id:'des', title:'SECURITY DESCRIPTION',
@@ -35,7 +35,7 @@ export default {
           ${tile('Last',`<span class="${cls(spot.chg)}">${fmtPrice(spot.last)}</span>`,`${fmtPct(spot.chg)} 24h`)}
           ${tile('24h Range',`<span class="rng">${fmtPrice(spot.low)}–${fmtPrice(spot.high)}</span>`,`open ${fmtPrice(spot.open)}`)}
           ${tile('Quote Volume',`$${fmtCompact(spot.vol)}`,'24h · OKX spot')}
-          ${tile('Book',`${fmtPrice(spot.bid)} / ${fmtPrice(spot.ask)}`,`spread ${(((spot.ask-spot.bid)/spot.ask)*100).toFixed(3)}%`)}
+          ${tile('Book',`${fmtPrice(spot.bid)} / ${fmtPrice(spot.ask)}`,`spread ${fmtSpread(spot.bid,spot.ask)}`)}
         </div>
         <div class="d-chips">${[['GP','chart','gp'],['BOOK','depth','book'],['FLOW','order flow','flow'],['OPT','options','opt'],['DERIV','funding','deriv']]
           .map(([m,d,id])=>`<button class="chip" data-screen="${id}">${m} <i>${d}</i></button>`).join('')}
@@ -56,10 +56,18 @@ export default {
         ['Basis (perp−spot)',spot?(()=>{const sw=(get('swaps')||[]).find(s=>s.sym===sym);return sw?`<span class="${cls(sw.last-spot.last)}">${((sw.last/spot.last-1)*100).toFixed(3)}%</span>`:'—';})():'—']
       ]);
     };
+    let venueTries=0;
     const paintVenues=async()=>{
       ven.innerHTML='<div class="empty">loading venues…</div>';
-      const rows=await V.venuesFor(sym);
-      if(!rows.length){ ven.innerHTML='<div class="empty">no cross-venue quotes for this pair</div>'; return; }
+      let rows=[];
+      try{ rows=await V.venuesFor(sym); }catch(e){ rows=[]; }
+      if(!live) return;
+      if(!rows.length){
+        venueTries++;
+        if(venueTries<3){ setTimeout(()=>{ if(live) paintVenues(); },4000); return; }
+        ven.innerHTML='<div class="empty err">no venue answered for this pair \u00b7 gate, bitget, coinbase and kraken were all tried</div>';
+        return;
+      }
       const base=spot?spot.last:rows[0].last;
       const body=rows.map(r=>`<tr>
           <td class="sym">${esc(r.venue)}</td>
@@ -98,7 +106,7 @@ export default {
         depthEl.innerHTML=`<div class="book-head"><span>PRICE</span><span>SIZE</span><span>VALUE</span></div>
           <div>${asks.slice().reverse().map(r=>row(r,'ask')).join('')}</div>
           <div class="book-mid"><span class="amber">${fmtPrice((bestB+bestA)/2)}</span>
-            <span class="hint">spread ${(((bestA-bestB)/bestA)*100).toFixed(3)}%</span></div>
+            <span class="hint">spread ${fmtSpread(bestB,bestA)}</span></div>
           <div>${bids.map(r=>row(r,'bid')).join('')}</div>`;
       }catch(e){ if(live) depthEl.innerHTML='<div class="empty err">book unavailable</div>'; }
     }

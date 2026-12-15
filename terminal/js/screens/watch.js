@@ -1,7 +1,7 @@
-import { subscribe, get } from '../core/feeds.js?v=100';
-import { panel, makeTable, toast } from '../ui/components.js?v=100';
-import { fmtPrice, fmtPct, fmtCompact, cls, esc } from '../core/util.js?v=100';
-import { list as watchList } from '../core/watchlist.js?v=100';
+import { subscribe, get } from '../core/feeds.js?v=101';
+import { panel, makeTable, toast } from '../ui/components.js?v=101';
+import { fmtPrice, fmtPct, fmtCompact, cls, esc } from '../core/util.js?v=101';
+import { list as watchList } from '../core/watchlist.js?v=101';
 
 export default {
   id:'watch', title:'WATCHLIST',
@@ -24,14 +24,14 @@ export default {
       {k:'high',label:'24h High',fmt:r=>fmtPrice(r.high),mob:false},
       {k:'low',label:'24h Low',fmt:r=>fmtPrice(r.low),mob:false},
       {k:'vol',label:'Quote Vol',fmt:r=>'$'+fmtCompact(r.vol)},
-      {k:'spread',label:'Spread %',fmt:r=>isFinite(r.spread)?r.spread.toFixed(3)+'%':'—',mob:false}
+      {k:'spread',label:'Spread bp',fmt:r=>isFinite(r.spread)?r.spread.toFixed(1):'—',mob:false}
     ];
     function rows(){
       const spot=new Map((get('spot')||[]).map(r=>[r.sym,r]));
       const perp=new Map((get('swaps')||[]).map(r=>[r.sym,r]));
       return watchList().map(sym=>{
         const s=spot.get(sym);
-        if(s) return {sym, last:s.last, chg:s.chg, high:s.high, low:s.low, vol:s.vol, spread:(s.ask-s.bid)/s.ask*100};
+        if(s) return {sym, last:s.last, chg:s.chg, high:s.high, low:s.low, vol:s.vol, spread:(s.ask-s.bid)/s.ask*10000};
         const p=perp.get(sym);
         if(p) return {sym, perp:true, last:p.last, chg:p.chg, high:NaN, low:NaN, vol:p.vol, spread:NaN};
         return null;

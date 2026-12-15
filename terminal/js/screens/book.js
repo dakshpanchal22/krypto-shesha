@@ -1,7 +1,7 @@
-import { subscribe } from '../core/feeds.js?v=100';
-import { panel, kv } from '../ui/components.js?v=100';
-import { fmtPrice, fmtCompact, fmtSz, cls, esc } from '../core/util.js?v=100';
-import * as V from '../data/venues.js?v=100';
+import { subscribe } from '../core/feeds.js?v=101';
+import { panel, kv } from '../ui/components.js?v=101';
+import { fmtPrice, fmtCompact, fmtSz, fmtSpread, cls, esc } from '../core/util.js?v=101';
+import * as V from '../data/venues.js?v=101';
 
 export default {
   id:'book', title:'ORDER BOOK & TAPE',
@@ -36,7 +36,7 @@ export default {
         const bidRows=bids.map((r,i)=>row(r.px,r.sz,bidCum[i],maxCum,'bid')).join('');
         bookEl.innerHTML=`<div class="book-head"><span>PRICE</span><span>SIZE</span><span>CUM</span></div>
           <div class="book-asks">${askRows}</div>
-          <div class="book-mid"><span class="amber">${fmtPrice(mid)}</span><span class="hint">spread ${((bestAsk-bestBid)/bestAsk*100).toFixed(3)}%</span></div>
+          <div class="book-mid"><span class="amber">${fmtPrice(mid)}</span><span class="hint">spread ${fmtSpread(bestBid,bestAsk)}</span></div>
           <div class="book-bids">${bidRows}</div>`;
         tapeEl.innerHTML=`<div class="book-head"><span>PRICE</span><span>SIZE</span><span>NOTIONAL</span><span>TIME</span></div>`+
           t.slice(0,34).map(x=>`<div><span class="${x.side==='buy'?'up':'down'}">${fmtPrice(x.px)}</span>`+

@@ -1,7 +1,7 @@
 // Adapters: every function returns normalized plain objects. All endpoints are public
 // and CORS-enabled, so the terminal talks to exchanges straight from the browser.
-import { getJSON } from '../core/net.js?v=100';
-import { normalizeSymbol } from '../core/util.js?v=100';
+import { getJSON } from '../core/net.js?v=101';
+import { normalizeSymbol } from '../core/util.js?v=101';
 
 const OKX='https://www.okx.com';
 const GATE='https://api.gateio.ws/api/v4';
@@ -126,7 +126,8 @@ export async function krakenTicker(sym){
   }catch(e){ return null; }
 }
 export async function venuesFor(sym){
-  const res=await Promise.all([gateTicker(sym),bitgetTicker(sym),coinbaseTicker(sym),krakenTicker(sym)]);
+  const safe=p=>p.then(v=>v||null).catch(()=>null);   /* one venue being down must not blank the panel */
+  const res=await Promise.all([safe(gateTicker(sym)),safe(bitgetTicker(sym)),safe(coinbaseTicker(sym)),safe(krakenTicker(sym))]);
   return res.filter(Boolean);
 }
 

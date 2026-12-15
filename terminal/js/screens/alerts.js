@@ -1,7 +1,7 @@
-import { panel } from '../ui/components.js?v=100';
-import { fmtPrice, esc, ago, fmtCompact } from '../core/util.js?v=100';
-import { rules, logEntries, addRule, removeRule, clearLog, ruleState, updateRule, setEnabled, resetRule, ruleShort, ruleText, testRule, parseRule } from '../core/alerts.js?v=100';
-import { subscribe } from '../core/feeds.js?v=100';
+import { panel } from '../ui/components.js?v=101';
+import { fmtPrice, esc, ago, fmtCompact } from '../core/util.js?v=101';
+import { rules, logEntries, addRule, removeRule, clearLog, ruleState, updateRule, setEnabled, resetRule, ruleShort, ruleText, testRule, parseRule } from '../core/alerts.js?v=101';
+import { subscribe } from '../core/feeds.js?v=101';
 
 /* one table drives the builder, the preview and the rule rows */
 const KINDS=[
@@ -115,7 +115,7 @@ export default {
       const sh=ruleShort(r), st=ruleState(r.id);
       let state, cls='dim';
       if(r.off){ state='paused'; }
-      else if(r.kind==='price'&&st.armed===false){ state='fired'; cls='up'; }
+      else if(st.fired){ state='fired'; cls='up'; }
       else if(st.lastFire){ state='fired '+ago(st.lastFire)+' ago'; cls='up'; }
       else state='watching';
       return `<div class="al-row${editId===r.id?' editing':''}" data-id="${r.id}" role="button" tabindex="-1" aria-label="${esc(r.label)}">

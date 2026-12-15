@@ -482,6 +482,12 @@ body.has-toasts .stage{padding-bottom:calc(var(--toast-h,0px) + 14px)}
   #dv-tbl,#d-tape,#b-tape{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 16px),transparent 100%);mask-image:linear-gradient(to bottom,#000 calc(100% - 16px),transparent 100%)}
 }
 
+/* phone: a panel title truncates before its source label is clipped */
+@media(max-width:820px){
+  .panel-hd{gap:6px}
+  .panel-hd>span:first-child{overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .panel-hd .src{flex:0 0 auto;max-width:46%}
+}
 /* phone: the contract shortcuts are one row of equal thumb targets, not a wrapping pile */
 @media(max-width:820px){
   .d-chips{flex-wrap:nowrap;gap:5px;margin-top:6px}
