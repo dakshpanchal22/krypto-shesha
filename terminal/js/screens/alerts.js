@@ -1,8 +1,8 @@
-import { panel } from '../ui/components.js?v=42';
-import { fmtPrice, esc, hhmmss, ago } from '../core/util.js?v=42';
-import { rules, logEntries, addRule, removeRule, clearLog, ruleState } from '../core/alerts.js?v=42';
+import { panel } from '../ui/components.js?v=43';
+import { fmtPrice, esc, hhmmss, ago } from '../core/util.js?v=43';
+import { rules, logEntries, addRule, removeRule, clearLog, ruleState } from '../core/alerts.js?v=43';
 
-const KIND={price:'PRICE',funding:'FUNDING',vol:'VOLUME',print:'BIG PRINT'};
+const KIND={price:'PRICE',funding:'FUNDING FLIP',fundlevel:'FUNDING LEVEL',vol:'VOLUME',print:'BIG PRINT',oi:'OPEN INTEREST',basis:'BASIS',move:'24H MOVE'};
 
 export default {
   id:'alerts', title:'ALERTS',
@@ -13,7 +13,7 @@ export default {
     host.innerHTML=[
       panel({title:'ALERT RULES',src:'local to this browser',inner:`
         <form id="al-add" class="al-form" autocomplete="off">
-          <input id="al-input" placeholder="BTC > 45000   ·   ETH FUNDING   ·   SOL VOL 3   ·   BTC PRINT 250000" spellcheck="false" aria-label="new alert rule"/>
+          <input id="al-input" placeholder="BTC > 45000   ·   SOL FUNDING > 0.05   ·   BTC OI 5   ·   ETH BASIS 0.15   ·   BTC MOVE 5" spellcheck="false" aria-label="new alert rule"/>
           <button class="go" type="submit">ADD</button>
         </form>
         <div id="al-list" class="tbl-scroll" aria-label="alert rules"></div>
@@ -42,7 +42,7 @@ export default {
     function paintList(){
       const rs=rules();
       if(!rs.length){
-        listEl.innerHTML=`<div class="empty">no rules yet. type one above, or from the command line:<br><code>ALERT BTC &gt; 45000</code> · <code>ALERT ETH FUNDING</code> · <code>ALERT SOL VOL 3</code> · <code>ALERT BTC PRINT 250000</code></div>`;
+        listEl.innerHTML=`<div class="empty">no rules yet. type one above, or from the command line:<br><code>ALERT BTC &gt; 45000</code> · <code>ALERT ETH FUNDING</code> · <code>ALERT SOL VOL 3</code><br><code>ALERT BTC PRINT 250000</code> · <code>ALERT SOL FUNDING &gt; 0.05</code> · <code>ALERT BTC OI 5</code> · <code>ALERT ETH BASIS 0.15</code> · <code>ALERT BTC MOVE 5</code></div>`;
         return;
       }
       listEl.innerHTML=`<table><thead><tr><th>Rule</th><th>Type</th><th>State</th><th>Set</th><th></th></tr></thead><tbody>${
