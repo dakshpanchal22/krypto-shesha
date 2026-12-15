@@ -1,8 +1,8 @@
-import { subscribe, get } from '../core/feeds.js?v=32';
-import { panel, kv } from '../ui/components.js?v=32';
-import { createChart } from '../ui/chart.js?v=32';
-import { fmtPrice, fmtPct, fmtCompact, cls, esc, pctChange } from '../core/util.js?v=32';
-import * as V from '../data/venues.js?v=32';
+import { subscribe, get } from '../core/feeds.js?v=33';
+import { panel, kv } from '../ui/components.js?v=33';
+import { createChart } from '../ui/chart.js?v=33';
+import { fmtPrice, fmtPct, fmtCompact, cls, esc, pctChange } from '../core/util.js?v=33';
+import * as V from '../data/venues.js?v=33';
 
 const TFS=[['1m','1m'],['5m','5m'],['15m','15m'],['1h','1h'],['4h','4h'],['1d','1d']];
 

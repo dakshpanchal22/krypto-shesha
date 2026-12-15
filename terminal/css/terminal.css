@@ -271,9 +271,9 @@ kbd{background:#141a1e;border:1px solid var(--line2);border-bottom-width:2px;pad
   .panel-bd.pad{padding:6px 7px}
   .kv{font-size:11px}
 }
-#d-depth .book-row{font-size:9.5px;line-height:16px;grid-template-columns:1fr .85fr .85fr;padding:0 6px}
+#d-depth .book-row{font-size:9.5px;line-height:16px;grid-template-columns:1fr .9fr .95fr;padding:0 6px;gap:5px}
 #d-depth .book-row span:nth-child(2),#d-depth .book-row span:nth-child(3){font-variant-numeric:tabular-nums}
-#d-tape .book-row{font-size:10px;line-height:15px}
+#d-tape .book-row{font-size:10px;line-height:15px;gap:5px;padding:0 6px}
 .kv dd{white-space:nowrap}
 .d-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
 .chip{background:#12181d;border:1px solid var(--line2);color:var(--amber);font-family:inherit;font-size:9.5px;letter-spacing:.12em;padding:3px 8px;cursor:pointer;line-height:1.3}
