@@ -1,7 +1,7 @@
-import { subscribe } from '../core/feeds.js?v=84';
-import { panel, kv } from '../ui/components.js?v=84';
-import { fmtPrice, fmtCompact, cls, esc } from '../core/util.js?v=84';
-import * as V from '../data/venues.js?v=84';
+import { subscribe } from '../core/feeds.js?v=85';
+import { panel, kv } from '../ui/components.js?v=85';
+import { fmtPrice, fmtCompact, cls, esc } from '../core/util.js?v=85';
+import * as V from '../data/venues.js?v=85';
 
 export default {
   id:'book', title:'ORDER BOOK & TAPE',
@@ -37,10 +37,10 @@ export default {
         const askRows=asks.slice().reverse().map(r=>row(r,'ask')).join('');
         cum=0;
         const bidRows=bids.map(r=>row(r,'bid')).join('');
-        bookEl.innerHTML=`<div class="book-head"><span></span><span>PRICE</span><span>SIZE</span><span>CUM</span></div><div>${askRows}</div>
+        bookEl.innerHTML=`<div class="book-head"><span>PRICE</span><span>SIZE</span><span>CUM</span></div><div>${askRows}</div>
           <div class="book-mid"><span class="amber">${fmtPrice(mid)}</span><span class="hint">spread ${((bestAsk-bestBid)/bestAsk*100).toFixed(3)}%</span></div>
           <div>${bidRows}</div>`;
-        tapeEl.innerHTML=`<div class="book-head"><span></span><span>PRICE</span><span>SIZE</span><span>TIME</span></div>`+
+        tapeEl.innerHTML=`<div class="book-head"><span>PRICE</span><span>SIZE</span><span>TIME</span></div>`+
           t.slice(0,34).map(x=>`<div><span class="${x.side==='buy'?'up':'down'}">${fmtPrice(x.px)}</span>
             <span>${x.sz.toFixed(4)}</span><span>${new Date(x.ts).toLocaleTimeString('en-GB')}</span></div>`).join('');
         const bidVol=bids.reduce((s,r)=>s+r.sz*r.px,0), askVol=asks.reduce((s,r)=>s+r.sz*r.px,0);
