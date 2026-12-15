@@ -282,6 +282,7 @@ kbd{background:#141a1e;border:1px solid var(--line2);border-bottom-width:2px;pad
   .chart-wrap{min-height:300px}
   .p-tf{min-height:auto!important;align-self:start;padding-bottom:2px}
   .cellbody{grid-auto-rows:auto!important;align-content:start}
+  .cellbody.compact:has(> .p-main + .p-main){grid-template-rows:auto!important}
   #alert-toasts{left:8px;right:8px;bottom:52px;max-width:none}
   .alert-toast{font-size:10.5px;padding:6px 8px}
   .panel-bd.pad{padding:6px 7px}
