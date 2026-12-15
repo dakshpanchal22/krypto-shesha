@@ -1,8 +1,8 @@
-import { subscribe, get } from '../core/feeds.js?v=85';
-import { panel, tile, makeTable } from '../ui/components.js?v=85';
-import { createSeries } from '../ui/series.js?v=85';
-import { okxFundingHistory, okxCandles } from '../data/venues.js?v=85';
-import { fmtPrice, fmtPct, fmtCompact, cls, esc } from '../core/util.js?v=85';
+import { subscribe, get } from '../core/feeds.js?v=86';
+import { panel, tile, makeTable } from '../ui/components.js?v=86';
+import { createSeries } from '../ui/series.js?v=86';
+import { okxFundingHistory, okxCandles } from '../data/venues.js?v=86';
+import { fmtPrice, fmtPct, fmtCompact, cls, esc } from '../core/util.js?v=86';
 
 const CORR=['BTC','ETH','SOL','XRP','DOGE','BNB'];
 const histCache=new Map();   // symbol -> {fund, basis, at}
@@ -44,8 +44,9 @@ export default {
     const tblHost=host.querySelector('#dv-tbl');
     const fSt=host.querySelector('#dv-fst'), cSt=host.querySelector('#dv-cst'), bSt=host.querySelector('#dv-bst');
     const corrHost=host.querySelector('#dv-corr');
-    const fCh=createSeries(host.querySelector('#dv-fch'),{type:'bar',fmtY:v=>v.toFixed(3)+'%'});
-    const bCh=createSeries(host.querySelector('#dv-bch'),{type:'line',color:'#ff9f1a',fmtY:v=>v.toFixed(3)+'%'});
+    const pct3=v=>{const t=v.toFixed(3);return (t==='-0.000'?'0.000':t)+'%';};
+    const fCh=createSeries(host.querySelector('#dv-fch'),{type:'bar',fmtY:pct3});
+    const bCh=createSeries(host.querySelector('#dv-bch'),{type:'line',color:'#ff9f1a',fmtY:pct3});
     let table, corrMat=null, token=0;
     const timers=[];
 

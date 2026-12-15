@@ -1,5 +1,5 @@
 // Live feeds: one poller per source, shared by every panel on screen.
-import * as V from '../data/venues.js?v=85';
+import * as V from '../data/venues.js?v=86';
 
 const DEFS={
   spot:      {ttl:5000,   load:V.okxSpot},
