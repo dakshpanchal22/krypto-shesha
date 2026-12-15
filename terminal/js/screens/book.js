@@ -1,0 +1,67 @@
+import { subscribe } from '../core/feeds.js';
+import { panel, kv } from '../ui/components.js';
+import { fmtPrice, fmtCompact, cls, esc } from '../core/util.js';
+import * as V from '../data/venues.js';
+
+export default {
+  id:'book', title:'ORDER BOOK & TAPE',
+  mount(host,ctx){
+    const sym=ctx.params.sym||'BTC', inst=`${sym}-USDT`;
+    host.style.gridTemplateColumns='1.15fr 1fr';
+    host.style.gridTemplateRows='1fr 1fr';
+    host.style.gridTemplateAreas='"bk tape" "bk stats"';
+    host.innerHTML=[
+      panel({title:`${sym}-USDT · DEPTH`,src:'okx level2',inner:'<div class="book" id="b-book"><div class="empty">loading…</div></div>'}),
+      panel({title:'TIME & SALES',src:'okx trades',inner:'<div class="tape-list" id="b-tape"></div>'}),
+      panel({title:'MICROSTRUCTURE',src:'computed from the book',inner:'<div class="pad" id="b-stats"></div>'})
+    ].join('');
+    host.querySelectorAll('.panel').forEach((p,i)=>{ p.style.gridArea=['bk','tape','stats'][i]; });
+    const bookEl=host.querySelector('#b-book'), tapeEl=host.querySelector('#b-tape'), statsEl=host.querySelector('#b-stats');
+    let prevMid=null, midHistory=[];
+
+    async function pull(){
+      try{
+        const [b,t]=await Promise.all([V.okxBook(inst,40),V.okxTrades(inst,40)]);
+        const bids=b.bids.slice(0,14), asks=b.asks.slice(0,14);
+        const bestBid=bids[0]?bids[0].px:0, bestAsk=asks[0]?asks[0].px:0;
+        const mid=(bestBid+bestAsk)/2;
+        const maxSz=Math.max(...bids.map(r=>r.sz),...asks.map(r=>r.sz))||1;
+        const row=(r,side)=>{
+          const w=(r.sz/maxSz*100).toFixed(1);
+          return `<div class="book-row ${side}"><span class="depth" style="width:${w}%"></span>
+            <span class="${side==='bid'?'up':'down'}">${fmtPrice(r.px)}</span><span>${r.sz.toFixed(4)}</span><span>${r.orders||''}</span></div>`;
+        };
+        bookEl.innerHTML=`<div>${asks.slice().reverse().map(r=>row(r,'ask')).join('')}</div>
+          <div class="book-mid"><span class="amber">${fmtPrice(mid)}</span><span class="hint">spread ${((bestAsk-bestBid)/bestAsk*100).toFixed(3)}%</span></div>
+          <div>${bids.map(r=>row(r,'bid')).join('')}</div>`;
+        tapeEl.innerHTML=`<div class="hint" style="padding:2px 8px"><span>PRICE</span></div>`+
+          t.slice(0,34).map(x=>`<div><span class="${x.side==='buy'?'up':'down'}">${fmtPrice(x.px)}</span>
+            <span>${x.sz.toFixed(4)}</span><span>${new Date(x.ts).toLocaleTimeString('en-GB')}</span></div>`).join('');
+        const bidVol=bids.reduce((s,r)=>s+r.sz*r.px,0), askVol=asks.reduce((s,r)=>s+r.sz*r.px,0);
+        const imb=bidVol/(bidVol+askVol)*100;
+        if(prevMid!=null){ midHistory.push(mid-prevMid); if(midHistory.length>30) midHistory.shift(); }
+        prevMid=mid;
+        const move=midHistory.reduce((a,b)=>a+b,0);
+        statsEl.innerHTML=`<div class="tiles" style="grid-template-columns:1fr 1fr">
+            ${`<div class="tile"><div class="lbl">Bid side (top 14)</div><div class="val up" style="font-size:14px">$${fmtCompact(bidVol)}</div></div>`}
+            ${`<div class="tile"><div class="lbl">Ask side (top 14)</div><div class="val down" style="font-size:14px">$${fmtCompact(askVol)}</div></div>`}
+          </div>
+          <div style="margin-top:9px" class="hint">BOOK IMBALANCE — ${imb.toFixed(1)}% BID</div>
+          <div class="bar" style="height:6px;margin:4px 0 10px"><i style="width:${imb.toFixed(1)}%;background:${imb>50?'var(--up)':'var(--down)'}"></i></div>
+          ${kv([
+            ['Best bid',fmtPrice(bestBid)],
+            ['Best ask',fmtPrice(bestAsk)],
+            ['Spread',((bestAsk-bestBid)).toFixed(4)+' ('+((bestAsk-bestBid)/bestAsk*100).toFixed(3)+'%)'],
+            ['Mid',fmtPrice(mid)],
+            ['30-tick drift',`<span class="${cls(move)}">${move.toFixed(4)}</span>`],
+            ['Trades seen',String(t.length)]
+          ])}
+          <div class="hint" style="margin-top:9px;line-height:1.7">Depth is the top 14 levels each side. Bars show size relative to the largest resting order.</div>`;
+      }catch(e){ bookEl.innerHTML='<div class="empty err">book unavailable</div>'; }
+    }
+    pull();
+    const timer=setInterval(pull,1500);
+    ctx.meta(`BOOK ${sym} · refreshing every 1.5s`);
+    return {destroy(){ clearInterval(timer); }};
+  }
+};

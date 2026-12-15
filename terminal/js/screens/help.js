@@ -1,0 +1,53 @@
+import { panel } from '../ui/components.js';
+
+const KEYS=[
+  ['F1','HELP','this page'],['F2','MKT','market monitor'],['F3','DES','security description'],
+  ['F4','GP','chart'],['F5','BOOK','order book & tape'],['F6','DERIV','perps, funding, OI'],
+  ['F7','OPT','deribit options'],['F8','NEWS','news wires'],['F9','SCRN','screener'],
+  ['F10','WATCH','watchlist'],['F11','DEFI','chain TVL'],['F12','MACRO','sentiment & on-chain']
+];
+const CMDS=[
+  ['BTC GP','chart for BTC'],['BTC DES','security page'],['BOOK ETH','depth for ETH'],
+  ['OPT ETH','ETH options'],['ADD SOL','add to watchlist'],['DEL SOL','remove from watchlist'],
+  ['MKT','whole market'],['SCRN','screener'],['NEWS','wires'],['HELP','this page']
+];
+const SOURCES=[
+  ['OKX','spot prices, candles, order book, trades, open interest'],
+  ['Bitget','funding rates, cross-venue spot'],
+  ['Gate','cross-venue spot, perp contracts'],
+  ['Coinbase · Kraken','cross-venue spot on majors'],
+  ['Deribit','options: IV, open interest, strikes'],
+  ['CoinGecko','market cap, rank, supply, dominance'],
+  ['DefiLlama','chain TVL'],
+  ['alternative.me','fear & greed index'],
+  ['mempool.space','bitcoin fee estimates'],
+  ['Cointelegraph · CoinDesk · Decrypt','headlines']
+];
+
+export default {
+  id:'help', title:'HELP',
+  mount(host,ctx){
+    host.style.gridTemplateColumns='1fr 1fr 1.1fr';
+    host.style.gridTemplateRows='1fr';
+    host.style.gridTemplateAreas='"keys cmds src"';
+    host.innerHTML=[
+      panel({title:'FUNCTION KEYS',src:'',inner:`<div class="pad">${KEYS.map(([k,n,d])=>
+        `<div style="display:grid;grid-template-columns:34px 52px 1fr;gap:8px;font-size:11.5px;padding:2px 0">
+          <kbd>${k}</kbd><span class="amber">${n}</span><span class="dim">${d}</span></div>`).join('')}
+        <div class="hint" style="margin-top:12px;line-height:1.8">Press <kbd>/</kbd> or <kbd>Esc</kbd> to jump to the command line.
+        <kbd>Enter</kbd> runs a command. <kbd>↑</kbd><kbd>↓</kbd> walk your history.</div></div>`}),
+      panel({title:'COMMANDS',src:'mnemonic, bloomberg style',inner:`<div class="pad">${CMDS.map(([c,d])=>
+        `<div style="display:grid;grid-template-columns:110px 1fr;gap:8px;font-size:11.5px;padding:2px 0">
+          <span class="amber">${c}</span><span class="dim">${d}</span></div>`).join('')}
+        <div class="hint" style="margin-top:12px;line-height:1.8">Any symbol works with DES, GP or BOOK. A bare symbol opens its security page.</div></div>`}),
+      panel({title:'DATA SOURCES — WHAT IS REAL',src:'',inner:`<div class="pad">${SOURCES.map(([s,d])=>
+        `<div style="padding:3px 0;border-bottom:1px solid #12171a"><div class="amber" style="font-size:11px">${s}</div>
+        <div class="dim" style="font-size:11px;line-height:1.5">${d}</div></div>`).join('')}
+        <div class="hint" style="margin-top:12px;line-height:1.8">Every number on every screen comes from a live public API.
+        Nothing is simulated, and nothing here places an order or touches a wallet.</div></div>`})
+    ].join('');
+    host.querySelectorAll('.panel').forEach((p,i)=>{ p.style.gridArea=['keys','cmds','src'][i]; });
+    ctx.meta('help · keyboard first');
+    return {destroy(){}};
+  }
+};

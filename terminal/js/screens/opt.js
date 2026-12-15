@@ -1,0 +1,76 @@
+import { panel, tile, kv } from '../ui/components.js';
+import { fmtPrice, fmtCompact, cls, esc, dteLabel } from '../core/util.js';
+import * as V from '../data/venues.js';
+
+export default {
+  id:'opt', title:'OPTIONS — DERIBIT',
+  mount(host,ctx){
+    const cur=(ctx.params.sym||'BTC').toUpperCase()==='ETH'?'ETH':'BTC';
+    host.style.gridTemplateColumns='1.5fr 1fr';
+    host.style.gridTemplateRows='auto 1fr';
+    host.style.gridTemplateAreas='"head head" "term strikes"';
+    host.innerHTML=[
+      panel({title:`${cur} OPTIONS · DERIBIT`,src:'deribit public api',inner:'<div class="pad" id="o-head">loading…</div>'}),
+      panel({title:'TERM STRUCTURE · ATM',src:'mark iv',inner:'<div class="tbl-scroll" id="o-term"></div>'}),
+      panel({title:'OPEN INTEREST BY STRIKE',src:'all expiries',inner:'<div class="tbl-scroll" id="o-strikes"></div>'})
+    ].join('');
+    host.querySelectorAll('.panel').forEach((p,i)=>{ p.style.gridArea=['head','term','strikes'][i]; });
+    const head=host.querySelector('#o-head'), term=host.querySelector('#o-term'), strikes=host.querySelector('#o-strikes');
+
+    V.deribitOptions(cur).then(({index,rows})=>{
+      if(!rows.length){ head.innerHTML='<div class="empty err">no option quotes returned</div>'; return; }
+      const byExp=new Map();
+      for(const r of rows){
+        if(!byExp.has(r.expMs)) byExp.set(r.expMs,{calls:[],puts:[],oi:0,callOi:0,putOi:0,vol:0});
+        const e=byExp.get(r.expMs);
+        (r.type==='C'?e.calls:e.puts).push(r);
+        e.oi+=r.oi; e.vol+=r.vol;
+        if(r.type==='C') e.callOi+=r.oi; else e.putOi+=r.oi;
+      }
+      const exps=[...byExp.entries()].sort((a,b)=>a[0]-b[0]).slice(0,10);
+      const totalOi=rows.reduce((s,r)=>s+r.oi,0);
+      const atmIv=(e)=>{
+        const cands=e.calls.length?e.calls:e.puts;
+        let best=null,bd=Infinity;
+        for(const c of cands){ const d=Math.abs(c.strike-index); if(d<bd){ bd=d; best=c; } }
+        return best;
+      };
+      head.innerHTML=`<div class="tiles" style="grid-template-columns:repeat(4,1fr)">
+          ${tile('Index',`$${fmtPrice(index)}`,cur+' spot index')}
+          ${tile('Total OI',fmtCompact(totalOi),rows.length+' contracts')}
+          ${tile('Expiries',String(byExp.size),'listed')}
+          ${tile('ATM IV front',(()=>{const e=exps[0];const a=e?atmIv(e[1]):null;return a?a.iv.toFixed(1)+'%':'—';})(),'nearest expiry')}
+        </div>`;
+      const trows=exps.map(([ms,e])=>{
+        const a=atmIv(e);
+        const pc=e.callOi>0?(e.putOi/e.callOi):NaN;
+        return `<tr><td class="sym">${new Date(ms).toISOString().slice(0,10)}</td>
+          <td class="num">${dteLabel(ms)}</td>
+          <td class="num">${a?fmtPrice(a.strike):'—'}</td>
+          <td class="num amber">${a&&a.iv!=null?a.iv.toFixed(1)+'%':'—'}</td>
+          <td class="num">${fmtCompact(e.callOi)}</td>
+          <td class="num">${fmtCompact(e.putOi)}</td>
+          <td class="num ${isFinite(pc)?(pc>1?'down':'up'):''}">${isFinite(pc)?pc.toFixed(2):'—'}</td>
+          <td class="num">${fmtCompact(e.oi)}</td></tr>`;
+      }).join('');
+      term.innerHTML=`<table><thead><tr><th style="text-align:left">Expiry</th><th>DTE</th><th>ATM strike</th><th>ATM IV</th>
+        <th>Call OI</th><th>Put OI</th><th>P/C</th><th>Total OI</th></tr></thead><tbody>${trows}</tbody></table>
+        <div class="hint" style="padding:7px 9px">IV is the market's priced-in future move. High IV means options are expensive, usually before a known event.</div>`;
+
+      const byStrike=new Map();
+      for(const r of rows){ byStrike.set(r.strike,(byStrike.get(r.strike)||0)+r.oi); }
+      const srows=[...byStrike.entries()].sort((a,b)=>b[1]-a[1]).slice(0,18)
+        .sort((a,b)=>b[0]-a[0])
+        .map(([k,oi])=>{
+          const dist=(k/index-1)*100;
+          return `<tr><td class="num">${fmtPrice(k)}</td><td class="num ${cls(dist)}">${dist.toFixed(1)}%</td>
+            <td class="num">${fmtCompact(oi)}</td>
+            <td style="width:34%"><div class="bar"><i style="width:${Math.min(100,oi/Math.max(...byStrike.values())*100).toFixed(0)}%"></i></div></td></tr>`;
+        }).join('');
+      strikes.innerHTML=`<table><thead><tr><th>Strike</th><th>vs index</th><th>OI</th><th style="width:34%"></th></tr></thead><tbody>${srows}</tbody></table>`;
+      ctx.meta(`${cur} options · ${rows.length} contracts · index $${fmtPrice(index)}`);
+    }).catch(e=>{ head.innerHTML='<div class="empty err">deribit options unavailable</div>'; });
+    ctx.meta(`${cur} options · deribit`);
+    return {destroy(){}};
+  }
+};

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<title>KRYPTO SHESHA &middot; Terminal</title>
+<link rel="icon" href="../assets/logo.svg"/>
+<link rel="stylesheet" href="css/terminal.css"/>
+</head>
+<body>
+<div id="boot" class="boot">
+  <img class="boot-logo" src="../assets/logo.svg" alt=""/>
+  <div class="boot-name"><b>KRYPTO</b> SHESHA</div>
+  <div class="boot-line"><span id="boot-status">CONNECTING TO MARKET DATA</span><span class="boot-dots"></span></div>
+  <div class="boot-skip">click or press any key to skip</div>
+</div>
+
+<div id="app" class="app" hidden>
+  <header class="hd">
+    <a class="brand" href="../index.html" title="Home"><img src="../assets/logo.svg" alt=""/><span><b>KRYPTO</b> SHESHA</span></a>
+    <div class="hd-state"><span class="led" id="led"></span><span id="feed-state">CONNECTING</span></div>
+    <form class="cmd" id="cmd-form" autocomplete="off">
+      <span class="cmd-caret">&gt;</span>
+      <input id="cmd" name="cmd" spellcheck="false" autocapitalize="characters" autocomplete="off"
+             placeholder="BTC GP   &middot;   MKT   &middot;   BOOK ETH   &middot;   HELP   &middot;   F1-F12" aria-label="command line"/>
+      <button class="go" type="submit">GO</button>
+      <div class="sug" id="sug" hidden></div>
+    </form>
+    <div class="clocks"><span id="clk-ist" title="India Standard Time">--:--:-- IST</span><span id="clk-utc" title="UTC">--:--:-- UTC</span></div>
+  </header>
+  <div class="tape" id="tape-wrap"><div class="tape-track" id="tape"></div></div>
+  <div class="scr-hd"><span class="scr-title" id="scr-title">MARKETS</span><span class="scr-meta" id="scr-meta"></span></div>
+  <main id="stage" class="stage"></main>
+  <nav class="fkeys" id="fkeys" aria-label="function keys"></nav>
+</div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

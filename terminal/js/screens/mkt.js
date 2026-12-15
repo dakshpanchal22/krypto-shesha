@@ -1,0 +1,69 @@
+import { subscribe, get } from '../core/feeds.js';
+import { panel, tile, makeTable } from '../ui/components.js';
+import { fmtPrice, fmtPct, cls, fmtCompact, esc } from '../core/util.js';
+
+export default {
+  id:'mkt', title:'MARKETS — SPOT MONITOR',
+  mount(host,ctx){
+    host.style.gridTemplateColumns='1.7fr 1fr';
+    host.style.gridTemplateRows='1fr 1fr';
+    host.innerHTML=[
+      panel({title:'MARKET MONITOR · OKX SPOT · USDT PAIRS',src:'okx.com',inner:'<div class="tbl-scroll" id="m-all"><div class="empty">loading tickers…</div></div>'}),
+      panel({title:'MOVERS · 24H',src:'okx',inner:'<div class="tbl-scroll" id="m-mov"><div class="empty">loading…</div></div>'}),
+      panel({title:'BREADTH & LIQUIDITY',src:'okx · bitget funding',inner:'<div id="m-breadth" class="pad"></div>'})
+    ].join('');
+    host.style.gridTemplateAreas='"a b" "a c"';
+    host.querySelectorAll('.panel').forEach((p,i)=>{ p.style.gridArea=['a','b','c'][i]; });
+
+    const all=host.querySelector('#m-all'), mov=host.querySelector('#m-mov'), breadth=host.querySelector('#m-breadth');
+    let tableAll, tableMov;
+    const off=subscribe('spot',rows=>{
+      if(!rows) return;
+      const sorted=[...rows].sort((a,b)=>b.vol-a.vol);
+      const top=sorted.slice(0,40);
+      const cols=[
+        {k:'sym',label:'Symbol',align:'left',fmt:r=>`${esc(r.sym)}<span class="q">USDT</span>`},
+        {k:'last',label:'Last',fmt:r=>fmtPrice(r.last)},
+        {k:'chg',label:'24h %',fmt:r=>fmtPct(r.chg),cls:r=>cls(r.chg)},
+        {k:'high',label:'24h High',fmt:r=>fmtPrice(r.high)},
+        {k:'low',label:'24h Low',fmt:r=>fmtPrice(r.low)},
+        {k:'vol',label:'Quote Vol',fmt:r=>'$'+fmtCompact(r.vol)}
+      ];
+      if(!tableAll) tableAll=makeTable(all,{cols,rows:top,sortKey:'vol',onSelect:r=>ctx.nav('des',{sym:r.sym})});
+      else tableAll.setRows(top);
+
+      const byChg=[...rows].filter(r=>r.vol>250000).sort((a,b)=>b.chg-a.chg);
+      const movers=[...byChg.slice(0,10),...byChg.slice(-10).reverse()];
+      const mcols=[
+        {k:'sym',label:'Symbol',align:'left',fmt:r=>esc(r.sym)},
+        {k:'last',label:'Last',fmt:r=>fmtPrice(r.last)},
+        {k:'chg',label:'24h %',fmt:r=>fmtPct(r.chg),cls:r=>cls(r.chg)},
+        {k:'vol',label:'Vol',fmt:r=>fmtCompact(r.vol)}
+      ];
+      if(!tableMov) tableMov=makeTable(mov,{cols:mcols,rows:movers,sortKey:null,onSelect:r=>ctx.nav('des',{sym:r.sym})});
+      else tableMov.setRows(movers);
+
+      const up=rows.filter(r=>r.chg>0).length, down=rows.filter(r=>r.chg<0).length;
+      const total=rows.length||1;
+      const vol=rows.reduce((s,r)=>s+(r.vol||0),0);
+      const avg=rows.reduce((s,r)=>s+(r.chg||0),0)/total;
+      const gain=byChg[0], lose=byChg[byChg.length-1];
+      breadth.innerHTML=`<div class="tiles" style="grid-template-columns:1fr 1fr 1fr">
+          ${tile('Pairs',total,'trading now')}
+          ${tile('Advancing',`<span class="up">${up}</span>`,`${(up/total*100).toFixed(0)}% of book`)}
+          ${tile('Declining',`<span class="down">${down}</span>`,`${(down/total*100).toFixed(0)}% of book`)}
+        </div>
+        <div class="tiles" style="grid-template-columns:1fr 1fr;margin-top:1px">
+          ${tile('Average 24h',`<span class="${cls(avg)}">${fmtPct(avg)}</span>`,'across all USDT pairs')}
+          ${tile('USDT Volume',`$${fmtCompact(vol)}`,'24h, OKX spot')}
+        </div>
+        <div style="margin-top:9px" class="hint">BREADTH</div>
+        <div class="bar" style="margin:4px 0 10px"><i style="width:${(up/total*100).toFixed(1)}%;background:var(--up)"></i></div>
+        <div class="hint" style="line-height:1.7">Best ${gain?`<span class="up">${esc(gain.sym)} ${fmtPct(gain.chg)}</span>`:''} ·
+        Worst ${lose?`<span class="down">${esc(lose.sym)} ${fmtPct(lose.chg)}</span>`:''}</div>
+        <div class="hint" style="margin-top:8px">Click any row for its security page. Type a symbol + GP for the chart.</div>`;
+      ctx.meta(`${total} USDT pairs · updated ${new Date().toLocaleTimeString('en-GB')}`);
+    });
+    return {destroy(){ off(); }};
+  }
+};

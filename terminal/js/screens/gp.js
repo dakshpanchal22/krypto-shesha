@@ -1,0 +1,79 @@
+import { subscribe, get } from '../core/feeds.js';
+import { panel, kv } from '../ui/components.js';
+import { createChart } from '../ui/chart.js';
+import { fmtPrice, fmtPct, fmtCompact, cls, esc } from '../core/util.js';
+import * as V from '../data/venues.js';
+
+const TFS=[['1m','1m'],['5m','5m'],['15m','15m'],['1h','1h'],['4h','4h'],['1d','1d']];
+
+export default {
+  id:'gp', title:'GRAPH',
+  mount(host,ctx){
+    const sym=ctx.params.sym||'BTC', inst=`${sym}-USDT`;
+    let tf=ctx.params.tf||'1h';
+    host.style.gridTemplateColumns='1fr 252px';
+    host.style.gridTemplateRows='auto 1fr';
+    host.style.gridTemplateAreas='"tf rail" "chart rail"';
+    host.innerHTML=[
+      panel({title:`${sym}-USDT · ${tf.toUpperCase()}`,src:'okx candles',inner:'<div class="pad" id="g-tf"></div>',cls:'p-tf'}),
+      panel({title:'GRAPH',src:'',inner:'<div class="chart-wrap" id="g-chart"></div>'}),
+      panel({title:'LEVELS',src:'live',inner:'<div class="pad" id="g-rail"></div>'})
+    ].join('');
+    host.querySelectorAll('.panel').forEach((p,i)=>{ p.style.gridArea=['tf','chart','rail'][i]; });
+    const tfHost=host.querySelector('#g-tf'), rail=host.querySelector('#g-rail');
+    const chart=createChart(host.querySelector('#g-chart'));
+    let candles=[];
+
+    function paintTf(){
+      tfHost.innerHTML=`<div class="tf">${TFS.map(([k,l])=>`<button data-tf="${k}" class="${k===tf?'on':''}">${l.toUpperCase()}</button>`).join('')}
+        <span class="hint" style="margin-left:10px">SPACE cycles timeframe · type a symbol + GP to switch asset</span></div>`;
+      tfHost.querySelectorAll('button').forEach(b=>b.onclick=()=>{ tf=b.dataset.tf; paintTf(); load(); });
+    }
+    async function load(){
+      try{
+        candles=await V.okxCandles(inst,tf,300);
+        chart.setData(candles);
+        paintRail();
+        host.querySelector('.p-tf .panel-hd span').textContent=`${sym}-USDT · ${tf.toUpperCase()}`;
+      }catch(e){ host.querySelector('#g-chart').innerHTML='<div class="empty err">candles unavailable</div>'; }
+    }
+    function paintRail(){
+      const spot=(get('spot')||[]).find(r=>r.sym===sym);
+      if(!candles.length) return;
+      const first=candles[0].c, last=candles[candles.length-1].c;
+      const hi=Math.max(...candles.map(c=>c.h)), lo=Math.min(...candles.map(c=>c.l));
+      const pos=(last-lo)/((hi-lo)||1)*100;
+      const vol=candles.reduce((s,c)=>s+c.v,0);
+      const closes=candles.map(c=>c.c);
+      const ma=n=>closes.slice(-n).reduce((a,b)=>a+b,0)/Math.min(n,closes.length);
+      rail.innerHTML=`
+        <div class="tile" style="background:transparent;padding:0 0 8px">
+          <div class="lbl">${esc(sym)} / USDT</div>
+          <div class="val ${cls(spot?spot.chg:pctChange(last,first))}">${fmtPrice(spot?spot.last:last)}</div>
+          <div class="sub">${fmtPct(spot?spot.chg:pctChange(last,first))} 24h · ${fmtPct(pctChange(last,first))} over ${candles.length} bars</div>
+        </div>
+        ${kv([
+          ['Window high',fmtPrice(hi)],
+          ['Window low',fmtPrice(lo)],
+          ['Range position',pos.toFixed(1)+'%'],
+          ['MA20',fmtPrice(ma(20))],
+          ['MA50',fmtPrice(ma(50))],
+          ['MA200',fmtPrice(ma(200))],
+          ['Bars',String(candles.length)],
+          ['Volume',fmtCompact(vol)]
+        ])}
+        <div class="hint" style="margin:10px 0 3px">WHERE PRICE SITS IN THE WINDOW</div>
+        <div class="bar" style="height:6px"><i style="width:${pos.toFixed(1)}%"></i></div>
+        <div class="hint" style="margin-top:10px;line-height:1.7">MA20 ${ma(20)>ma(50)?'<span class="up">above</span>':'<span class="down">below</span>'} MA50 ·
+        price ${last>ma(20)?'above':'below'} MA20</div>`;
+    }
+    paintTf(); load();
+    const off=subscribe('spot',()=>paintRail());
+    ctx.meta(`GP ${sym} · ${tf} · ${candles.length||300} bars from OKX`);
+    return {destroy(){ off(); chart.destroy(); },
+      onKey(e){
+        if(e.code==='Space'){ const i=TFS.findIndex(t=>t[0]===tf); tf=TFS[(i+1)%TFS.length][0]; paintTf(); load(); return true; }
+        return false;
+      }};
+  }
+};

@@ -1,0 +1,203 @@
+// Adapters: every function returns normalized plain objects. All endpoints are public
+// and CORS-enabled, so the terminal talks to exchanges straight from the browser.
+import { getJSON } from '../core/net.js';
+import { normalizeSymbol } from '../core/util.js';
+
+const OKX='https://www.okx.com';
+const GATE='https://api.gateio.ws/api/v4';
+const BITGET='https://api.bitget.com/api/v2';
+const COINBASE='https://api.exchange.coinbase.com';
+const KRAKEN='https://api.kraken.com/0/public';
+const DERIBIT='https://www.deribit.com/api/v2/public';
+const LLAMA='https://api.llama.fi';
+const CG='https://api.coingecko.com/api/v3';
+
+/* ---------- OKX: the primary book ---------- */
+export async function okxSpot(){
+  const d=await getJSON(OKX+'/api/v5/market/tickers?instType=SPOT',{ttl:5000});
+  const out=[];
+  for(const r of d.data||[]){
+    if(!r.instId.endsWith('-USDT')) continue;
+    const last=+r.last, open=+r.open24h;
+    if(!isFinite(last)||last<=0) continue;
+    out.push({
+      sym:r.instId.slice(0,-5), inst:r.instId, venue:'OKX',
+      last, open, high:+r.high24h, low:+r.low24h,
+      vol:+(r.volCcy24h||0), bid:+r.bidPx, ask:+r.askPx,
+      chg:open>0?(last/open-1)*100:0, ts:+r.ts
+    });
+  }
+  return out;
+}
+
+const BARS={ '1m':'1m','5m':'5m','15m':'15m','1h':'1H','4h':'4H','1d':'1D' };
+export async function okxCandles(inst,bar='1h',limit=300){
+  const b=BARS[bar]||'1H';
+  const d=await getJSON(`${OKX}/api/v5/market/candles?instId=${inst}&bar=${b}&limit=${limit}`,{ttl:15000});
+  return (d.data||[]).map(r=>({t:+r[0],o:+r[1],h:+r[2],l:+r[3],c:+r[4],v:+r[5]})).reverse();
+}
+export async function okxBook(inst,sz=40){
+  const d=await getJSON(`${OKX}/api/v5/market/books?instId=${inst}&sz=${sz}`,{ttl:1200});
+  const o=(d.data||[])[0]||{bids:[],asks:[]};
+  const norm=a=>a.map(r=>({px:+r[0],sz:+r[1],orders:+r[3]||0}));
+  return {bids:norm(o.bids),asks:norm(o.asks),ts:+o.ts||Date.now()};
+}
+export async function okxTrades(inst,limit=50){
+  const d=await getJSON(`${OKX}/api/v5/market/trades?instId=${inst}&limit=${limit}`,{ttl:2500});
+  return (d.data||[]).map(r=>({px:+r.px,sz:+r.sz,side:r.side,ts:+r.ts}));
+}
+export async function okxSwaps(){
+  const d=await getJSON(OKX+'/api/v5/market/tickers?instType=SWAP',{ttl:20000});
+  const out=[];
+  for(const r of d.data||[]){
+    if(!r.instId.endsWith('-USDT-SWAP')) continue;
+    const last=+r.last, open=+r.open24h;
+    out.push({sym:r.instId.replace('-USDT-SWAP',''), inst:r.instId, last, chg:open>0?(last/open-1)*100:0, vol:+(r.volCcy24h||0)});
+  }
+  return out;
+}
+export async function okxOpenInterest(){
+  const d=await getJSON(OKX+'/api/v5/public/open-interest?instType=SWAP',{ttl:60000});
+  const m=new Map();
+  for(const r of d.data||[]){
+    if(!r.instId.endsWith('-USDT-SWAP')) continue;
+    m.set(r.instId.replace('-USDT-SWAP',''), +(r.oiUsd||0));
+  }
+  return m;
+}
+export async function okxFunding(inst){
+  const d=await getJSON(`${OKX}/api/v5/public/funding-rate?instId=${inst}`,{ttl:60000});
+  const r=(d.data||[])[0];
+  if(!r) return null;
+  return {rate:+r.fundingRate, next:+r.nextFundingTime, premium:+(r.premium||0), venue:'OKX'};
+}
+
+/* ---------- other venues: cross-check ---------- */
+export async function gateTicker(sym){
+  const pair=sym+'_USDT';
+  const d=await getJSON(`${GATE}/spot/tickers?currency_pair=${pair}`,{ttl:6000});
+  const r=Array.isArray(d)?d[0]:null; if(!r) return null;
+  return {venue:'Gate', last:+r.last, bid:+r.highest_bid, ask:+r.lowest_ask, chg:+r.change_percentage, vol:+(r.quote_volume||0)};
+}
+export async function gateContract(sym){
+  try{
+    const r=await getJSON(`${GATE}/futures/usdt/contracts/${sym}_USDT`,{ttl:60000});
+    return {venue:'Gate', rate:+(r.funding_rate||0), mark:+r.mark_price, index:+r.index_price, oi:+r.position_size||0};
+  }catch(e){ return null; }
+}
+export async function bitgetTicker(sym){
+  const d=await getJSON(`${BITGET}/spot/market/tickers?symbol=${sym}USDT`,{ttl:6000});
+  const r=(d.data||[])[0]; if(!r) return null;
+  const last=+r.lastPr, open=+r.open;
+  return {venue:'Bitget', last, bid:+r.bidPr, ask:+r.askPr, chg:open>0?(last/open-1)*100:0, vol:+(r.quoteVolume||0)};
+}
+export async function bitgetFundingAll(){
+  const d=await getJSON(`${BITGET}/mix/market/current-fund-rate?productType=USDT-FUTURES`,{ttl:60000});
+  const m=new Map();
+  for(const r of d.data||[]) m.set(r.symbol.replace(/USDT$/,''),{rate:+r.fundingRate, next:+r.nextUpdate, venue:'Bitget'});
+  return m;
+}
+export async function coinbaseTicker(sym){
+  try{
+    const [t,s]=await Promise.all([
+      getJSON(`${COINBASE}/products/${sym}-USD/ticker`,{ttl:6000}),
+      getJSON(`${COINBASE}/products/${sym}-USD/stats`,{ttl:60000})
+    ]);
+    const last=+t.price, open=+s.open;
+    return {venue:'Coinbase', last, bid:+t.bid, ask:+t.ask, chg:open>0?(last/open-1)*100:0, vol:+(s.volume||0)*last};
+  }catch(e){ return null; }
+}
+const KRAKEN_ALIAS={BTC:'XBT',DOGE:'XDG'};
+export async function krakenTicker(sym){
+  try{
+    const p=(KRAKEN_ALIAS[sym]||sym)+'USD';
+    const d=await getJSON(`${KRAKEN}/Ticker?pair=${p}`,{ttl:6000});
+    const r=d.result?Object.values(d.result)[0]:null; if(!r) return null;
+    const last=+r.c[0], open=+r.o;
+    return {venue:'Kraken', last, bid:+r.b[0], ask:+r.a[0], chg:open>0?(last/open-1)*100:0, vol:+(r.v[1]||0)*last};
+  }catch(e){ return null; }
+}
+export async function venuesFor(sym){
+  const res=await Promise.all([gateTicker(sym),bitgetTicker(sym),coinbaseTicker(sym),krakenTicker(sym)]);
+  return res.filter(Boolean);
+}
+
+/* ---------- Deribit options ---------- */
+const MONTHS={JAN:0,FEB:1,MAR:2,APR:3,MAY:4,JUN:5,JUL:6,AUG:7,SEP:8,OCT:9,NOV:10,DEC:11};
+function parseDeribit(name){
+  // BTC-26FEB27-82000-C
+  const p=name.split('-'); if(p.length<4) return null;
+  const exp=p[1], m=/^(\d{1,2})([A-Z]{3})(\d{2})$/.exec(exp); if(!m) return null;
+  const ms=Date.UTC(2000+ +m[3],MONTHS[m[2]],+m[1],8,0,0);
+  return {cur:p[0], expMs:ms, strike:+p[2], type:p[3]==='C'?'C':'P'};
+}
+export async function deribitOptions(cur='BTC'){
+  const [sum,idx]=await Promise.all([
+    getJSON(`${DERIBIT}/get_book_summary_by_currency?currency=${cur}&kind=option`,{ttl:60000}),
+    getJSON(`${DERIBIT}/get_index_price?index_name=${cur.toLowerCase()}_usd`,{ttl:15000})
+  ]);
+  const rows=[];
+  for(const r of sum.result||[]){
+    const p=parseDeribit(r.instrument_name); if(!p) continue;
+    rows.push({...p, iv:r.mark_iv, oi:+(r.open_interest||0), mark:r.mark_price, vol:+(r.volume||0), underlying:+r.underlying_price||0});
+  }
+  const index=idx.result?+idx.result.index_price:0;
+  return {index, rows, ts:Date.now()};
+}
+
+/* ---------- macro / on-chain / defi ---------- */
+export async function cgGlobal(){
+  const d=await getJSON(CG+'/global',{ttl:600000});
+  const g=d.data||{};
+  return {
+    mcap:+(g.total_market_cap?.usd||0), vol:+(g.total_volume?.usd||0),
+    btcDom:+(g.market_cap_percentage?.btc||0), ethDom:+(g.market_cap_percentage?.eth||0),
+    chg24:+(g.market_cap_change_percentage_24h_usd||0), coins:+(g.active_cryptocurrencies||0)
+  };
+}
+export async function cgTop(){
+  const d=await getJSON(CG+'/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250&page=1&sparkline=false',{ttl:600000});
+  const m=new Map();
+  for(const r of d||[]) m.set((r.symbol||'').toUpperCase(),{
+    id:r.id, name:r.name, rank:r.market_cap_rank, mcap:r.market_cap, vol:r.total_volume,
+    fdv:r.fully_diluted_valuation, supply:r.circulating_supply, maxSupply:r.max_supply,
+    ath:r.ath, athChg:r.ath_change_percentage, chg7:r.price_change_percentage_7d_in_currency
+  });
+  return m;
+}
+export async function fng(){
+  const d=await getJSON('https://api.alternative.me/fng/?limit=2',{ttl:1800000});
+  const a=d.data||[];
+  return {value:+a[0]?.value, label:a[0]?.value_classification, prev:+a[1]?.value};
+}
+export async function btcFees(){
+  const d=await getJSON('https://mempool.space/api/v1/fees/recommended',{ttl:300000});
+  return {fast:d.fastestFee, half:d.halfHourFee, hour:d.hourFee, eco:d.economyFee};
+}
+export async function llamaChains(){
+  const d=await getJSON(LLAMA+'/v2/chains',{ttl:600000});
+  return (d||[]).filter(c=>c.tvl>0).map(c=>({name:c.name, tvl:c.tvl, sym:c.tokenSymbol})).sort((a,b)=>b.tvl-a.tvl);
+}
+export async function llamaTotal(){
+  const d=await getJSON(LLAMA+'/v2/historicalChainTvl',{ttl:600000});
+  return (d||[]).map(r=>({t:r.date*1000, v:r.tvl}));
+}
+
+/* ---------- news wires ---------- */
+const FEEDS=[
+  {name:'Cointelegraph', url:'https://cointelegraph.com/rss'},
+  {name:'CoinDesk', url:'https://www.coindesk.com/arc/outboundfeeds/rss/'},
+  {name:'Decrypt', url:'https://decrypt.co/feed'}
+];
+export async function news(){
+  const lists=await Promise.all(FEEDS.map(async f=>{
+    try{
+      const d=await getJSON('https://api.rss2json.com/v1/api.json?count=20&rss_url='+encodeURIComponent(f.url),{ttl:300000,timeout:20000});
+      return (d.items||[]).map(it=>({
+        src:f.name, title:it.title, link:it.link,
+        ts:Date.parse(it.pubDate)||Date.now(), desc:(it.description||'').replace(/<[^>]*>/g,'').slice(0,240)
+      }));
+    }catch(e){ return []; }
+  }));
+  return lists.flat().sort((a,b)=>b.ts-a.ts);
+}

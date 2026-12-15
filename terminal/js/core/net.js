@@ -1,0 +1,35 @@
+// cached JSON fetch with in-flight dedupe, timeout and one retry
+const cache=new Map();
+const inflight=new Map();
+
+export function getJSON(url,{ttl=5000,timeout=14000,retry=1}={}){
+  const now=Date.now();
+  const hit=cache.get(url);
+  if(hit&&now-hit.at<ttl) return Promise.resolve(hit.data);
+  if(inflight.has(url)) return inflight.get(url);
+  const p=(async()=>{
+    let lastErr;
+    for(let attempt=0;attempt<=retry;attempt++){
+      const ctl=new AbortController();
+      const to=setTimeout(()=>ctl.abort(),timeout);
+      try{
+        const res=await fetch(url,{signal:ctl.signal,headers:{accept:'application/json,text/plain,*/*'}});
+        clearTimeout(to);
+        if(!res.ok) throw new Error('HTTP '+res.status);
+        const data=await res.json();
+        cache.set(url,{at:Date.now(),data});
+        return data;
+      }catch(e){
+        clearTimeout(to); lastErr=e;
+        if(attempt<retry) await new Promise(r=>setTimeout(r,300+attempt*400));
+      }
+    }
+    // serve stale rather than fail when we have it
+    if(hit) return hit.data;
+    throw lastErr;
+  })();
+  inflight.set(url,p);
+  p.finally(()=>inflight.delete(url)).catch(()=>{});
+  return p;
+}
+export function cached(url){ const h=cache.get(url); return h?h.data:null; }
