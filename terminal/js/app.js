@@ -1,7 +1,7 @@
 // KRYPTO SHESHA terminal shell: workspaces, command line, function keys, tape, clocks.
-import { subscribe, get, health, errorOf, healthList } from './core/feeds.js?v=54';
-import { start as startAlerts, addRule as alertAdd } from './core/alerts.js?v=54';
-import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=54';
+import { subscribe, get, health, errorOf, healthList } from './core/feeds.js?v=55';
+import { start as startAlerts, addRule as alertAdd } from './core/alerts.js?v=55';
+import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=55';
 
 const SCREENS={
   help:'./screens/help.js', mkt:'./screens/mkt.js', des:'./screens/des.js', gp:'./screens/gp.js',
@@ -345,12 +345,14 @@ function paintStatus(){
     if(sNoteEl){
       const bad=list.filter(f=>f.err&&!f.ok).length;
       const newest=list.length?Math.min(...list.map(f=>f.age==null?1e15:f.age)):null;
-      sNoteEl.textContent=list.length?`${list.length} feeds · newest ${ageText(newest)}${bad?' · '+bad+' failing':''}`:'no feeds on this screen';
+      sNoteEl.textContent=list.length?`${list.length} feed${list.length===1?'':'s'} · newest ${ageText(newest)}${bad?' · '+bad+' failing':''}`:'no feeds on this screen';
     }
   }
 }
 setInterval(paintStatus,1000);
 setTimeout(paintStatus,600);
+// keep the core market feeds warm so the status bar and the tape are always live
+['swaps','funding','oi'].forEach(n=>{ try{ subscribe(n,()=>{}); }catch(e){} });
 
 /* ---------- command-line suggestions ---------- */
 const FNS=[
