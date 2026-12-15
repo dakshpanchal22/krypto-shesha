@@ -1,9 +1,9 @@
 // KRYPTO SHESHA terminal shell: workspaces, command line, function keys, tape, clocks.
-import { subscribe, get, health, errorOf, healthList } from './core/feeds.js?v=79';
-import { start as startAlerts, addRule as alertAdd } from './core/alerts.js?v=79';
-import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=79';
-import * as V from './data/venues.js?v=79';
-import { list as watchList } from './core/watchlist.js?v=79';
+import { subscribe, get, health, errorOf, healthList } from './core/feeds.js?v=80';
+import { start as startAlerts, addRule as alertAdd } from './core/alerts.js?v=80';
+import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=80';
+import * as V from './data/venues.js?v=80';
+import { list as watchList } from './core/watchlist.js?v=80';
 
 const SCREENS={
   help:'./screens/help.js', mkt:'./screens/mkt.js', des:'./screens/des.js', gp:'./screens/gp.js',
@@ -77,8 +77,25 @@ function refreshFades(){
     const more=el.scrollHeight-el.clientHeight>6;
     el.classList.toggle('fade-b',more);
   });
+  if(railEl){
+    const more=railEl.scrollWidth-railEl.clientWidth>4;
+    railEl.classList.toggle('fade-r',more&&!railEl.hidden);
+  }
+}
+/* alerts never cover numbers: reserve the band they sit in */
+function refreshToastDock(){
+  const t=document.querySelector('#alert-toasts');
+  const fk=document.querySelector('.fkeys');
+  const sb=document.querySelector('.sbar');
+  if(!t||!fk) return;
+  const dock=(fk.getBoundingClientRect().height||0)+((sb&&sb.offsetParent)?sb.getBoundingClientRect().height:0)+8;
+  document.documentElement.style.setProperty('--dock',Math.round(dock)+'px');
+  const h=Math.round(t.getBoundingClientRect().height||0);
+  document.documentElement.style.setProperty('--toast-h',h+'px');
+  document.body.classList.toggle('has-toasts',h>4);
 }
 setInterval(refreshFades,1200); setTimeout(refreshFades,900); setTimeout(refreshFades,2600);
+setInterval(refreshToastDock,700); setTimeout(refreshToastDock,600);
 let tapeSig='', tapeEls=new Map();
 function tapeItem(r){
   return `<button class="tape-item" data-sym="${esc(r.sym)}" title="${esc(r.sym)} · click for its security page">`+

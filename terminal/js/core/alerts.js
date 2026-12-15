@@ -1,7 +1,7 @@
 // Local alerts: rules live in the browser, the engine runs while the tab is open.
-import { get } from './feeds.js?v=79';
-import * as V from '../data/venues.js?v=79';
-import { lsGet, lsSet, fmtPrice, fmtCompact, esc } from './util.js?v=79';
+import { get } from './feeds.js?v=80';
+import * as V from '../data/venues.js?v=80';
+import { lsGet, lsSet, fmtPrice, fmtCompact, esc } from './util.js?v=80';
 
 const RULES='ks.alerts', LOG='ks.alertlog';
 const state=new Map();          // rule id -> {armed, lastSign, lastFire, seen}

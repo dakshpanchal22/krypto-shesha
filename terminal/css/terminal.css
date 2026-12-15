@@ -370,7 +370,7 @@ kbd{background:#141a1e;border:1px solid var(--line2);border-bottom-width:2px;pad
 .al-form input:focus{outline:none;border-color:var(--amber)}
 .al-del{background:none;border:0;color:var(--dim);cursor:pointer;font-size:15px;line-height:1;padding:0 4px}
 .al-del:hover{color:var(--down)}
-#alert-toasts{position:fixed;right:14px;bottom:54px;display:flex;flex-direction:column;gap:8px;z-index:80;max-width:min(360px,80vw)}
+#alert-toasts{position:fixed;right:14px;bottom:var(--dock,54px);display:flex;flex-direction:column;gap:8px;z-index:80;max-width:min(360px,80vw)}
 .alert-toast{background:#12171b;border:1px solid var(--amber);border-left-width:3px;padding:8px 10px;display:grid;grid-template-columns:auto 1fr;gap:3px 8px;font-size:11px;color:var(--text);box-shadow:0 8px 28px #000b;cursor:pointer;animation:toast-in .18s ease-out}
 .alert-toast b{color:var(--amber);font-size:10px;letter-spacing:.14em}
 .alert-toast i{grid-column:2;color:var(--dim);font-style:normal;font-size:10px}
@@ -412,5 +412,10 @@ kbd{background:#141a1e;border:1px solid var(--line2);border-bottom-width:2px;pad
 .rail-i:active{background:#1a2228}
 @media(max-width:820px){
   .rail{padding:5px 8px;gap:6px}
-  .rail-i{padding:9px 11px;font-size:11px;min-height:36px;display:inline-flex;align-items:center;touch-action:manipulation}
+  .rail-i{padding:6px 10px;font-size:10.5px;min-height:32px;display:inline-flex;align-items:center;touch-action:manipulation}
 }
+
+/* the workspace gives up the band the alert stack sits in, so alerts never hide numbers */
+body.has-toasts .stage{padding-bottom:calc(var(--toast-h,0px) + 6px)}
+.rail.fade-r{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 20px),transparent);
+  mask-image:linear-gradient(to right,#000 calc(100% - 20px),transparent)}
