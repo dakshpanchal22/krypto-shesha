@@ -1,7 +1,7 @@
-import { subscribe, get } from '../core/feeds.js?v=110';
-import { panel, tile, makeTable } from '../ui/components.js?v=110';
-import { fmtPrice, fmtPct, cls, fmtCompact, esc } from '../core/util.js?v=110';
-import * as V from '../data/venues.js?v=110';
+import { subscribe, get } from '../core/feeds.js?v=111';
+import { panel, tile, makeTable } from '../ui/components.js?v=111';
+import { fmtPrice, fmtPct, cls, fmtCompact, esc } from '../core/util.js?v=111';
+import * as V from '../data/venues.js?v=111';
 
 const SPARK_TTL=300000, sparkCache=new Map(), sparkBusy=new Set();
 function sparkData(sym){ const e=sparkCache.get(sym); return e&&Date.now()-e.at<SPARK_TTL?e.v:null; }
@@ -49,7 +49,9 @@ export default {
     const off=subscribe('spot',rawRows=>{
       if(!rawRows) return;
       /* breadth and the volume table are crypto only: OKX lists tokenised equities and gold beside it */
-      const rows=rawRows.filter(r=>(r.cls||'crypto')==='crypto');
+      /* stablecoin-to-stablecoin pairs are mint and redeem flow, not market activity */
+      const STABLE=new Set(['USDC','USDT','DAI','TUSD','USDD','FDUSD','PYUSD','USDE','USDP','GUSD','LUSD','RLUSD','USDG','USD0','EURT','EURS','EURC','AEUR']);
+      const rows=rawRows.filter(r=>(r.cls||'crypto')==='crypto'&&!STABLE.has(r.sym));
       const sorted=[...rows].sort((a,b)=>b.vol-a.vol);
       const top=sorted.slice(0,60);
       const cols=[
@@ -74,7 +76,7 @@ export default {
         {k:'sym',label:'Symbol',align:'left',fmt:r=>esc(r.sym)},
         {k:'last',label:'Last',fmt:r=>fmtPrice(r.last),mob:false},
         {k:'chg',label:'24h %',fmt:r=>fmtPct(r.chg),cls:r=>cls(r.chg)},
-        {k:'vol',label:'Vol',fmt:r=>fmtCompact(r.vol),mob:false}
+        {k:'vol',label:'Quote Vol',fmt:r=>'$'+fmtCompact(r.vol),mob:false}
       ];
       if(!tableMov) tableMov=makeTable(mov,{cols:mcols,rows:movers,sortKey:null,onSelect:r=>ctx.nav('des',{sym:r.sym})});
       else tableMov.setRows(movers);
