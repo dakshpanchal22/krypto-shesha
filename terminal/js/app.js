@@ -1,6 +1,6 @@
 // KRYPTO SHESHA terminal shell: workspaces, command line, function keys, tape, clocks.
-import { subscribe, get, health, errorOf } from './core/feeds.js?v=9';
-import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=9';
+import { subscribe, get, health, errorOf } from './core/feeds.js?v=10';
+import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=10';
 
 const SCREENS={
   help:'./screens/help.js', mkt:'./screens/mkt.js', des:'./screens/des.js', gp:'./screens/gp.js',
@@ -145,10 +145,18 @@ async function mountPanel(i){
   if(!p.bodyEl) return;
   p.bodyEl.innerHTML='';
   p.bodyEl.removeAttribute('style');
+  if(p.ro){ p.ro.disconnect(); p.ro=null; }
   if(p.metaEl) p.metaEl.textContent='';
   try{
     const mod=await import(`${SCREENS[screen]}?v=${VERSION}`);
     if(!p.bodyEl.isConnected) return;
+    if(window.ResizeObserver){
+      p.ro=new ResizeObserver(entries=>{
+        const r=entries[0].contentRect;
+        p.bodyEl.classList.toggle('compact', r.width<560||r.height<430);
+      });
+      p.ro.observe(p.bodyEl);
+    }
     p.inst=mod.default.mount(p.bodyEl,{
       params:{sym:parsed.sym},
       nav:(id,pr)=>setPanelCmd(i,cmdFor(id,pr)),

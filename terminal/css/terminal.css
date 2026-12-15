@@ -92,6 +92,9 @@ a{color:var(--teal);text-decoration:none}
 .cellmeta{color:var(--dim2);font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46%;flex:0 1 auto}
 .cellbody{display:grid;gap:1px;min-height:0;min-width:0;overflow:hidden;background:var(--line)}
 .cellbody>*{min-height:0;min-width:0}
+.cellbody.compact{grid-template-columns:1fr!important;grid-template-rows:1fr!important;grid-template-areas:none!important}
+.cellbody.compact .p-extra{display:none!important}
+.cellbody.compact .p-main{grid-area:auto!important;min-height:0}
 .celltabs{display:none}
 .lay{display:flex;gap:1px;flex:0 0 auto}
 .lay button{background:#0e1215;border:1px solid var(--line);color:var(--dim);font-size:9px;letter-spacing:.08em;padding:1px 6px;cursor:pointer}
