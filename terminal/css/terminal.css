@@ -317,8 +317,8 @@ kbd{background:#141a1e;border:1px solid var(--line2);border-bottom-width:2px;pad
   .fkeys{grid-template-columns:repeat(7,minmax(0,1fr))}
   .fk{padding:7px 1px 8px;min-height:40px;justify-content:center}
   .fk .n{font-size:9.5px}
-  .tape{height:34px} .tape-track{line-height:34px}
-  .tape-item{padding:7px 9px;font-size:11px;touch-action:manipulation;min-height:34px;display:inline-flex;align-items:center}
+  .tape{height:40px} .tape-track{line-height:40px}
+  .tape-item{padding:9px 10px;font-size:11px;touch-action:manipulation;min-height:40px;display:inline-flex;align-items:center}
   .lay button{padding:6px 7px;font-size:10px;min-width:26px}
   .tape-item:active{background:#1a2228}
   th,td{padding:1px 5px}
