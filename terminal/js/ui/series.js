@@ -36,7 +36,7 @@ export function createSeries(host,{type='line',color='#ff9f1a',fmtY=v=>String(v)
 
     // grid + y labels
     ctx.font='9px ui-monospace,monospace'; ctx.textAlign='left';
-    for(let g=0;g<=3;g++){
+    for(let g=0;g<3;g++){
       const yy=padT+(plotH/3)*g, val=hi-(hi-lo)*(g/3);
       ctx.strokeStyle=GRID; ctx.beginPath(); ctx.moveTo(padL,yy); ctx.lineTo(W-padR,yy); ctx.stroke();
       ctx.fillStyle=AXIS; ctx.fillText(fmtY(val),W-padR+5,yy+3);
@@ -58,7 +58,7 @@ export function createSeries(host,{type='line',color='#ff9f1a',fmtY=v=>String(v)
       pts.forEach((p,i)=>{ const px=padL+cw*i+cw/2; i?ctx.lineTo(px,y(p.v)):ctx.moveTo(px,y(p.v)); });
       ctx.stroke();
       const g=ctx.createLinearGradient(0,padT,0,padT+plotH);
-      g.addColorStop(0,'rgba(255,159,26,.22)'); g.addColorStop(1,'rgba(255,159,26,0)');
+      g.addColorStop(0,'rgba(255,159,26,.14)'); g.addColorStop(1,'rgba(255,159,26,0)');
       ctx.lineTo(padL+cw*(n-1)+cw/2,y(zero?Math.max(lo,0):lo));
       ctx.lineTo(padL+cw/2,y(zero?Math.max(lo,0):lo));
       ctx.closePath(); ctx.fillStyle=g; ctx.fill();
@@ -70,7 +70,8 @@ export function createSeries(host,{type='line',color='#ff9f1a',fmtY=v=>String(v)
     for(let s=0;s<steps;s++){
       const i=Math.floor(s*(n-1)/(steps-1||1));
       const d=new Date(pts[i].t);
-      ctx.fillText(`${d.getDate()}/${d.getMonth()+1}`,padL+cw*i+cw/2,H-4);
+      const lx=Math.min(W-padR-16,Math.max(padL+16,padL+cw*i+cw/2));
+      ctx.fillText(`${d.getDate()}/${d.getMonth()+1}`,lx,H-4);
     }
 
     if(hover!=null&&pts[hover]){
