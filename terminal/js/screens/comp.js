@@ -1,8 +1,8 @@
 // Side-by-side comparison of two to four contracts, one column per symbol.
-import { subscribe, get } from '../core/feeds.js?v=68';
-import { panel } from '../ui/components.js?v=68';
-import { fmtPrice, fmtPct, fmtCompact, cls, esc } from '../core/util.js?v=68';
-import * as V from '../data/venues.js?v=68';
+import { subscribe, get } from '../core/feeds.js?v=69';
+import { panel } from '../ui/components.js?v=69';
+import { fmtPrice, fmtPct, fmtCompact, cls, esc } from '../core/util.js?v=69';
+import * as V from '../data/venues.js?v=69';
 
 const WINDOWS=[['24h','24h'],['7d','7d'],['30d','30d']];
 
@@ -87,9 +87,9 @@ export default {
           ${row('Spread',r=>isFinite(r.spread)?r.spread.toFixed(1)+' bp':'—')}
           ${row('Quote vol',r=>r.vol?'$'+fmtCompact(r.vol):'—',null,true)}
         </tbody></table>`;
-      hEl.innerHTML=`<span class="hint">← → pick a column · ENTER opens that security page · [ ] window ${win} · ${syms.length} contracts</span>`;
+      hEl.innerHTML=`<span class="hint kb">← → pick a column · ENTER opens that security page · [ ] window ${win} · ${syms.length} contracts</span>`;
       const ths=[...tblHost.querySelectorAll('th')].slice(1);
-      ths.forEach((th,i)=>th.onclick=()=>{ cur=i; paint(); });
+      ths.forEach((th,i)=>th.onclick=()=>{ cur=i; paint(); if(window.matchMedia('(max-width:820px)').matches&&syms[i]) ctx.nav('des',{sym:syms[i]}); });
     }
 
     async function loadSparks(){

@@ -219,7 +219,8 @@ table.corr tbody tr:hover td{background:#12181d}
 .chart-legend{position:absolute;top:4px;left:8px;font-size:10px;letter-spacing:.04em;color:var(--dim);pointer-events:none;display:flex;gap:10px;flex-wrap:wrap}
 .chart-legend b{color:var(--text);font-weight:600}
 .tf{display:flex;gap:1px}
-.tf button{background:#0e1215;border:1px solid var(--line);color:var(--dim);font-size:9.5px;letter-spacing:.1em;padding:1px 7px;cursor:pointer}
+.tf button{background:#0e1215;border:1px solid var(--line);color:var(--dim);font-size:9.5px;letter-spacing:.1em;padding:1px 7px;cursor:pointer;text-transform:none}
+.p-tf .panel-hd>span:first-child{text-transform:none}
 .tf button.on{background:var(--amber);color:#08090a;border-color:var(--amber)}
 
 /* order book */
@@ -299,6 +300,8 @@ kbd{background:#141a1e;border:1px solid var(--line2);border-bottom-width:2px;pad
   .scr-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
   .hide-m{display:none!important}
   .qs-m{display:inline}
+  .kb{display:none!important}
+  .al-del{width:32px;height:32px;font-size:16px;line-height:1}
   .sug{max-height:44vh}
   .sug-i{grid-template-columns:1fr;gap:0;padding:4px 8px}
   .sug-i span{font-size:9.5px;letter-spacing:.1em}

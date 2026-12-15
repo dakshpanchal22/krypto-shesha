@@ -1,8 +1,8 @@
-import { subscribe, get } from '../core/feeds.js?v=68';
-import { panel, tile, kv } from '../ui/components.js?v=68';
-import { createChart } from '../ui/chart.js?v=68';
-import { fmtPrice, fmtPct, fmtCompact, fmtNum, cls, esc, pctChange } from '../core/util.js?v=68';
-import * as V from '../data/venues.js?v=68';
+import { subscribe, get } from '../core/feeds.js?v=69';
+import { panel, tile, kv } from '../ui/components.js?v=69';
+import { createChart } from '../ui/chart.js?v=69';
+import { fmtPrice, fmtPct, fmtCompact, fmtNum, cls, esc, pctChange } from '../core/util.js?v=69';
+import * as V from '../data/venues.js?v=69';
 
 export default {
   id:'des', title:'SECURITY DESCRIPTION',
@@ -39,7 +39,7 @@ export default {
         </div>
         <div class="d-chips">${[['GP','chart','gp'],['BOOK','depth','book'],['FLOW','order flow','flow'],['OPT','options','opt'],['DERIV','funding','deriv']]
           .map(([m,d,id])=>`<button class="chip" data-screen="${id}">${m} <i>${d}</i></button>`).join('')}
-          <span class="hint" style="align-self:center;margin-left:4px">ENTER on a chip opens it for ${esc(sym)}</span></div>`;
+          <span class="hint kb" style="align-self:center;margin-left:4px">ENTER on a chip opens it for ${esc(sym)}</span></div>`;
       head.querySelectorAll('.chip').forEach(b=>b.onclick=()=>ctx.nav(b.dataset.screen,{sym}));
       facts.innerHTML=kv([
         ['Rank',cg.rank?`#${cg.rank}`:'—'],

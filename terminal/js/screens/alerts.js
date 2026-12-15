@@ -1,6 +1,6 @@
-import { panel } from '../ui/components.js?v=68';
-import { fmtPrice, esc, hhmmss, ago } from '../core/util.js?v=68';
-import { rules, logEntries, addRule, removeRule, clearLog, ruleState } from '../core/alerts.js?v=68';
+import { panel } from '../ui/components.js?v=69';
+import { fmtPrice, esc, hhmmss, ago } from '../core/util.js?v=69';
+import { rules, logEntries, addRule, removeRule, clearLog, ruleState } from '../core/alerts.js?v=69';
 
 const KIND={price:'PRICE',funding:'FUNDING FLIP',fundlevel:'FUNDING LEVEL',vol:'VOLUME',print:'BIG PRINT',oi:'OPEN INTEREST',basis:'BASIS',move:'24H MOVE'};
 
@@ -17,7 +17,7 @@ export default {
           <button class="go" type="submit">ADD</button>
         </form>
         <div id="al-list" class="tbl-scroll" aria-label="alert rules"></div>
-        <div class="hint" style="padding:2px 8px">Tab to the rules, up/down to pick, DEL to remove</div>`}),
+        <div class="hint kb" style="padding:2px 8px">Tab to the rules, up/down to pick, DEL to remove</div>`}),
       panel({title:'ALERT LOG',src:'fires while the terminal is open',inner:'<div id="al-log" class="tbl-scroll"></div>'})
     ].join('');
     host.querySelectorAll('.panel').forEach((p,i)=>{ p.classList.add(i===0?'p-main':'p-extra'); p.style.gridArea=['rules','log'][i]; });

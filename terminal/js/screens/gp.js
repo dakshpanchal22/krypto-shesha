@@ -1,10 +1,11 @@
-import { subscribe, get } from '../core/feeds.js?v=68';
-import { panel, kv } from '../ui/components.js?v=68';
-import { createChart } from '../ui/chart.js?v=68';
-import { fmtPrice, fmtPct, fmtCompact, cls, esc, pctChange } from '../core/util.js?v=68';
-import * as V from '../data/venues.js?v=68';
+import { subscribe, get } from '../core/feeds.js?v=69';
+import { panel, kv } from '../ui/components.js?v=69';
+import { createChart } from '../ui/chart.js?v=69';
+import { fmtPrice, fmtPct, fmtCompact, cls, esc, pctChange } from '../core/util.js?v=69';
+import * as V from '../data/venues.js?v=69';
 
 const TFS=[['1m','1m'],['5m','5m'],['15m','15m'],['1h','1h'],['4h','4h'],['1d','1d']];
+const TFWORD={'1m':'1 MIN','5m':'5 MIN','15m':'15 MIN','1h':'1 HOUR','4h':'4 HOUR','1d':'1 DAY'};
 
 export default {
   id:'gp', title:'GRAPH',
@@ -15,7 +16,7 @@ export default {
     host.style.gridTemplateRows='auto 1fr';
     host.style.gridTemplateAreas='"tf rail" "chart rail"';
     host.innerHTML=[
-      panel({title:`${sym}-USDT · ${tf.toUpperCase()}`,src:'okx candles',inner:'<div class="pad" id="g-tf"></div>',cls:'p-tf'}),
+      panel({title:`${sym}-USDT · ${tf}`,src:'okx candles',inner:'<div class="pad" id="g-tf"></div>',cls:'p-tf'}),
       panel({title:'GRAPH',src:'',inner:'<div class="chart-wrap" id="g-chart"></div>'}),
       panel({title:'LEVELS',src:'live',inner:'<div class="pad" id="g-rail"></div>'})
     ].join('');
@@ -25,8 +26,8 @@ export default {
     let candles=[];
 
     function paintTf(){
-      tfHost.innerHTML=`<div class="tf">${TFS.map(([k,l])=>`<button data-tf="${k}" class="${k===tf?'on':''}">${l.toUpperCase()}</button>`).join('')}
-        <span class="hint" style="margin-left:10px">SPACE or [ ] cycles timeframe · ← → walk the bars · ESC leaves the cursor</span></div>`;
+      tfHost.innerHTML=`<div class="tf">${TFS.map(([k,l])=>`<button data-tf="${k}" class="${k===tf?'on':''}">${l}</button>`).join('')}
+        <span class="hint kb" style="margin-left:10px">SPACE or [ ] cycles timeframe · ← → walk the bars · ESC leaves the cursor</span></div>`;
       tfHost.querySelectorAll('button').forEach(b=>b.onclick=()=>{ tf=b.dataset.tf; paintTf(); load(); });
     }
     async function load(){
@@ -34,7 +35,7 @@ export default {
         candles=await V.okxCandles(inst,tf,300);
         chart.setData(candles);
         paintRail();
-        host.querySelector('.p-tf .panel-hd span').textContent=`${sym}-USDT · ${tf.toUpperCase()}`;
+        host.querySelector('.p-tf .panel-hd span').textContent=`${sym}-USDT · ${tf}`;
       }catch(e){ host.querySelector('#g-chart').innerHTML='<div class="empty err">candles unavailable</div>'; }
     }
     function paintRail(){
@@ -96,7 +97,7 @@ export default {
         const i=TFS.findIndex(t=>t[0]===tf);
         tf=TFS[(i+step+TFS.length)%TFS.length][0];
         paintTf(); load();
-        ctx.meta(`GP ${sym} · ${tf.toUpperCase()} · space or [ ] cycles timeframe`);
+        ctx.meta(`GP ${sym} · ${TFWORD[tf]||tf} bars · space or [ ] cycles timeframe`);
         return true;
       }};
   }
