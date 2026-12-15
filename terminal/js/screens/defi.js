@@ -1,6 +1,6 @@
-import { subscribe } from '../core/feeds.js?v=103';
-import { panel, tile, makeTable } from '../ui/components.js?v=103';
-import { fmtCompact, esc } from '../core/util.js?v=103';
+import { subscribe } from '../core/feeds.js?v=104';
+import { panel, tile, makeTable } from '../ui/components.js?v=104';
+import { fmtCompact, esc } from '../core/util.js?v=104';
 
 export default {
   id:'defi', title:'DEFI — CHAIN TVL',

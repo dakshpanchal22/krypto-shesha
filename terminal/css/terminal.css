@@ -482,6 +482,15 @@ body.has-toasts .stage{padding-bottom:calc(var(--toast-h,0px) + 14px)}
   #dv-tbl,#d-tape,#b-tape{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 16px),transparent 100%);mask-image:linear-gradient(to bottom,#000 calc(100% - 16px),transparent 100%)}
 }
 
+/* phone: the screen bar is thumb-sized, not a row of 17px chips */
+@media(max-width:820px){
+  .scrn-bar{padding:5px 7px;gap:6px}
+  .scrn-bar input{flex:1 1 120px;min-width:0;height:32px;font-size:11.5px;padding:0 8px}
+  .scrn-bar .chip{min-height:32px;padding:0 10px;font-size:10px;display:inline-flex;align-items:center}
+  .scrn-chips{gap:5px}
+  .cellbody.compact .scrn-bar input{flex:1 1 100px;font-size:11px;padding:0 7px;height:32px}
+  .cellbody.compact .chip{font-size:9.5px;padding:0 8px;min-height:30px}
+}
 /* phone: a panel title truncates before its source label is clipped */
 @media(max-width:820px){
   .panel-hd{gap:6px}
