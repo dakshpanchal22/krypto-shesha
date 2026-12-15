@@ -1,6 +1,6 @@
-import { panel } from '../ui/components.js?v=81';
-import { fmtPrice, esc, hhmmss, ago } from '../core/util.js?v=81';
-import { rules, logEntries, addRule, removeRule, clearLog, ruleState } from '../core/alerts.js?v=81';
+import { panel } from '../ui/components.js?v=82';
+import { fmtPrice, esc, hhmmss, ago } from '../core/util.js?v=82';
+import { rules, logEntries, addRule, removeRule, clearLog, ruleState } from '../core/alerts.js?v=82';
 
 const KIND={price:'PRICE',funding:'FUNDING FLIP',fundlevel:'FUNDING LEVEL',vol:'VOLUME',print:'BIG PRINT',oi:'OPEN INTEREST',basis:'BASIS',move:'24H MOVE'};
 

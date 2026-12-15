@@ -1,9 +1,9 @@
 // KRYPTO SHESHA terminal shell: workspaces, command line, function keys, tape, clocks.
-import { subscribe, get, health, errorOf, healthList } from './core/feeds.js?v=81';
-import { start as startAlerts, addRule as alertAdd } from './core/alerts.js?v=81';
-import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=81';
-import * as V from './data/venues.js?v=81';
-import { list as watchList } from './core/watchlist.js?v=81';
+import { subscribe, get, health, errorOf, healthList } from './core/feeds.js?v=82';
+import { start as startAlerts, addRule as alertAdd } from './core/alerts.js?v=82';
+import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=82';
+import * as V from './data/venues.js?v=82';
+import { list as watchList } from './core/watchlist.js?v=82';
 
 const SCREENS={
   help:'./screens/help.js', mkt:'./screens/mkt.js', des:'./screens/des.js', gp:'./screens/gp.js',
@@ -414,7 +414,7 @@ function paintQuote(){
     `<button class="qs-sym" data-sym="${esc(sym)}" title="open ${esc(sym)} security page">${esc(sym)}</button>`,
     cell('LAST',ref?fmtPrice(ref.last):'-'),
     cell('24H',ref?fmtPct(ref.chg):'-',ref?cls(ref.chg):''),
-    cell('<span class="hide-m">1M CANDLE</span><span class="qs-m">1M CNDL</span>',isFinite(q1m)?fmtPct(q1m):'-',isFinite(q1m)?cls(q1m):''),
+    cell('<span class="hide-m">1M CANDLE</span><span class="qs-m">1M CNDL</span>',isFinite(q1m)?fmtPct(q1m,3):'-',isFinite(q1m)?cls(q1m):''),
     cell('<span class="hide-m">FUND 8H</span><span class="qs-m">FUND</span>',isFinite(rate)?rate.toFixed(4)+'%':'-',isFinite(rate)?cls(rate):''),
     `<span class="hide-m">${cell('SPREAD',isFinite(spread)?spread.toFixed(1)+' bp':'-')}</span>`,
     `<span class="hide-m">${cell('VENUE',swap?'OKX PERP':'OKX SPOT')}</span>`
@@ -693,6 +693,13 @@ function suggest(){
 }
 function sugRows(){ return [...sugEl.querySelectorAll('.sug-i')]; }
 function selRow(){ return sugEl.querySelector('.sug-i.sel'); }
+function paintPlaceholder(){
+  cmdEl.placeholder = innerWidth<=820
+    ? '/ command  ·  BTC GP  ·  MKT'
+    : '/ to search everything   ·   BTC GP   ·   MKT   ·   F1-F12';
+}
+paintPlaceholder();
+addEventListener('resize',paintPlaceholder);
 cmdEl.addEventListener('input',suggest);
 cmdEl.addEventListener('focus',()=>{ if(cmdEl.value.trim()) suggest(); });
 cmdEl.addEventListener('keydown',e=>{
