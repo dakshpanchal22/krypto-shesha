@@ -1,9 +1,9 @@
 // KRYPTO SHESHA terminal shell: workspaces, command line, function keys, tape, clocks.
-import { subscribe, get, health, errorOf, healthList } from './core/feeds.js?v=88';
-import { start as startAlerts, addRule as alertAdd } from './core/alerts.js?v=88';
-import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=88';
-import * as V from './data/venues.js?v=88';
-import { list as watchList } from './core/watchlist.js?v=88';
+import { subscribe, get, health, errorOf, healthList } from './core/feeds.js?v=89';
+import { start as startAlerts, addRule as alertAdd } from './core/alerts.js?v=89';
+import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=89';
+import * as V from './data/venues.js?v=89';
+import { list as watchList } from './core/watchlist.js?v=89';
 
 const SCREENS={
   help:'./screens/help.js', mkt:'./screens/mkt.js', des:'./screens/des.js', gp:'./screens/gp.js',
