@@ -1,7 +1,7 @@
 // Adapters: every function returns normalized plain objects. All endpoints are public
 // and CORS-enabled, so the terminal talks to exchanges straight from the browser.
-import { getJSON } from '../core/net.js?v=20';
-import { normalizeSymbol } from '../core/util.js?v=20';
+import { getJSON } from '../core/net.js?v=21';
+import { normalizeSymbol } from '../core/util.js?v=21';
 
 const OKX='https://www.okx.com';
 const GATE='https://api.gateio.ws/api/v4';
@@ -59,6 +59,10 @@ export async function okxSwaps(){
     out.push({sym:r.instId.replace('-USDT-SWAP',''), inst:r.instId, last, chg:open>0?(last/open-1)*100:0, vol:+(r.volCcy24h||0)});
   }
   return out;
+}
+export async function okxFundingHistory(inst,limit=100){
+  const d=await getJSON(`${OKX}/api/v5/public/funding-rate-history?instId=${inst}&limit=${limit}`,{ttl:300000});
+  return (d.data||[]).map(r=>({t:+r.fundingTime,rate:+r.fundingRate,realized:+(r.realizedRate||r.fundingRate)})).sort((a,b)=>a.t-b.t);
 }
 export async function okxOpenInterest(){
   const d=await getJSON(OKX+'/api/v5/public/open-interest?instType=SWAP',{ttl:60000});
