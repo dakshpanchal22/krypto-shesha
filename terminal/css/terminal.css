@@ -454,3 +454,6 @@ body.has-toasts .stage{padding-bottom:calc(var(--toast-h,0px) + 14px)}
 @media(max-width:820px){
   #dv-tbl,#d-tape,#b-tape{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 16px),transparent 100%);mask-image:linear-gradient(to bottom,#000 calc(100% - 16px),transparent 100%)}
 }
+
+/* a tape that runs past its panel fades instead of slicing a print */
+#b-tape,#d-tape{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 18px),transparent 100%);mask-image:linear-gradient(to bottom,#000 calc(100% - 18px),transparent 100%)}
