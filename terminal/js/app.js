@@ -1,7 +1,7 @@
 // KRYPTO SHESHA terminal shell: workspaces, command line, function keys, tape, clocks.
-import { subscribe, get, health, errorOf } from './core/feeds.js?v=36';
-import { start as startAlerts, addRule as alertAdd } from './core/alerts.js?v=36';
-import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=36';
+import { subscribe, get, health, errorOf } from './core/feeds.js?v=37';
+import { start as startAlerts, addRule as alertAdd } from './core/alerts.js?v=37';
+import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=37';
 
 const SCREENS={
   help:'./screens/help.js', mkt:'./screens/mkt.js', des:'./screens/des.js', gp:'./screens/gp.js',
