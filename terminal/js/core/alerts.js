@@ -1,7 +1,7 @@
 // Local alerts: rules live in the browser, the engine runs while the tab is open.
-import { get } from './feeds.js?v=97';
-import * as V from '../data/venues.js?v=97';
-import { lsGet, lsSet, fmtPrice, fmtCompact, esc } from './util.js?v=97';
+import { get } from './feeds.js?v=98';
+import * as V from '../data/venues.js?v=98';
+import { lsGet, lsSet, fmtPrice, fmtCompact, esc } from './util.js?v=98';
 
 const RULES='ks.alerts', LOG='ks.alertlog';
 const state=new Map();          // rule id -> {armed, lastSign, lastFire, seen}
@@ -173,12 +173,14 @@ export function addRule(text){
 function toast(entry){
   let host=document.getElementById('alert-toasts');
   if(!host){ host=document.createElement('div'); host.id='alert-toasts'; document.body.appendChild(host); }
+  const phone=window.matchMedia('(max-width:820px)').matches;
+  if(phone) host.innerHTML='';          /* one alert at a time on a phone: the log holds the rest */
   const el=document.createElement('div');
   el.className='alert-toast';
   el.innerHTML=`<b>ALERT</b><span>${esc(entry.text)}</span><i>${entry.clock}</i>`;
   host.appendChild(el);
   setTimeout(()=>{ el.classList.add('out'); setTimeout(()=>el.remove(),400); },9000);
-  el.onclick=()=>el.remove();
+  el.onclick=()=>{ el.remove(); if(phone) location.hash='#alerts'; };
 }
 
 function fire(rule,text){
