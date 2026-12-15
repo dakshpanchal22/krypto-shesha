@@ -1,4 +1,4 @@
-import { panel } from '../ui/components.js?v=23';
+import { panel } from '../ui/components.js?v=24';
 
 const KEYS=[
   ['F1','HELP','this page'],['F2','MKT','market monitor'],['F3','DES','security description'],
