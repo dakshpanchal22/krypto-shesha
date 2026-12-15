@@ -1,7 +1,7 @@
 // KRYPTO SHESHA terminal shell: workspaces, command line, function keys, tape, clocks.
-import { subscribe, get, health, errorOf } from './core/feeds.js?v=25';
-import { start as startAlerts, addRule as alertAdd } from './core/alerts.js?v=25';
-import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=25';
+import { subscribe, get, health, errorOf } from './core/feeds.js?v=26';
+import { start as startAlerts, addRule as alertAdd } from './core/alerts.js?v=26';
+import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=26';
 
 const SCREENS={
   help:'./screens/help.js', mkt:'./screens/mkt.js', des:'./screens/des.js', gp:'./screens/gp.js',
@@ -123,6 +123,16 @@ function setMeta(text){
   if(p&&p.metaEl) p.metaEl.textContent=text||'';
   if(state.panels.length===1) scrMeta.textContent=text||'';
   else scrMeta.textContent=`${state.panels.length} panels · click a panel to address it · WS 1/2/4/6 changes layout`;
+}
+function focusPanel(i){
+  const n=state.panels.length;
+  if(!n) return;
+  const idx=((i%n)+n)%n;
+  setActive(idx);
+  const p=state.panels[idx];
+  if(!p||!p.el) return;
+  const t=p.el.querySelector('[data-kbd]')||p.el.querySelector('.ccmd input');
+  if(t) t.focus();
 }
 function setActive(i){
   if(i<0||i>=state.panels.length) return;
@@ -417,13 +427,111 @@ cmdEl.addEventListener('keydown',e=>{
   if(e.key==='Escape'){ cmdEl.value=''; hideSug(); cmdEl.blur(); }
 });
 
+/* ---------- universal search: contracts, functions, screens ---------- */
+const palEl=document.createElement('div');
+palEl.id='pal'; palEl.hidden=true;
+palEl.innerHTML=`<div class="pal-box">
+  <div class="pal-hd"><span>SEARCH EVERYTHING</span><span>contracts · functions · screens</span></div>
+  <input id="pal-in" placeholder="BTC   ·   GRAPH   ·   SOL FUNDING   ·   WATCH   ·   ALRT" spellcheck="false" autocomplete="off" aria-label="search everything"/>
+  <div id="pal-list"></div>
+  <div class="pal-foot"><span>↑↓ move</span><span>ENTER open</span><span>ESC close</span></div>
+</div>`;
+document.body.appendChild(palEl);
+const palIn=palEl.querySelector('#pal-in'), palList=palEl.querySelector('#pal-list');
+let palItems=[], palSel=0;
+
+function fuzzyScore(q,t){
+  const T=String(t==null?'':t).toUpperCase(), Q=String(q==null?'':q).toUpperCase();
+  if(!Q) return 0;
+  if(T===Q) return 1000;
+  if(T.startsWith(Q)) return 900-T.length;
+  const i=T.indexOf(Q);
+  if(i>=0) return 700-i*2;
+  let ti=0, sc=0;
+  for(const ch of Q){
+    const j=T.indexOf(ch,ti);
+    if(j<0) return -1;
+    sc+=(j===ti?8:1); ti=j+1;
+  }
+  return 200+sc;
+}
+function palBuild(q){
+  const out=[];
+  const spot=get('spot')||[], swaps=get('swaps')||[];
+  const sm=new Map(spot.map(r=>[r.sym,r])), wm=new Map(swaps.map(r=>[r.sym,r]));
+  const syms=[...new Set([...swaps.map(r=>r.sym),...spot.map(r=>r.sym)])];
+  const parts=String(q||'').trim().toUpperCase().split(/\s+/).filter(Boolean);
+  if(parts.length>1){
+    const sym=parts[0], rest=parts.slice(1).join(' ');
+    if(syms.includes(sym)){
+      for(const f of SYM_FNS){
+        const sc=Math.max(fuzzyScore(rest,f.m),fuzzyScore(rest,f.t));
+        if(sc>0) out.push({k:'COMMAND',label:`${sym} ${f.m}`,sub:f.t,cmd:`${sym} ${f.m}`,score:1500+sc});
+      }
+    }
+  }
+  for(const f of FNS){
+    const sc=Math.max(fuzzyScore(q,f.m),fuzzyScore(q,f.t));
+    if(sc>0) out.push({k:'FUNCTION',label:f.m,sub:f.t,cmd:f.m,score:sc});
+  }
+  for(const s of syms){
+    const sc=fuzzyScore(q,s);
+    if(sc<=0) continue;
+    const sp=sm.get(s), sw=wm.get(s);
+    const px=sp?sp.last:(sw?sw.last:NaN), ch=sp?sp.chg:(sw?sw.chg:NaN);
+    out.push({k:'CONTRACT',label:s,sub:`${isFinite(px)?fmtPrice(px):''}${isFinite(ch)?'  '+fmtPct(ch):''}${sp?'':'  PERP'}`,cmd:`${s} DES`,score:sc});
+  }
+  out.sort((a,b)=>b.score-a.score);
+  return out.slice(0,40);
+}
+function palRender(){
+  if(!palItems.length){ palList.innerHTML='<div class="pal-empty">no match · try a contract, a function like GP, or a screen like ALRT</div>'; return; }
+  let last='';
+  palList.innerHTML=palItems.map((it,i)=>{
+    const head=it.k!==last?`<div class="pal-grp">${it.k}</div>`:'';
+    last=it.k;
+    return head+`<div class="pal-i${i===palSel?' sel':''}" data-i="${i}"><b>${esc(it.label)}</b><span>${esc(it.sub||'')}</span><em>${esc(it.cmd)}</em></div>`;
+  }).join('');
+  const sel=palList.querySelector('.pal-i.sel');
+  if(sel) sel.scrollIntoView({block:'nearest'});
+  palList.querySelectorAll('.pal-i').forEach(d=>d.onclick=()=>palPick(+d.dataset.i));
+}
+function palPick(i){
+  const it=palItems[i];
+  if(!it) return;
+  palClose();
+  run(it.cmd);
+}
+function palOpen(seed){
+  palEl.hidden=false;
+  palIn.value=seed||'';
+  palItems=palBuild(palIn.value); palSel=0; palRender();
+  palIn.focus(); palIn.select();
+}
+function palClose(){ palEl.hidden=true; palIn.value=''; palList.innerHTML=''; palItems=[]; }
+palIn.addEventListener('input',()=>{ palItems=palBuild(palIn.value); palSel=0; palRender(); });
+palIn.addEventListener('keydown',e=>{
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+    e.preventDefault();
+    if(!palItems.length) return;
+    palSel=(palSel+(e.key==='ArrowDown'?1:-1)+palItems.length)%palItems.length;
+    palRender(); return;
+  }
+  if(e.key==='Enter'){ e.preventDefault(); palPick(palSel); return; }
+  if(e.key==='Escape'){ e.preventDefault(); palClose(); return; }
+});
+palEl.addEventListener('mousedown',e=>{ if(e.target===palEl) palClose(); });
+
 /* global keys */
 document.addEventListener('keydown',e=>{
   const inField=e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA';
   const fk=/^F([1-9]|1[0-2])$/.exec(e.key);
   if(fk){ e.preventDefault(); screenForActive(FKEYS[+fk[1]-1][2]); return; }
-  if(e.altKey&&/^[1-6]$/.test(e.key)){ e.preventDefault(); setActive(+e.key-1); const p=state.panels[state.active]; p.el&&p.el.querySelector('.ccmd input').focus(); return; }
-  if(e.key==='/'&&!inField){ e.preventDefault(); cmdEl.focus(); return; }
+  if(e.altKey&&/^[1-6]$/.test(e.key)){ e.preventDefault(); focusPanel(+e.key-1); return; }
+  if(e.altKey&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){ e.preventDefault(); focusPanel(state.active+(e.key==='ArrowRight'?1:-1)); return; }
+  if(e.altKey&&e.key.toLowerCase()==='l'){ e.preventDefault(); const o=LAYOUTS; setLayout(o[(o.indexOf(state.layout)+1)%o.length]); setMeta(`workspace ${state.layout} panels · alt-L cycles`); return; }
+  if(!palEl.hidden&&e.key==='Escape'){ e.preventDefault(); palClose(); return; }
+  if((e.key==='/'||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'))&&!inField){ e.preventDefault(); palOpen(''); return; }
   if(e.key==='Escape'&&!inField){ cmdEl.focus(); return; }
   if(inField) return;
   const active=state.panels[state.active];

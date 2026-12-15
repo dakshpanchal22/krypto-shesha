@@ -1,6 +1,6 @@
-import { subscribe } from '../core/feeds.js?v=25';
-import { panel } from '../ui/components.js?v=25';
-import { ago, esc } from '../core/util.js?v=25';
+import { subscribe } from '../core/feeds.js?v=26';
+import { panel } from '../ui/components.js?v=26';
+import { ago, esc } from '../core/util.js?v=26';
 
 export default {
   id:'news', title:'NEWS WIRES',
@@ -14,25 +14,56 @@ export default {
     ].join('');
     host.querySelectorAll('.panel').forEach((p,i)=>{ p.classList.add([0].includes(i)?'p-main':'p-extra'); p.style.gridArea=['list','detail'][i]; });
     const list=host.querySelector('#n-list'), detail=host.querySelector('#n-detail');
-    let items=[];
+    let items=[], cur=null;
+    list.tabIndex=0; list.dataset.kbd='list'; list.classList.add('kbd');
+    function markCur(){
+      const els=[...list.querySelectorAll('.news-item')];
+      els.forEach((el,i)=>el.classList.toggle('cur',i===cur));
+      if(cur!=null&&els[cur]) els[cur].scrollIntoView({block:'nearest'});
+    }
+    function select(i){
+      const it=items[i];
+      if(!it) return;
+      cur=i; markCur();
+      detail.innerHTML=`<div class="news-src">${esc(it.src)}</div>
+        <div style="font-size:14px;line-height:1.4;margin:6px 0 8px">${esc(it.title)}</div>
+        <div class="hint" style="margin-bottom:10px">${new Date(it.ts).toLocaleString('en-GB')} · ${ago(it.ts)} ago</div>
+        <div style="font-size:11.5px;line-height:1.7;color:#b9c2c8">${esc(it.desc||'No summary in the feed.')}</div>
+        <div style="margin-top:14px"><a href="${esc(it.link)}" target="_blank" rel="noopener">OPEN FULL STORY →</a></div>`;
+    }
     function paint(){
       list.innerHTML=items.slice(0,60).map((it,i)=>`<div class="news-item" data-i="${i}">
         <div class="news-src">${esc(it.src)}</div>
         <div><div class="news-hl">${esc(it.title)}</div><div class="news-time">${ago(it.ts)} ago</div></div></div>`).join('')
         || '<div class="empty">no stories returned</div>';
-      list.querySelectorAll('.news-item').forEach(el=>el.onclick=()=>{
-        list.querySelectorAll('.news-item').forEach(x=>x.style.background='');
-        el.style.background='#151b20';
-        const it=items[+el.dataset.i];
-        detail.innerHTML=`<div class="news-src">${esc(it.src)}</div>
-          <div style="font-size:14px;line-height:1.4;margin:6px 0 8px">${esc(it.title)}</div>
-          <div class="hint" style="margin-bottom:10px">${new Date(it.ts).toLocaleString('en-GB')} · ${ago(it.ts)} ago</div>
-          <div style="font-size:11.5px;line-height:1.7;color:#b9c2c8">${esc(it.desc||'No summary in the feed.')}</div>
-          <div style="margin-top:14px"><a href="${esc(it.link)}" target="_blank" rel="noopener">OPEN FULL STORY →</a></div>`;
-      });
+      list.querySelectorAll('.news-item').forEach(el=>el.onclick=()=>select(+el.dataset.i));
+      if(cur!=null) markCur();
       ctx.meta(`${items.length} stories · newest ${items[0]?ago(items[0].ts)+' ago':''}`);
     }
+    list.addEventListener('keydown',e=>{
+      if(!items.length) return;
+      if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+        e.preventDefault(); e.stopPropagation();
+        cur = cur==null ? 0 : Math.max(0,Math.min(items.length-1,cur+(e.key==='ArrowDown'?1:-1)));
+        select(cur); return;
+      }
+      if(e.key==='Enter'&&cur!=null){
+        e.preventDefault(); e.stopPropagation();
+        const it=items[cur];
+        if(it&&it.link) window.open(it.link,'_blank','noopener');
+        return;
+      }
+    });
     const off=subscribe('news',d=>{ if(d&&d.length){ items=d; paint(); } });
-    return {destroy(){ off(); }};
+    return {destroy(){ off(); },
+      onKey(e){
+        if(!items.length) return false;
+        if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+          cur = cur==null ? 0 : Math.max(0,Math.min(items.length-1,cur+(e.key==='ArrowDown'?1:-1)));
+          select(cur); return true;
+        }
+        if(e.key==='Enter'&&cur!=null){ const it=items[cur]; if(it&&it.link) window.open(it.link,'_blank','noopener'); return true; }
+        return false;
+      }};
   }
 };

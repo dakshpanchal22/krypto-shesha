@@ -1,10 +1,21 @@
-import { panel } from '../ui/components.js?v=25';
+import { panel } from '../ui/components.js?v=26';
 
 const KEYS=[
   ['F1','HELP','this page'],['F2','MKT','market monitor'],['F3','DES','security description'],
   ['F4','GP','chart'],['F5','BOOK','order book & tape'],['F6','DERIV','perps, funding, OI'],
   ['F7','OPT','deribit options'],['F8','NEWS','news wires'],['F9','SCRN','screener'],
   ['F10','WATCH','watchlist'],['F11','DEFI','chain TVL'],['F12','MACRO','sentiment & on-chain']
+];
+const NAVKEYS=[
+  ['/  or  ctrl-K','search every contract, function and screen'],
+  ['↑ ↓','move the row cursor inside a focused table'],
+  ['ENTER','open the highlighted row or result'],
+  ['W','add or remove the highlighted row from the watchlist'],
+  ['ALT ← →','jump between workspace panels'],
+  ['ALT 1-6','address a panel by number'],
+  ['ALT L','cycle workspace size 1 / 2 / 4 / 6'],
+  ['SPACE','cycle the chart timeframe (on GP)'],
+  ['DEL','remove the highlighted alert rule (on ALRT)']
 ];
 const CMDS=[
   ['BTC GP','chart for BTC'],['BTC DES','security page'],['BOOK ETH','depth for ETH'],
@@ -34,8 +45,11 @@ export default {
       panel({title:'FUNCTION KEYS',src:'',inner:`<div class="pad">${KEYS.map(([k,n,d])=>
         `<div style="display:grid;grid-template-columns:34px 52px 1fr;gap:8px;font-size:11.5px;padding:2px 0">
           <kbd>${k}</kbd><span class="amber">${n}</span><span class="dim">${d}</span></div>`).join('')}
-        <div class="hint" style="margin-top:12px;line-height:1.8">Press <kbd>/</kbd> or <kbd>Esc</kbd> to jump to the command line.
-        <kbd>Enter</kbd> runs a command. <kbd>↑</kbd><kbd>↓</kbd> walk your history.</div></div>`}),
+        <div class="hint" style="margin-top:12px;line-height:1.8">Type any letter to jump to the command line.
+        <kbd>Enter</kbd> runs a command. <kbd>↑</kbd><kbd>↓</kbd> walk your history. <kbd>Tab</kbd> completes.</div>
+        <div class="hint" style="margin:14px 0 4px;letter-spacing:.18em;color:var(--amber-dim)">NO MOUSE NEEDED</div>
+        ${NAVKEYS.map(([k,d])=>`<div style="display:grid;grid-template-columns:104px 1fr;gap:8px;font-size:11px;padding:2px 0">
+          <kbd>${k}</kbd><span class="dim">${d}</span></div>`).join('')}</div>`}),
       panel({title:'COMMANDS',src:'mnemonic, bloomberg style',inner:`<div class="pad">${CMDS.map(([c,d])=>
         `<div style="display:grid;grid-template-columns:110px 1fr;gap:8px;font-size:11.5px;padding:2px 0">
           <span class="amber">${c}</span><span class="dim">${d}</span></div>`).join('')}

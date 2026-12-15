@@ -1,8 +1,8 @@
-import { subscribe, get } from '../core/feeds.js?v=25';
-import { panel, kv } from '../ui/components.js?v=25';
-import { createChart } from '../ui/chart.js?v=25';
-import { fmtPrice, fmtPct, fmtCompact, cls, esc, pctChange } from '../core/util.js?v=25';
-import * as V from '../data/venues.js?v=25';
+import { subscribe, get } from '../core/feeds.js?v=26';
+import { panel, kv } from '../ui/components.js?v=26';
+import { createChart } from '../ui/chart.js?v=26';
+import { fmtPrice, fmtPct, fmtCompact, cls, esc, pctChange } from '../core/util.js?v=26';
+import * as V from '../data/venues.js?v=26';
 
 const TFS=[['1m','1m'],['5m','5m'],['15m','15m'],['1h','1h'],['4h','4h'],['1d','1d']];
 
@@ -26,7 +26,7 @@ export default {
 
     function paintTf(){
       tfHost.innerHTML=`<div class="tf">${TFS.map(([k,l])=>`<button data-tf="${k}" class="${k===tf?'on':''}">${l.toUpperCase()}</button>`).join('')}
-        <span class="hint" style="margin-left:10px">SPACE cycles timeframe · type a symbol + GP to switch asset</span></div>`;
+        <span class="hint" style="margin-left:10px">SPACE or [ ] cycles timeframe · type a symbol + GP to switch asset</span></div>`;
       tfHost.querySelectorAll('button').forEach(b=>b.onclick=()=>{ tf=b.dataset.tf; paintTf(); load(); });
     }
     async function load(){
@@ -72,8 +72,13 @@ export default {
     ctx.meta(`GP ${sym} · ${tf} · ${candles.length||300} bars from OKX`);
     return {destroy(){ off(); chart.destroy(); },
       onKey(e){
-        if(e.code==='Space'){ const i=TFS.findIndex(t=>t[0]===tf); tf=TFS[(i+1)%TFS.length][0]; paintTf(); load(); return true; }
-        return false;
+        const step=e.key===']'?1:e.key==='['?-1:e.code==='Space'?1:0;
+        if(!step) return false;
+        const i=TFS.findIndex(t=>t[0]===tf);
+        tf=TFS[(i+step+TFS.length)%TFS.length][0];
+        paintTf(); load();
+        ctx.meta(`GP ${sym} · ${tf.toUpperCase()} · space or [ ] cycles timeframe`);
+        return true;
       }};
   }
 };

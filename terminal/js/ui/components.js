@@ -1,4 +1,5 @@
-import { esc } from '../core/util.js?v=25';
+import { esc } from '../core/util.js?v=26';
+import { toggle as watchToggle } from '../core/watchlist.js?v=26';
 
 export function el(html){ const t=document.createElement('template'); t.innerHTML=html.trim(); return t.content.firstElementChild; }
 
@@ -20,19 +21,30 @@ export function kv(pairs){
 }
 
 // Generic sortable table. rows are objects; cols: {k,label,fmt,cls,align}
+// Keyboard: focus the table, arrows move a row cursor, ENTER selects, W toggles the watchlist.
 export function makeTable(host,{cols,rows,onSelect,rowKey,sortKey,sortDir=-1,empty='no data'}){
-  let sk=sortKey, sd=sortDir;
+  let sk=sortKey, sd=sortDir, cur=null, rs=[];
   const scrollHost=host.querySelector('.tbl-scroll')||host;
+  if(!host.hasAttribute('tabindex')){
+    host.setAttribute('tabindex','0');
+    host.dataset.kbd='table';
+    host.classList.add('kbd');
+  }
+  function paintCur(){
+    const trs=[...scrollHost.querySelectorAll('tbody tr')];
+    trs.forEach(t=>t.classList.remove('cur'));
+    if(cur==null||!trs.length) return;
+    cur=Math.max(0,Math.min(trs.length-1,cur));
+    trs[cur].classList.add('cur');
+    trs[cur].scrollIntoView({block:'nearest'});
+  }
   function render(){
-    if(!rows.length){ scrollHost.innerHTML=`<div class="empty">${esc(empty)}</div>`; return; }
-    let rs=rows;
-    if(sk){
-      rs=[...rows].sort((a,b)=>{
-        const av=a[sk], bv=b[sk];
-        if(typeof av==='string'||typeof bv==='string') return sd*String(av).localeCompare(String(bv));
-        return sd*((av||0)-(bv||0));
-      });
-    }
+    rs = rows.length ? (sk ? [...rows].sort((a,b)=>{
+      const av=a[sk], bv=b[sk];
+      if(typeof av==='string'||typeof bv==='string') return sd*String(av).localeCompare(String(bv));
+      return sd*((av||0)-(bv||0));
+    }) : rows) : [];
+    if(!rs.length){ scrollHost.innerHTML=`<div class="empty">${esc(empty)}</div>`; return; }
     const head=cols.map(c=>`<th data-k="${c.k}" class="${(sk===c.k?(sd<0?'desc':'asc'):'')+(c.mob===false?' hide-m':'')}" style="text-align:${c.align||'right'}">${esc(c.label)}</th>`).join('');
     const body=rs.map((r,i)=>{
       const tds=cols.map(c=>{
@@ -53,12 +65,58 @@ export function makeTable(host,{cols,rows,onSelect,rowKey,sortKey,sortDir=-1,emp
     });
     if(onSelect){
       scrollHost.querySelectorAll('tbody tr').forEach(tr=>{
-        tr.onclick=()=>{ const r=rs[+tr.dataset.i]; scrollHost.querySelectorAll('tbody tr').forEach(x=>x.classList.remove('sel')); tr.classList.add('sel'); onSelect(r); };
+        tr.onclick=()=>{ cur=+tr.dataset.i; paintCur(); onSelect(rs[cur]); };
       });
     }
+    paintCur();
   }
+  host.addEventListener('keydown',e=>{
+    const n=rs.length;
+    if(!n) return;
+    const k=e.key;
+    if(k==='ArrowDown'||k==='ArrowUp'){
+      e.preventDefault(); e.stopPropagation();
+      cur = cur==null ? (k==='ArrowDown'?0:n-1) : cur+(k==='ArrowDown'?1:-1);
+      paintCur(); return;
+    }
+    if(k==='Home'||k==='End'){
+      e.preventDefault(); e.stopPropagation();
+      cur = k==='Home'?0:n-1; paintCur(); return;
+    }
+    if(k==='PageDown'||k==='PageUp'){
+      e.preventDefault(); e.stopPropagation();
+      cur = Math.max(0,Math.min(n-1,(cur==null?0:cur)+(k==='PageDown'?10:-10)));
+      paintCur(); return;
+    }
+    if(k==='Enter'){
+      if(cur!=null&&onSelect){ e.preventDefault(); e.stopPropagation(); onSelect(rs[cur]); }
+      return;
+    }
+    if(k==='w'||k==='W'){
+      const r=cur==null?null:rs[cur];
+      if(r&&r.sym){
+        e.preventDefault(); e.stopPropagation();
+        const on=watchToggle(r.sym);
+        toast(`${r.sym} ${on?'added to':'removed from'} the watchlist`, on?'press W again to remove':'press W to add it back');
+      }
+      return;
+    }
+  });
   render();
   return {render, setRows(next){ rows=next; render(); }};
+}
+
+// Small transient confirmation, shares the alert toast container.
+export function toast(title,detail=''){
+  let hostEl=document.getElementById('alert-toasts');
+  if(!hostEl){ hostEl=document.createElement('div'); hostEl.id='alert-toasts'; document.body.appendChild(hostEl); }
+  const el=document.createElement('div');
+  el.className='alert-toast';
+  el.innerHTML=`<b>${esc(title)}</b>${detail?`<i>${esc(detail)}</i>`:''}`;
+  hostEl.appendChild(el);
+  const kill=()=>{ el.classList.add('out'); setTimeout(()=>el.remove(),350); };
+  el.onclick=kill;
+  setTimeout(kill,2400);
 }
 
 export function sparkline(values,w=90,h=18){
