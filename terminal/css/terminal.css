@@ -35,7 +35,7 @@ a{color:var(--teal);text-decoration:none}
 .boot-skip{font-size:9px;letter-spacing:.2em;color:var(--dim2);text-transform:uppercase}
 
 /* app shell */
-.app{height:100%;display:grid;grid-template-rows:auto auto auto 1fr auto;grid-template-columns:minmax(0,1fr);background:var(--bg)}
+.app{height:100%;display:grid;grid-template-rows:auto auto auto 1fr auto auto;grid-template-columns:minmax(0,1fr);background:var(--bg)}
 .hd>*{min-width:0}
 .hd{display:grid;grid-template-columns:auto auto minmax(260px,1fr) auto;align-items:center;gap:14px;
   padding:6px 10px;background:linear-gradient(#111518,#0b0e10);border-bottom:1px solid var(--line)}
@@ -230,6 +230,17 @@ table.corr tbody tr:hover td{background:#12181d}
 .news-time{font-size:9px;color:var(--dim2);margin-top:1px}
 
 /* function keys */
+.sbar{display:flex;align-items:center;gap:12px;padding:2px 10px;background:#080b0d;border-top:1px solid var(--line);
+  font-size:9px;letter-spacing:.1em;color:var(--dim);white-space:nowrap;overflow:hidden;text-transform:uppercase}
+.s-clock{color:var(--amber-dim)}
+.s-feeds{display:flex;align-items:center;gap:9px;overflow:hidden;flex:1 1 auto;min-width:0}
+.s-feed{display:inline-flex;align-items:center;gap:4px;color:var(--dim2)}
+.s-feed .dot{width:5px;height:5px;border-radius:50%;background:var(--dim2)}
+.s-feed.ok .dot{background:var(--up)}
+.s-feed.warn .dot{background:var(--warn)}
+.s-feed.bad .dot{background:var(--down)}
+.s-feed.bad{color:var(--down)}
+.s-note{margin-left:auto;color:var(--dim2);overflow:hidden;text-overflow:ellipsis}
 .fkeys{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
 .fk{background:#0b0e10;border:0;padding:4px 2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0;overflow:hidden}
 .fk:hover{background:#161c21}
@@ -281,6 +292,9 @@ kbd{background:#141a1e;border:1px solid var(--line2);border-bottom-width:2px;pad
   #s-tbl .q{display:none}
   #s-tbl th,#s-tbl td{padding:1px 3px;font-size:9.5px}
   .panel{min-height:240px}
+  .sbar{padding:2px 7px;gap:8px}
+  .s-feed span.n{display:none}
+  .s-note{display:none}
   .fkeys{grid-template-columns:repeat(7,minmax(0,1fr))}
   .fk{padding:3px 1px}
   .fk .n{font-size:9px}

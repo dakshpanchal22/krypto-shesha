@@ -1,5 +1,5 @@
 // Live feeds: one poller per source, shared by every panel on screen.
-import * as V from '../data/venues.js?v=53';
+import * as V from '../data/venues.js?v=54';
 
 const DEFS={
   spot:      {ttl:5000,   load:V.okxSpot},
@@ -31,6 +31,14 @@ export function health(){
   let ok=0,bad=0,newest=0;
   for(const [n,s] of state){ if(!s.subs.size) continue; if(s.err&&!s.data) bad++; else if(s.data){ ok++; newest=Math.max(newest,s.at); } }
   return {ok,bad,newest};
+}
+export function healthList(){
+  const out=[];
+  for(const [name,s] of state){
+    if(!s.subs.size) continue;
+    out.push({name, age: s.at?Date.now()-s.at:null, ok: !!(s.data&&!s.err), err: s.err?String(s.err.message||s.err):null, ttl:DEFS[name]?DEFS[name].ttl:0});
+  }
+  return out.sort((a,b)=>(a.age==null?1e15:a.age)-(b.age==null?1e15:b.age));
 }
 export function onFeed(fn){ listeners.addEventListener('feed',e=>fn(e.detail)); return ()=>listeners.removeEventListener('feed',fn); }
 

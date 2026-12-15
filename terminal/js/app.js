@@ -1,7 +1,7 @@
 // KRYPTO SHESHA terminal shell: workspaces, command line, function keys, tape, clocks.
-import { subscribe, get, health, errorOf } from './core/feeds.js?v=53';
-import { start as startAlerts, addRule as alertAdd } from './core/alerts.js?v=53';
-import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=53';
+import { subscribe, get, health, errorOf, healthList } from './core/feeds.js?v=54';
+import { start as startAlerts, addRule as alertAdd } from './core/alerts.js?v=54';
+import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=54';
 
 const SCREENS={
   help:'./screens/help.js', mkt:'./screens/mkt.js', des:'./screens/des.js', gp:'./screens/gp.js',
@@ -40,7 +40,8 @@ const VERSION=new URL(import.meta.url).searchParams.get('v')||'1';
 const $=s=>document.querySelector(s);
 const wsEl=$('#ws'), tabsEl=$('#celltabs'), layEl=$('#lay'), cmdEl=$('#cmd'), sugEl=$('#sug'),
       fkeysEl=$('#fkeys'), tapeEl=$('#tape'), scrTitle=$('#scr-title'), scrMeta=$('#scr-meta'),
-      led=$('#led'), feedState=$('#feed-state'), mPanelsEl=$('#m-panels');
+      led=$('#led'), feedState=$('#feed-state'), mPanelsEl=$('#m-panels'),
+      sClockEl=$('#s-clock'), sFeedsEl=$('#s-feeds'), sNoteEl=$('#s-note');
 
 const state={layout:'1',panels:[{cmd:'MKT'}],active:0};
 let history=lsGet('ks.hist',[]), histIdx=-1;
@@ -314,6 +315,42 @@ $('#cmd-form').addEventListener('submit',e=>{
   const v=sel?sel.querySelector('b').textContent.trim():cmdEl.value;
   cmdEl.value=''; hideSug(); run(v);
 });
+
+/* ---------- status bar: clocks + feed health ---------- */
+const FEED_LABEL={spot:'SPOT',swaps:'PERP',funding:'FUND',oi:'OI',global:'GLOBAL',cgtop:'TOP100',
+  fng:'F&G',fees:'FEES',mempool:'MEMPOOL',chains:'TVL',llamatotal:'TVL SUM',news:'NEWS'};
+function ageText(ms){
+  if(ms==null) return '-';
+  if(ms<1000) return 'now';
+  const s=Math.round(ms/1000);
+  if(s<60) return s+'s';
+  const m=Math.round(s/60);
+  return m<60?m+'m':Math.round(m/60)+'h';
+}
+function paintStatus(){
+  if(sClockEl){
+    const d=new Date();
+    const ist=d.toLocaleTimeString('en-GB',{timeZone:'Asia/Kolkata',hour12:false});
+    const utc=d.toLocaleTimeString('en-GB',{timeZone:'UTC',hour12:false});
+    sClockEl.textContent=`${ist} IST · ${utc} UTC`;
+  }
+  if(sFeedsEl){
+    const list=healthList();
+    sFeedsEl.innerHTML=list.map(f=>{
+      const stale=f.age==null||(f.ttl&&f.age>f.ttl*3);
+      const cls=f.err?(f.ok?'warn':'bad'):(stale?'warn':'ok');
+      const title=`${f.name} · ${f.err?('error: '+f.err):('updated '+ageText(f.age)+' ago')}`;
+      return `<span class="s-feed ${cls}" title="${esc(title)}"><i class="dot"></i><span class="n">${esc(FEED_LABEL[f.name]||f.name)}</span>${f.err?'!':''}</span>`;
+    }).join('');
+    if(sNoteEl){
+      const bad=list.filter(f=>f.err&&!f.ok).length;
+      const newest=list.length?Math.min(...list.map(f=>f.age==null?1e15:f.age)):null;
+      sNoteEl.textContent=list.length?`${list.length} feeds · newest ${ageText(newest)}${bad?' · '+bad+' failing':''}`:'no feeds on this screen';
+    }
+  }
+}
+setInterval(paintStatus,1000);
+setTimeout(paintStatus,600);
 
 /* ---------- command-line suggestions ---------- */
 const FNS=[
