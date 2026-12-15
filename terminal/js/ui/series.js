@@ -27,6 +27,7 @@ export function createSeries(host,{type='line',color='#ff9f1a',fmtY=v=>String(v)
       ctx.fillText('LOADING',W/2,H/2); return;
     }
     let lo=Math.min(...pts.map(p=>p.v)), hi=Math.max(...pts.map(p=>p.v));
+    const rawLo=lo, rawHi=hi;
     if(zero){ lo=Math.min(lo,0); hi=Math.max(hi,0); }
     if(hi===lo){ hi=lo+1; lo=lo-1; }
     const padv=(hi-lo)*0.08; lo-=padv; hi+=padv;
@@ -59,8 +60,9 @@ export function createSeries(host,{type='line',color='#ff9f1a',fmtY=v=>String(v)
       ctx.stroke();
       const g=ctx.createLinearGradient(0,padT,0,padT+plotH);
       g.addColorStop(0,'rgba(255,159,26,.14)'); g.addColorStop(1,'rgba(255,159,26,0)');
-      ctx.lineTo(padL+cw*(n-1)+cw/2,y(zero?Math.max(lo,0):lo));
-      ctx.lineTo(padL+cw/2,y(zero?Math.max(lo,0):lo));
+      const base=(zero&&rawLo<=0&&rawHi>=0)?y(0):padT+plotH;
+      ctx.lineTo(padL+cw*(n-1)+cw/2,base);
+      ctx.lineTo(padL+cw/2,base);
       ctx.closePath(); ctx.fillStyle=g; ctx.fill();
     }
 
