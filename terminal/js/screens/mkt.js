@@ -1,6 +1,31 @@
-import { subscribe, get } from '../core/feeds.js?v=57';
-import { panel, tile, makeTable } from '../ui/components.js?v=57';
-import { fmtPrice, fmtPct, cls, fmtCompact, esc } from '../core/util.js?v=57';
+import { subscribe, get } from '../core/feeds.js?v=58';
+import { panel, tile, makeTable } from '../ui/components.js?v=58';
+import { fmtPrice, fmtPct, cls, fmtCompact, esc } from '../core/util.js?v=58';
+import * as V from '../data/venues.js?v=58';
+
+const SPARK_TTL=300000, sparkCache=new Map(), sparkBusy=new Set();
+function sparkData(sym){ const e=sparkCache.get(sym); return e&&Date.now()-e.at<SPARK_TTL?e.v:null; }
+function sparkCell(sym){
+  const v=sparkData(sym);
+  if(!v||v.length<2) return '<span class="dim">·</span>';
+  let lo=Math.min(...v), hi=Math.max(...v);
+  if(hi===lo){ hi=lo+1; lo=lo-1; }
+  const W=74, H=18, x=i=>1+(i/(v.length-1))*(W-2), y=p=>H-2-((p-lo)/(hi-lo))*(H-4);
+  const pts=v.map((p,i)=>`${x(i).toFixed(1)},${y(p).toFixed(1)}`).join(' ');
+  const col=v[v.length-1]>=v[0]?'#2fd48a':'#ff4d5f';
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${col}" stroke-width="1"/></svg>`;
+}
+async function ensureSparks(syms){
+  let added=false;
+  for(const s of syms){
+    if(sparkData(s)||sparkBusy.has(s)) continue;
+    sparkBusy.add(s);
+    try{ const rows=await V.okxCandles(`${s}-USDT`,'1h',24); sparkCache.set(s,{at:Date.now(),v:(rows||[]).map(c=>c.c)}); added=true; }
+    catch(e){ sparkCache.set(s,{at:Date.now(),v:[]}); }
+    sparkBusy.delete(s);
+  }
+  return added;
+}
 
 export default {
   id:'mkt', title:'MARKETS — SPOT MONITOR',
@@ -16,6 +41,7 @@ export default {
     host.querySelectorAll('.panel').forEach((p,i)=>{ p.classList.add([0].includes(i)?'p-main':'p-extra'); p.style.gridArea=['a','b','c'][i]; });
 
     const all=host.querySelector('#m-all'), mov=host.querySelector('#m-mov'), breadth=host.querySelector('#m-breadth');
+    const mountAt={sparkAt:0};
     let tableAll, tableMov;
     const off=subscribe('spot',rows=>{
       if(!rows) return;
@@ -25,12 +51,17 @@ export default {
         {k:'sym',label:'Symbol',align:'left',fmt:r=>`${esc(r.sym)}<span class="q">USDT</span>`},
         {k:'last',label:'Last',fmt:r=>fmtPrice(r.last)},
         {k:'chg',label:'24h %',fmt:r=>fmtPct(r.chg),cls:r=>cls(r.chg)},
+        {k:'spark',label:'24h shape',fmt:r=>sparkCell(r.sym),mob:false},
         {k:'high',label:'24h High',fmt:r=>fmtPrice(r.high),mob:false},
         {k:'low',label:'24h Low',fmt:r=>fmtPrice(r.low),mob:false},
         {k:'vol',label:'Quote Vol',fmt:r=>'$'+fmtCompact(r.vol)}
       ];
       if(!tableAll) tableAll=makeTable(all,{cols,rows:top,sortKey:'vol',onSelect:r=>ctx.nav('des',{sym:r.sym})});
       else tableAll.setRows(top);
+      if(Date.now()-(mountAt.sparkAt||0)>60000){
+        mountAt.sparkAt=Date.now();
+        ensureSparks(top.slice(0,16).map(r=>r.sym)).then(added=>{ if(added&&tableAll) tableAll.setRows(top); });
+      }
 
       const byChg=[...rows].filter(r=>r.vol>250000).sort((a,b)=>b.chg-a.chg);
       const movers=[...byChg.slice(0,16),...byChg.slice(-16).reverse()];

@@ -1,5 +1,5 @@
 // Live feeds: one poller per source, shared by every panel on screen.
-import * as V from '../data/venues.js?v=57';
+import * as V from '../data/venues.js?v=58';
 
 const DEFS={
   spot:      {ttl:5000,   load:V.okxSpot},
@@ -32,11 +32,14 @@ export function health(){
   for(const [n,s] of state){ if(!s.subs.size) continue; if(s.err&&!s.data) bad++; else if(s.data){ ok++; newest=Math.max(newest,s.at); } }
   return {ok,bad,newest};
 }
-export function healthList(){
+export function healthList(includeIdle){
   const out=[];
-  for(const [name,s] of state){
+  const names=includeIdle?Object.keys(DEFS):[...state.keys()];
+  for(const name of names){
+    const s=state.get(name);
+    if(!s){ if(includeIdle) out.push({name, age:null, ok:false, err:null, idle:true, ttl:DEFS[name]?DEFS[name].ttl:0}); continue; }
     if(!s.subs.size) continue;
-    out.push({name, age: s.at?Date.now()-s.at:null, ok: !!(s.data&&!s.err), err: s.err?String(s.err.message||s.err):null, ttl:DEFS[name]?DEFS[name].ttl:0});
+    out.push({name, age: s.at?Date.now()-s.at:null, ok: !!(s.data&&!s.err), err: s.err?String(s.err.message||s.err):null, idle:false, ttl:DEFS[name]?DEFS[name].ttl:0});
   }
   return out.sort((a,b)=>(a.age==null?1e15:a.age)-(b.age==null?1e15:b.age));
 }

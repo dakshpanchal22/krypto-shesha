@@ -1,18 +1,18 @@
 // KRYPTO SHESHA terminal shell: workspaces, command line, function keys, tape, clocks.
-import { subscribe, get, health, errorOf, healthList } from './core/feeds.js?v=57';
-import { start as startAlerts, addRule as alertAdd } from './core/alerts.js?v=57';
-import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=57';
+import { subscribe, get, health, errorOf, healthList } from './core/feeds.js?v=58';
+import { start as startAlerts, addRule as alertAdd } from './core/alerts.js?v=58';
+import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=58';
 
 const SCREENS={
   help:'./screens/help.js', mkt:'./screens/mkt.js', des:'./screens/des.js', gp:'./screens/gp.js',
   book:'./screens/book.js', deriv:'./screens/deriv.js', opt:'./screens/opt.js', news:'./screens/news.js',
   scrn:'./screens/scrn.js', watch:'./screens/watch.js', defi:'./screens/defi.js', macro:'./screens/macro.js',
-  flow:'./screens/flow.js', alerts:'./screens/alerts.js', comp:'./screens/comp.js'
+  flow:'./screens/flow.js', alerts:'./screens/alerts.js', comp:'./screens/comp.js', status:'./screens/status.js'
 };
 const TITLES={help:'HELP',mkt:'MARKETS',des:'SECURITY',gp:'GRAPH',book:'BOOK',deriv:'DERIVATIVES',
-  opt:'OPTIONS',news:'NEWS',scrn:'SCREENER',watch:'WATCHLIST',defi:'DEFI',macro:'MACRO',flow:'ORDER FLOW',alerts:'ALERTS',comp:'COMPARE'};
+  opt:'OPTIONS',news:'NEWS',scrn:'SCREENER',watch:'WATCHLIST',defi:'DEFI',macro:'MACRO',flow:'ORDER FLOW',alerts:'ALERTS',comp:'COMPARE',status:'FEED STATUS'};
 const MNEM={help:'HELP',mkt:'MKT',des:'DES',gp:'GP',book:'BOOK',deriv:'DERIV',opt:'OPT',news:'NEWS',
-  scrn:'SCRN',watch:'WATCH',defi:'DEFI',macro:'MACRO',flow:'FLOW',alerts:'ALRT',comp:'COMP'};
+  scrn:'SCRN',watch:'WATCH',defi:'DEFI',macro:'MACRO',flow:'FLOW',alerts:'ALRT',comp:'COMP',status:'STATUS'};
 const SYM_SCREENS=['des','gp','book','opt','flow'];
 const FKEYS=[['F1','HELP','help'],['F2','MKT','mkt'],['F3','DES','des'],['F4','GP','gp'],['F5','BOOK','book'],
   ['F6','DERIV','deriv'],['F7','OPT','opt'],['F8','NEWS','news'],['F9','SCRN','scrn'],['F10','WATCH','watch'],
@@ -31,7 +31,8 @@ const ALIASES={
   DEFI:'defi',TVL:'defi',
   MACRO:'macro',SENT:'macro',SENTIMENT:'macro',GLOBAL:'macro',
   FLOW:'flow',OF:'flow',FOOTPRINT:'flow',TAPE:'flow',LIQ:'flow',
-  ALERTS:'alerts',ALRT:'alerts',AL:'alerts'
+  ALERTS:'alerts',ALRT:'alerts',AL:'alerts',
+  STATUS:'status',STAT:'status',FEEDS:'status',HEALTH:'status',PIPE:'status'
 };
 const LAYOUTS=['1','2','4','6'];
 const DEFAULTS=['MKT','BTC GP','BOOK ETH','NEWS','DERIV','OPT'];
@@ -369,6 +370,7 @@ const FNS=[
   {m:'DEFI',id:'defi',t:'DEFI TVL',arg:''},
   {m:'MACRO',id:'macro',t:'MACRO / SENTIMENT',arg:''},
   {m:'COMP',id:'comp',t:'COMPARE CONTRACTS',arg:'SYMS'},
+  {m:'STATUS',id:'status',t:'FEED HEALTH',arg:''},
   {m:'ALRT',id:'alerts',t:'ALERTS + LOG',arg:'RULE'},
   {m:'HELP',id:'help',t:'COMMAND REFERENCE',arg:''}
 ];
