@@ -1,7 +1,7 @@
-import { subscribe } from '../core/feeds.js?v=98';
-import { panel, kv } from '../ui/components.js?v=98';
-import { fmtPrice, fmtCompact, cls, esc } from '../core/util.js?v=98';
-import * as V from '../data/venues.js?v=98';
+import { subscribe } from '../core/feeds.js?v=99';
+import { panel, kv } from '../ui/components.js?v=99';
+import { fmtPrice, fmtCompact, fmtSz, cls, esc } from '../core/util.js?v=99';
+import * as V from '../data/venues.js?v=99';
 
 export default {
   id:'book', title:'ORDER BOOK & TAPE',
@@ -30,7 +30,6 @@ export default {
         const askCum=asks.map(r=>{ ca+=r.sz*r.px; return ca; });
         const bidCum=bids.map(r=>{ cb+=r.sz*r.px; return cb; });
         const maxCum=Math.max(ca,cb)||1;
-        const fmtSz=v=>v>=1?v.toFixed(3):v>=0.01?v.toFixed(4):v>=0.0001?v.toFixed(6):v.toFixed(8);
         const row=(px,sz,cum,max,side)=>`<div class="book-row ${side}"><span class="depth" style="width:${Math.min(100,cum/max*100).toFixed(1)}%"></span>`+
           `<span class="${side==='bid'?'up':'down'}">${fmtPrice(px)}</span><span>${fmtSz(sz)}</span><span>${fmtCompact(cum)}</span></div>`;
         const askRows=asks.map((r,i)=>row(r.px,r.sz,askCum[i],maxCum,'ask')).reverse().join('');

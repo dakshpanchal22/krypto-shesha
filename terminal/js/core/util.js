@@ -20,6 +20,12 @@ export function fmtCompact(v){
   if(a>=1e3) return (v/1e3).toFixed(1)+'K';
   return v.toFixed(2);
 }
+/* order sizes: never round a real size down to zeros */
+export function fmtSz(v){
+  if(!isNum(v)) return '\u2014';
+  const a=Math.abs(v);
+  return a>=1?v.toFixed(3):a>=0.01?v.toFixed(4):a>=0.0001?v.toFixed(6):v.toFixed(8);
+}
 export function fmtPct(v,d=2){ if(!isNum(v)) return '—'; return (v>0?'+':'')+v.toFixed(d)+'%'; }
 export function fmtNum(v,d=0){ if(!isNum(v)) return '—'; return v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}); }
 export const cls=v=>!isNum(v)?'flat':v>0?'up':v<0?'down':'flat';

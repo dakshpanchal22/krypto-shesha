@@ -1,8 +1,8 @@
-import { subscribe, get } from '../core/feeds.js?v=98';
-import { panel, tile, kv } from '../ui/components.js?v=98';
-import { createChart } from '../ui/chart.js?v=98';
-import { fmtPrice, fmtPct, fmtCompact, fmtNum, cls, esc, pctChange } from '../core/util.js?v=98';
-import * as V from '../data/venues.js?v=98';
+import { subscribe, get } from '../core/feeds.js?v=99';
+import { panel, tile, kv } from '../ui/components.js?v=99';
+import { createChart } from '../ui/chart.js?v=99';
+import { fmtPrice, fmtPct, fmtCompact, fmtNum, fmtSz, cls, esc, pctChange } from '../core/util.js?v=99';
+import * as V from '../data/venues.js?v=99';
 
 export default {
   id:'des', title:'SECURITY DESCRIPTION',
@@ -93,7 +93,7 @@ export default {
         const row=(r,side)=>{
           const w=(r.sz/maxSz*100).toFixed(1);
           return `<div class="book-row ${side}"><span class="depth" style="width:${w}%"></span>
-            <span class="${side==='bid'?'up':'down'}">${fmtPrice(r.px)}</span><span>${r.sz.toFixed(3)}</span><span>${'$'+fmtCompact(r.sz*r.px)}</span></div>`;
+            <span class="${side==='bid'?'up':'down'}">${fmtPrice(r.px)}</span><span>${fmtSz(r.sz)}</span><span>${'$'+fmtCompact(r.sz*r.px)}</span></div>`;
         };
         depthEl.innerHTML=`<div class="book-head"><span>PRICE</span><span>SIZE</span><span>VALUE</span></div>
           <div>${asks.slice().reverse().map(r=>row(r,'ask')).join('')}</div>
@@ -112,7 +112,7 @@ export default {
         tapeEl.innerHTML=`<div class="book-head"><span>PRICE</span><span>SIZE</span><span>TIME</span></div>
           <div style="overflow:hidden">${t.slice(0,26).map(x=>`<div class="book-row">
             <span class="${x.side==='buy'?'up':'down'}">${fmtPrice(x.px)}</span>
-            <span style="text-align:right">${x.sz>=1?x.sz.toFixed(3):x.sz>=0.01?x.sz.toFixed(4):x.sz.toFixed(6)}</span>
+            <span style="text-align:right">${fmtSz(x.sz)}</span>
             <span style="text-align:right;color:var(--dim)">${new Date(x.ts).toLocaleTimeString('en-GB')}</span></div>`).join('')}</div>
           <div class="hint" style="padding:3px 8px;border-top:1px solid var(--line)">LAST 40 PRINTS · ${(buy/tot*100).toFixed(0)}% BUY</div>`;
       }catch(e){ if(live) tapeEl.innerHTML='<div class="empty err">tape unavailable</div>'; }
