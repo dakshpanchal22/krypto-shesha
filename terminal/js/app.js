@@ -1,9 +1,9 @@
 // KRYPTO SHESHA terminal shell: workspaces, command line, function keys, tape, clocks.
-import { subscribe, get, health, errorOf, healthList } from './core/feeds.js?v=115';
-import { start as startAlerts, addRule as alertAdd, testToasts as alertTest } from './core/alerts.js?v=115';
-import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=115';
-import * as V from './data/venues.js?v=115';
-import { list as watchList } from './core/watchlist.js?v=115';
+import { subscribe, get, health, errorOf, healthList } from './core/feeds.js?v=116';
+import { start as startAlerts, addRule as alertAdd, testToasts as alertTest } from './core/alerts.js?v=116';
+import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=116';
+import * as V from './data/venues.js?v=116';
+import { list as watchList } from './core/watchlist.js?v=116';
 
 const SCREENS={
   help:'./screens/help.js', mkt:'./screens/mkt.js', des:'./screens/des.js', gp:'./screens/gp.js',
@@ -591,6 +591,13 @@ const FNS=[
   {m:'HELP',id:'help',t:'COMMAND REFERENCE',arg:''}
 ];
 const SYM_FNS=FNS.filter(f=>f.arg==='SYM');
+/* every top-level verb the command line accepts, in one list, so type-ahead covers the whole surface */
+const VERBS=[...FNS.map(f=>({m:f.m,t:f.t,arg:f.arg,id:f.id})),
+  {m:'WS',t:'WORKSPACE LAYOUT',arg:'1 / 2 / 4 / 6'},
+  {m:'ADD',t:'ADD TO WATCHLIST',arg:'SYMBOL'},
+  {m:'DEL',t:'REMOVE FROM WATCHLIST',arg:'SYMBOL'},
+  {m:'ALERTTEST',t:'FIRE N TEST TOASTS',arg:'1-5'}
+];
 const RULE_TPL=[
   {suf:'> 100000',t:'price crosses above a level'},
   {suf:'< 80000',t:'price crosses below a level'},
@@ -617,7 +624,7 @@ function fuzzy(t,q){
 }
 function matchFn(q){
   const Q=String(q||'').toUpperCase(), hits=[];
-  for(const f of FNS){
+  for(const f of VERBS){
     const names=[f.m,...Object.keys(ALIASES).filter(k=>ALIASES[k]===f.id)];
     let score=9;
     for(const n of names){
@@ -633,22 +640,26 @@ function matchFn(q){
   return hits.map(h=>h.f);
 }
 function spotSyms(){ return [...new Set((get('spot')||[]).map(r=>r.sym).filter(Boolean))]; }
-function showSug(items){
+function showSug(items,all){
   if(!items.length){ hideSug(); return; }
-  sugEl.innerHTML=items.slice(0,9).map((it,i)=>
+  const shown=all?items:items.slice(0,9);
+  sugEl.innerHTML=shown.map((it,i)=>
     `<div class="sug-i${i===0?' sel':''}" data-i="${i}"><b>${it.cmdHtml||esc(it.cmd)}</b>`+
     `<span><u>${it.descHtml||esc(it.desc||'')}</u>${it.arg?`<em>${esc(it.arg)}</em>`:''}</span></div>`
-  ).join('')+'<div class="sug-foot"><span>TAB COMPLETE</span><span>ENTER RUN</span><span>ESC CLOSE</span></div>';
+  ).join('')+`<div class="sug-foot"><span>${items.length}${all?' COMMANDS':' MATCH'+(items.length===1?'':'ES')}</span><span>TAB COMPLETE</span><span>ENTER RUN</span><span>ESC CLOSE</span></div>`;
   sugEl.hidden=false;
   sugEl.querySelectorAll('.sug-i').forEach(d=>d.onclick=()=>{
     const it=items[+d.dataset.i];
     cmdEl.value=it.cmd; hideSug(); cmdEl.focus();
   });
 }
+function catalogItems(){
+  return VERBS.slice().sort((a,b)=>a.m.localeCompare(b.m)).map(v=>({cmd:v.m,desc:v.t,arg:v.arg}));
+}
 function suggest(){
   const val=cmdEl.value.replace(/\s+/g,' ');
   const raw=val.toUpperCase().trim();
-  if(!raw){ hideSug(); return; }
+  if(!raw||raw==='/'){ showSug(catalogItems(),true); return; }
   const parts=raw.split(' ');
   const trailing=/\s$/.test(val);
   const q=trailing?'':parts[parts.length-1];
@@ -663,7 +674,9 @@ function suggest(){
     for(const l of LAYOUTS) if(('WS '+l).startsWith(raw)) push({cmd:`WS ${l}`,desc:`${l}-PANEL WORKSPACE`,arg:'1/2/4/6'});
   } else {
     const t0=parts[0], t1=parts[1]||'';
-    if(['ALRT','ALERT'].includes(t0)){
+    if(t0==='ALERTTEST'){
+      for(const n of ['1','2','3','4','5']) if(!t1||n.startsWith(t1)) push({cmd:`ALERTTEST ${n}`,desc:`fire ${n} test toast${n==='1'?'':'s'}`,cmdHtml:`ALERTTEST ${hl(n,t1)}`});
+    } else if(['ALRT','ALERT'].includes(t0)){
       if(parts.length<=2&&!trailing){
         for(const s of spotSyms().filter(s=>s.startsWith(t1)).slice(0,3))
           push({cmd:`ALRT ${s} > `,desc:'PRICE CROSS RULE',cmdHtml:`ALRT ${hl(s,t1)} > `});
@@ -713,7 +726,7 @@ function paintPlaceholder(){
 paintPlaceholder();
 addEventListener('resize',paintPlaceholder);
 cmdEl.addEventListener('input',suggest);
-cmdEl.addEventListener('focus',()=>{ if(cmdEl.value.trim()) suggest(); });
+cmdEl.addEventListener('focus',()=>{ suggest(); });
 cmdEl.addEventListener('keydown',e=>{
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){
     e.preventDefault();
