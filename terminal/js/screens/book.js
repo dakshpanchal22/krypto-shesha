@@ -1,7 +1,7 @@
-import { subscribe } from '../core/feeds.js?v=114';
-import { panel, kv } from '../ui/components.js?v=114';
-import { fmtPrice, fmtCompact, fmtSz, fmtSpread, cls, esc } from '../core/util.js?v=114';
-import * as V from '../data/venues.js?v=114';
+import { subscribe } from '../core/feeds.js?v=115';
+import { panel, kv } from '../ui/components.js?v=115';
+import { fmtPrice, fmtCompact, fmtSz, fmtSpread, cls, esc } from '../core/util.js?v=115';
+import * as V from '../data/venues.js?v=115';
 
 export default {
   id:'book', title:'ORDER BOOK & TAPE',
@@ -48,10 +48,23 @@ export default {
           g=60;
           while(bidsEl && bidsEl.children.length>1 && rowsH(bidsEl)>bidsEl.clientHeight+1 && g-->0) bidsEl.lastElementChild.remove();
         });
+        const hhmmss=(ms)=>{ const d=new Date(ms);
+          return d.toLocaleTimeString('en-GB',{hour12:false})+'.'+String(d.getMilliseconds()).padStart(3,'0'); };
         tapeEl.innerHTML=`<div class="book-head"><span>PRICE</span><span>SIZE</span><span>NOTIONAL</span><span>TIME</span></div>`+
           t.slice(0,34).map(x=>`<div><span class="${x.side==='buy'?'up':'down'}">${fmtPrice(x.px)}</span>`+
             `<span>${fmtSz(x.sz)}</span><span>${'$'+fmtCompact(x.px*x.sz)}</span>`+
-            `<span>${new Date(x.ts).toLocaleTimeString('en-GB')}</span></div>`).join('');
+            `<span>${hhmmss(x.ts)}</span></div>`).join('');
+        // the tape prints the exchange's own trade time, so say how fresh the newest print is
+        if(t[0]){
+          const age=(Date.now()-t[0].ts)/1000;
+          const srcEl=host.querySelectorAll('.panel')[1]?.querySelector('.src');
+          if(srcEl) srcEl.textContent=`okx trades · newest ${age<10?age.toFixed(1):Math.round(age)}s ago`;
+        }
+        // cut the tape on a row boundary so the panel edge never slices a print
+        requestAnimationFrame(()=>{
+          let g=40;
+          while(tapeEl.scrollHeight>tapeEl.clientHeight+1 && tapeEl.children.length>2 && g-->0) tapeEl.lastElementChild.remove();
+        });
         const bidVol=bids.reduce((s,r)=>s+r.sz*r.px,0), askVol=asks.reduce((s,r)=>s+r.sz*r.px,0);
         const imb=bidVol/(bidVol+askVol)*100;
         if(prevMid!=null){ midHistory.push(mid-prevMid); if(midHistory.length>30) midHistory.shift(); }
@@ -66,9 +79,9 @@ export default {
           ${kv([
             ['Best bid',fmtPrice(bestBid)],
             ['Best ask',fmtPrice(bestAsk)],
-            ['Spread',((bestAsk-bestBid)).toFixed(4)+' ('+((bestAsk-bestBid)/bestAsk*100).toFixed(3)+'%)'],
+            ['Spread',fmtSpread(bestBid,bestAsk)],
             ['Mid',fmtPrice(mid)],
-            ['30-tick drift',`<span class="${cls(move)}">${move.toFixed(4)}</span>`],
+            ['30-tick drift',`<span class="${cls(move)}">${move>=0?'+':''}${move.toFixed(2)} USDT</span>`],
             ['Trades seen',String(t.length)]
           ])}
           <div class="hint" style="margin-top:9px;line-height:1.7">Bars are cumulative notional from the spread outward, both sides scaled to the larger of the two. Book imbalance above is the precise comparison. The ladder trims to what fits.</div>`;

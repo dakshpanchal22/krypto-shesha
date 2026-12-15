@@ -1,7 +1,7 @@
 // Adapters: every function returns normalized plain objects. All endpoints are public
 // and CORS-enabled, so the terminal talks to exchanges straight from the browser.
-import { getJSON } from '../core/net.js?v=114';
-import { normalizeSymbol } from '../core/util.js?v=114';
+import { getJSON } from '../core/net.js?v=115';
+import { normalizeSymbol } from '../core/util.js?v=115';
 
 const OKX='https://www.okx.com';
 const GATE='https://api.gateio.ws/api/v4';
@@ -64,7 +64,7 @@ export async function okxTradesAll(inst,limit=500){
   return (d.data||[]).map(r=>({px:+r.px,sz:+r.sz,side:r.side,ts:+r.ts}));
 }
 export async function okxTrades(inst,limit=50){
-  const d=await getJSON(`${OKX}/api/v5/market/trades?instId=${inst}&limit=${limit}`,{ttl:2500});
+  const d=await getJSON(`${OKX}/api/v5/market/trades?instId=${inst}&limit=${limit}`,{ttl:900});
   return (d.data||[]).map(r=>({px:+r.px,sz:+r.sz,side:r.side,ts:+r.ts}));
 }
 export async function okxSwaps(){
