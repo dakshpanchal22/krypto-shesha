@@ -1,8 +1,8 @@
 // KRYPTO SHESHA terminal shell: workspaces, command line, function keys, tape, clocks.
-import { subscribe, get, health, errorOf, healthList } from './core/feeds.js?v=71';
-import { start as startAlerts, addRule as alertAdd } from './core/alerts.js?v=71';
-import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=71';
-import * as V from './data/venues.js?v=71';
+import { subscribe, get, health, errorOf, healthList } from './core/feeds.js?v=72';
+import { start as startAlerts, addRule as alertAdd } from './core/alerts.js?v=72';
+import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=72';
+import * as V from './data/venues.js?v=72';
 
 const SCREENS={
   help:'./screens/help.js', mkt:'./screens/mkt.js', des:'./screens/des.js', gp:'./screens/gp.js',
@@ -71,6 +71,13 @@ function tickClock(){
   $('#clk-utc').textContent=now.toISOString().slice(11,19)+' UTC';
 }
 setInterval(tickClock,1000); tickClock();
+function refreshFades(){
+  document.querySelectorAll('.tbl-scroll').forEach(el=>{
+    const more=el.scrollHeight-el.clientHeight>6;
+    el.classList.toggle('fade-b',more);
+  });
+}
+setInterval(refreshFades,1200); setTimeout(refreshFades,900); setTimeout(refreshFades,2600);
 let tapeSig='', tapeEls=new Map();
 function tapeItem(r){
   return `<button class="tape-item" data-sym="${esc(r.sym)}" title="${esc(r.sym)} · click for its security page">`+
@@ -190,8 +197,9 @@ function updateMPanels(){
   if(!tot||tot<=main){ mPanelsEl.hidden=true; return; }
   const on=document.body.classList.contains('m-all');
   mPanelsEl.hidden=false;
-  mPanelsEl.textContent=on?`ALL ${tot} PANELS`:`${main} OF ${tot} PANELS`;
+  mPanelsEl.textContent=on?'SHOW LESS':`+${tot-main} PANEL${tot-main>1?'S':''}`;
   mPanelsEl.title=on?'show only the primary panels':'show every panel on this screen';
+  mPanelsEl.setAttribute('aria-label',mPanelsEl.textContent);
 }
 if(mPanelsEl) mPanelsEl.onclick=()=>{ document.body.classList.toggle('m-all'); updateMPanels(); };
 
@@ -276,7 +284,8 @@ function headTitle(){
     const tail=q.screen==='comp'?((q.syms||[]).join(' ')):(q.sym||'');
     scrTitle.textContent=(TITLES[q.screen]||'MARKETS')+(tail?' · '+tail:'');
   } else {
-    scrTitle.textContent=`WORKSPACE · ${state.panels.length} PANELS`;
+    const phone=window.matchMedia('(max-width:820px)').matches;
+    scrTitle.textContent=phone?'WORKSPACE':`WORKSPACE · ${state.panels.length} PANELS`;
   }
 }
 function renderWorkspace(){

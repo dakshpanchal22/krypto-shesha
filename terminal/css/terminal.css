@@ -384,3 +384,7 @@ kbd{background:#141a1e;border:1px solid var(--line2);border-bottom-width:2px;pad
   .cellbody:has(> .p-main + .p-main){grid-template-rows:auto minmax(0,1fr)!important;align-content:stretch!important}
   .cellbody:has(> .p-main:only-of-type){grid-template-rows:minmax(0,1fr)!important;align-content:stretch!important}
 }
+
+/* a table that scrolls fades its last, partly visible row instead of slicing it */
+.tbl-scroll.fade-b{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 18px),transparent 100%);
+  mask-image:linear-gradient(to bottom,#000 calc(100% - 18px),transparent 100%)}
