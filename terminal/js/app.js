@@ -1,8 +1,8 @@
 // KRYPTO SHESHA terminal shell: workspaces, command line, function keys, tape, clocks.
-import { subscribe, get, health, errorOf, healthList } from './core/feeds.js?v=61';
-import { start as startAlerts, addRule as alertAdd } from './core/alerts.js?v=61';
-import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=61';
-import * as V from './data/venues.js?v=61';
+import { subscribe, get, health, errorOf, healthList } from './core/feeds.js?v=62';
+import { start as startAlerts, addRule as alertAdd } from './core/alerts.js?v=62';
+import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=62';
+import * as V from './data/venues.js?v=62';
 
 const SCREENS={
   help:'./screens/help.js', mkt:'./screens/mkt.js', des:'./screens/des.js', gp:'./screens/gp.js',
@@ -14,7 +14,7 @@ const TITLES={help:'HELP',mkt:'MARKETS',des:'SECURITY',gp:'GRAPH',book:'BOOK',de
   opt:'OPTIONS',news:'NEWS',scrn:'SCREENER',watch:'WATCHLIST',defi:'DEFI',macro:'MACRO',flow:'ORDER FLOW',alerts:'ALERTS',comp:'COMPARE',status:'FEED STATUS'};
 const MNEM={help:'HELP',mkt:'MKT',des:'DES',gp:'GP',book:'BOOK',deriv:'DERIV',opt:'OPT',news:'NEWS',
   scrn:'SCRN',watch:'WATCH',defi:'DEFI',macro:'MACRO',flow:'FLOW',alerts:'ALRT',comp:'COMP',status:'STATUS'};
-const SYM_SCREENS=['des','gp','book','opt','flow'];
+const SYM_SCREENS=['des','gp','book','opt','flow','deriv'];
 const FKEYS=[['F1','HELP','help'],['F2','MKT','mkt'],['F3','DES','des'],['F4','GP','gp'],['F5','BOOK','book'],
   ['F6','DERIV','deriv'],['F7','OPT','opt'],['F8','NEWS','news'],['F9','SCRN','scrn'],['F10','WATCH','watch'],
   ['F11','DEFI','defi'],['F12','MACRO','macro'],['OF','FLOW','flow'],['AL','ALERTS','alerts']];
@@ -36,7 +36,7 @@ const ALIASES={
   STATUS:'status',STAT:'status',FEEDS:'status',HEALTH:'status',PIPE:'status'
 };
 const LAYOUTS=['1','2','4','6'];
-const DEFAULTS=['MKT','BTC GP','BOOK ETH','NEWS','DERIV','OPT'];
+const DEFAULTS=['MKT','BTC GP','BOOK ETH','NEWS','BTC DERIV','BTC OPT'];
 const VERSION=new URL(import.meta.url).searchParams.get('v')||'1';
 
 const $=s=>document.querySelector(s);

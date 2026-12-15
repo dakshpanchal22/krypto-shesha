@@ -1,7 +1,7 @@
-import { subscribe, get } from '../core/feeds.js?v=61';
-import { panel, tile, makeTable } from '../ui/components.js?v=61';
-import { fmtPrice, fmtPct, cls, fmtCompact, esc } from '../core/util.js?v=61';
-import * as V from '../data/venues.js?v=61';
+import { subscribe, get } from '../core/feeds.js?v=62';
+import { panel, tile, makeTable } from '../ui/components.js?v=62';
+import { fmtPrice, fmtPct, cls, fmtCompact, esc } from '../core/util.js?v=62';
+import * as V from '../data/venues.js?v=62';
 
 const SPARK_TTL=300000, sparkCache=new Map(), sparkBusy=new Set();
 function sparkData(sym){ const e=sparkCache.get(sym); return e&&Date.now()-e.at<SPARK_TTL?e.v:null; }

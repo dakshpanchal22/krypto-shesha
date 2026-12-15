@@ -1,8 +1,8 @@
 // Side-by-side comparison of two to four contracts, one column per symbol.
-import { subscribe, get } from '../core/feeds.js?v=61';
-import { panel } from '../ui/components.js?v=61';
-import { fmtPrice, fmtPct, fmtCompact, cls, esc } from '../core/util.js?v=61';
-import * as V from '../data/venues.js?v=61';
+import { subscribe, get } from '../core/feeds.js?v=62';
+import { panel } from '../ui/components.js?v=62';
+import { fmtPrice, fmtPct, fmtCompact, cls, esc } from '../core/util.js?v=62';
+import * as V from '../data/venues.js?v=62';
 
 const WINDOWS=[['24h','24h'],['7d','7d'],['30d','30d']];
 
