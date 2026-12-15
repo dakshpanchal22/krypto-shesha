@@ -1,7 +1,7 @@
 // Local alerts: rules live in the browser, the engine runs while the tab is open.
-import { get } from './feeds.js?v=105';
-import * as V from '../data/venues.js?v=105';
-import { lsGet, lsSet, fmtPrice, fmtCompact, esc } from './util.js?v=105';
+import { get } from './feeds.js?v=106';
+import * as V from '../data/venues.js?v=106';
+import { lsGet, lsSet, fmtPrice, fmtCompact, esc } from './util.js?v=106';
 
 const RULES='ks.alerts', LOG='ks.alertlog', SKEY='ks.alertstate';
 /* rule state lives in localStorage so a reload or a second tab cannot re-fire what already fired */
@@ -181,17 +181,35 @@ export function addRule(text){
 }
 
 /* ---------- toast ---------- */
+/* a genuine cluster must be unmissable at a glance: newest on top, three visible, the rest counted */
+const MAX_TOASTS=3;
+const liveToasts=[];
+function layoutToasts(host){
+  liveToasts.forEach((it,i)=>{ it.el.style.display=i<MAX_TOASTS?'':'none'; });
+  const hidden=Math.max(0,liveToasts.length-MAX_TOASTS);
+  let more=host.querySelector('.alert-more');
+  if(hidden>0){
+    if(!more){ more=document.createElement('div'); more.className='alert-more'; host.appendChild(more); }
+    more.textContent='+'+hidden+' more';
+  } else if(more) more.remove();
+}
+function dropToast(host,el){
+  const i=liveToasts.findIndex(x=>x.el===el);
+  if(i>=0) liveToasts.splice(i,1);
+  el.remove();
+  layoutToasts(host);
+}
 function toast(entry){
   let host=document.getElementById('alert-toasts');
   if(!host){ host=document.createElement('div'); host.id='alert-toasts'; document.body.appendChild(host); }
-  const phone=window.matchMedia('(max-width:820px)').matches;
-  if(phone) host.innerHTML='';          /* one alert at a time on a phone: the log holds the rest */
   const el=document.createElement('div');
   el.className='alert-toast';
   el.innerHTML=`<b>ALERT</b><span>${esc(entry.text)}</span><i>${entry.clock}</i>`;
-  host.appendChild(el);
-  setTimeout(()=>{ el.classList.add('out'); setTimeout(()=>el.remove(),400); },9000);
-  el.onclick=()=>{ el.remove(); if(phone) location.hash='#alerts'; };
+  host.prepend(el);
+  liveToasts.unshift({el});
+  layoutToasts(host);
+  setTimeout(()=>{ if(el.isConnected){ el.classList.add('out'); setTimeout(()=>{ if(el.isConnected) dropToast(host,el); },400); } },6000);
+  el.onclick=()=>dropToast(host,el);
 }
 
 function fire(rule,text){

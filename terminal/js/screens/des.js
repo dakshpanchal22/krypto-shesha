@@ -1,8 +1,8 @@
-import { subscribe, get } from '../core/feeds.js?v=105';
-import { panel, tile, kv } from '../ui/components.js?v=105';
-import { createChart } from '../ui/chart.js?v=105';
-import { fmtPrice, fmtPct, fmtCompact, fmtNum, fmtSz, fmtSpread, cls, esc, pctChange } from '../core/util.js?v=105';
-import * as V from '../data/venues.js?v=105';
+import { subscribe, get } from '../core/feeds.js?v=106';
+import { panel, tile, kv } from '../ui/components.js?v=106';
+import { createChart } from '../ui/chart.js?v=106';
+import { fmtPrice, fmtPct, fmtCompact, fmtNum, fmtSz, fmtSpread, cls, esc, pctChange } from '../core/util.js?v=106';
+import * as V from '../data/venues.js?v=106';
 
 export default {
   id:'des', title:'SECURITY DESCRIPTION',
@@ -73,7 +73,7 @@ export default {
           <td class="sym">${esc(r.venue)}</td>
           <td class="num">${fmtPrice(r.last)}</td>
           <td class="num ${cls(r.chg)}">${fmtPct(r.chg)}</td>
-          <td class="num ${cls(pctChange(r.last,base))}">${fmtPct(pctChange(r.last,base),3)}</td></tr>`).join('');
+          <td class="num ${cls(pctChange(r.last,base))}">${pctChange(r.last,base)===0?'\u2014':fmtPct(pctChange(r.last,base),3)}</td></tr>`).join('');
       const okxRow=`<tr><td class="sym">OKX</td><td class="num">${fmtPrice(spot?spot.last:base)}</td>
           <td class="num ${cls(spot?spot.chg:0)}">${fmtPct(spot?spot.chg:0)}</td><td class="num flat">—</td></tr>`;
       ven.innerHTML=`<table><thead><tr><th style="text-align:left">Venue</th><th>Last</th><th>24h</th><th>vs OKX</th></tr></thead>

@@ -1,7 +1,7 @@
-import { panel } from '../ui/components.js?v=105';
-import { fmtPrice, esc, ago, fmtCompact } from '../core/util.js?v=105';
-import { rules, logEntries, addRule, removeRule, clearLog, ruleState, updateRule, setEnabled, resetRule, ruleShort, ruleText, testRule, parseRule } from '../core/alerts.js?v=105';
-import { subscribe } from '../core/feeds.js?v=105';
+import { panel } from '../ui/components.js?v=106';
+import { fmtPrice, esc, ago, fmtCompact, hhmmss } from '../core/util.js?v=106';
+import { rules, logEntries, addRule, removeRule, clearLog, ruleState, updateRule, setEnabled, resetRule, ruleShort, ruleText, testRule, parseRule } from '../core/alerts.js?v=106';
+import { subscribe } from '../core/feeds.js?v=106';
 
 /* one table drives the builder, the preview and the rule rows */
 const KINDS=[
@@ -115,9 +115,9 @@ export default {
       const sh=ruleShort(r), st=ruleState(r.id);
       let state, cls='dim';
       if(r.off){ state='paused'; }
-      else if(st.fired&&st.lastFire){ state='fired '+ago(st.lastFire)+' ago'; cls='up'; }
-      else if(st.fired){ state='true now'; }
-      else if(st.lastFire){ state='fired '+ago(st.lastFire)+' ago'; cls='up'; }
+      else if(st.fired&&st.lastFire){ state='fired '+hhmmss(st.lastFire); cls='up'; }
+      else if(st.fired){ state='true since arming'; }
+      else if(st.lastFire){ state='fired '+hhmmss(st.lastFire); cls='up'; }
       else state='watching';
       return `<div class="al-row${editId===r.id?' editing':''}" data-id="${r.id}" role="button" tabindex="-1" aria-label="${esc(r.label)}">
         <span class="al-sym">${esc(r.sym)}</span>

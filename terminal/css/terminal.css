@@ -514,6 +514,8 @@ body.has-toasts .stage{padding-bottom:calc(var(--toast-h,0px) + 14px)}
   .d-chips .chip i{display:none}
   #d-head .tile .val .rng{font-size:13px;white-space:nowrap;letter-spacing:0}
 }
+.alert-more{align-self:flex-end;background:#12171b;border:1px solid var(--line2);color:var(--amber);
+  font-size:9px;letter-spacing:.1em;padding:2px 7px;font-variant-numeric:tabular-nums}
 /* phone: an alert toast is one compact line, so a firing rule never buries the panel under it */
 @media(max-width:820px){
   #alert-toasts{gap:5px}
