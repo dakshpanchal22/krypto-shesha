@@ -1,6 +1,6 @@
-import { subscribe, get } from '../core/feeds.js?v=47';
-import { panel, tile, makeTable } from '../ui/components.js?v=47';
-import { fmtPrice, fmtPct, cls, fmtCompact, esc } from '../core/util.js?v=47';
+import { subscribe, get } from '../core/feeds.js?v=48';
+import { panel, tile, makeTable } from '../ui/components.js?v=48';
+import { fmtPrice, fmtPct, cls, fmtCompact, esc } from '../core/util.js?v=48';
 
 export default {
   id:'mkt', title:'MARKETS — SPOT MONITOR',
