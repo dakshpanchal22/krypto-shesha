@@ -1,7 +1,7 @@
-import { panel } from '../ui/components.js?v=96';
-import { fmtPrice, esc, ago, fmtCompact } from '../core/util.js?v=96';
-import { rules, logEntries, addRule, removeRule, clearLog, ruleState, updateRule, setEnabled, resetRule, ruleShort, ruleText, testRule, parseRule } from '../core/alerts.js?v=96';
-import { subscribe } from '../core/feeds.js?v=96';
+import { panel } from '../ui/components.js?v=97';
+import { fmtPrice, esc, ago, fmtCompact } from '../core/util.js?v=97';
+import { rules, logEntries, addRule, removeRule, clearLog, ruleState, updateRule, setEnabled, resetRule, ruleShort, ruleText, testRule, parseRule } from '../core/alerts.js?v=97';
+import { subscribe } from '../core/feeds.js?v=97';
 
 /* one table drives the builder, the preview and the rule rows */
 const KINDS=[
@@ -102,12 +102,13 @@ export default {
       valEl.placeholder=k.ph;
       valEl.value=k.val?String(valOf(r)):'';
       setBtn.textContent='UPDATE';
-      say(`editing ${ruleText(r)} · UPDATE saves it, or clear the symbol to cancel`);
+      say(`editing ${ruleText(r)} · UPDATE saves it, ESC leaves it alone`);
+      paintList();
       symEl.focus();
     }
     function endEdit(){
       editId=null; setBtn.textContent='SET'; valEl.value='';
-      preview();
+      preview(); paintList();
     }
 
     function rowHtml(r){

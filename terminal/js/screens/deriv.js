@@ -1,8 +1,8 @@
-import { subscribe, get } from '../core/feeds.js?v=96';
-import { panel, tile, makeTable } from '../ui/components.js?v=96';
-import { createSeries } from '../ui/series.js?v=96';
-import { okxFundingHistory, okxCandles } from '../data/venues.js?v=96';
-import { fmtPrice, fmtPct, fmtCompact, cls, esc } from '../core/util.js?v=96';
+import { subscribe, get } from '../core/feeds.js?v=97';
+import { panel, tile, makeTable } from '../ui/components.js?v=97';
+import { createSeries } from '../ui/series.js?v=97';
+import { okxFundingHistory, okxCandles } from '../data/venues.js?v=97';
+import { fmtPrice, fmtPct, fmtCompact, cls, esc } from '../core/util.js?v=97';
 
 const CORR=['BTC','ETH','SOL','XRP','DOGE','BNB'];
 const histCache=new Map();   // symbol -> {fund, basis, at}
