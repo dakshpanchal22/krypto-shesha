@@ -280,18 +280,21 @@ kbd{background:#141a1e;border:1px solid var(--line2);border-bottom-width:2px;pad
   .brand{grid-area:brand} .hd-state{grid-area:state} .clocks{grid-area:clocks} .cmd{grid-area:cmd}
   .brand span{display:none}
   .clocks span:first-child{display:none}
+  /* the tab strip only exists on phone, so give every band an explicit row */
+  .app{grid-template-rows:auto auto auto auto auto minmax(0,1fr) auto}
+  .hd{grid-row:1} .tape{grid-row:2} .qstrip{grid-row:3} .scr-hd{grid-row:4} .celltabs{grid-row:5} .ws{grid-row:6} .fkeys{grid-row:7}
   .ws{grid-template-columns:1fr!important;grid-template-rows:1fr!important}
   .ws .cell{display:none;grid-template-rows:1fr}
   .ws .cell.active{display:grid}
   .ws .cellbar{display:none}
-  .celltabs{display:flex;gap:1px;background:var(--line);overflow-x:auto}
-  .celltabs button{flex:1 0 auto;background:#0b0e10;border:0;color:var(--dim);font-size:9px;padding:5px 8px;letter-spacing:.08em;white-space:nowrap}
+  .celltabs{display:flex;gap:1px;background:var(--line);overflow-x:auto;min-height:36px}
+  .celltabs button{flex:1 0 auto;background:#0b0e10;border:0;color:var(--dim);font-size:10px;padding:0 12px;height:36px;letter-spacing:.08em;white-space:nowrap}
   .celltabs button.on{background:#1a1206;color:var(--amber);box-shadow:inset 0 -2px 0 var(--amber)}
   .cellbody{grid-template-columns:1fr!important;grid-template-rows:none!important;grid-template-areas:none!important;grid-auto-rows:minmax(250px,auto);overflow:auto}
   .cellbody>.panel{grid-area:auto!important}
   .scr-hd{font-size:9px;letter-spacing:.14em}
-  .m-panels{display:inline-flex;background:#0e1215;border:1px solid var(--line2);color:var(--amber);
-    font:inherit;font-size:8.5px;letter-spacing:.1em;padding:2px 6px;cursor:pointer;flex:0 0 auto}
+  .m-panels{display:inline-flex;align-items:center;background:#0e1215;border:1px solid var(--line2);color:var(--amber);
+    font:inherit;font-size:9px;letter-spacing:.1em;padding:7px 10px;cursor:pointer;flex:0 0 auto}
   .m-panels[hidden]{display:none}
   body:not(.m-all) .cellbody>.panel.p-extra{display:none}
   .scr-hd{gap:6px;padding:3px 7px}
@@ -313,7 +316,8 @@ kbd{background:#141a1e;border:1px solid var(--line2);border-bottom-width:2px;pad
   .fk{padding:7px 1px 8px;min-height:40px;justify-content:center}
   .fk .n{font-size:9.5px}
   .tape{height:34px} .tape-track{line-height:34px}
-  .tape-item{padding:7px 9px;font-size:11px;touch-action:manipulation}
+  .tape-item{padding:7px 9px;font-size:11px;touch-action:manipulation;min-height:34px;display:inline-flex;align-items:center}
+  .lay button{padding:6px 7px;font-size:10px;min-width:26px}
   .tape-item:active{background:#1a2228}
   th,td{padding:1px 5px}
   tbody tr{height:34px}
