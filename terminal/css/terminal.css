@@ -387,8 +387,8 @@ select.al-f{appearance:none;-webkit-appearance:none;text-transform:uppercase;let
 .al-typed input{flex:1;min-width:0;background:#0b0e10;border:1px solid var(--line2);color:var(--text);font:inherit;font-size:11px;padding:4px 6px;letter-spacing:.02em;height:26px}
 .al-typed input:focus{outline:none;border-color:var(--amber)}
 .al-typed input::placeholder{color:var(--dim2);text-transform:none}
-.al-listhd{display:grid;grid-template-columns:64px minmax(0,1fr) 84px 26px 26px;gap:6px;padding:2px 8px;font-size:9px;letter-spacing:.14em;color:var(--dim2);border-bottom:1px solid var(--line)}
-.al-row{display:grid;grid-template-columns:64px minmax(0,1fr) 84px 26px 26px;grid-template-areas:"sym rule state tog del";align-items:center;gap:6px;padding:0 8px;min-height:30px;border-bottom:1px solid #141a1e;cursor:pointer;font-variant-numeric:tabular-nums}
+.al-listhd{display:grid;grid-template-columns:64px max-content minmax(0,1fr) 26px 26px;gap:6px;padding:2px 8px;font-size:9px;letter-spacing:.14em;color:var(--dim2);border-bottom:1px solid var(--line)}
+.al-row{display:grid;grid-template-columns:64px max-content minmax(0,1fr) 26px 26px;grid-template-areas:"sym rule state tog del";align-items:center;gap:6px;padding:0 8px;min-height:30px;border-bottom:1px solid #141a1e;cursor:pointer;font-variant-numeric:tabular-nums}
 .al-row:hover{background:#10161a}
 .al-row.editing{background:#1a1206;box-shadow:inset 2px 0 0 var(--amber)}
 .al-row.cur{background:#141b20;box-shadow:inset 2px 0 0 var(--line2)}
@@ -397,7 +397,7 @@ select.al-f{appearance:none;-webkit-appearance:none;text-transform:uppercase;let
 .al-cond{color:var(--text)}
 .al-lvl{color:var(--text);font-weight:600}
 .al-unit{color:var(--dim2);font-style:normal;font-size:10px}
-.al-state{grid-area:state;text-align:right;font-size:10px;letter-spacing:.04em}
+.al-state{grid-area:state;text-align:left;padding-left:12px;font-size:10px;letter-spacing:.04em}
 .al-ic{background:none;border:0;color:var(--dim);cursor:pointer;font-size:14px;line-height:1;padding:0 2px}
 .al-ic:hover{color:var(--text)}
 .al-tog{grid-area:tog} .al-del{grid-area:del}
@@ -511,6 +511,7 @@ body.has-toasts .stage{padding-bottom:calc(var(--toast-h,0px) + 14px)}
   .al-typed input{height:32px}
   .al-listhd{display:none}
   .al-row{grid-template-columns:54px minmax(0,1fr) 34px 34px;grid-template-areas:"sym rule tog del" "sym state tog del";min-height:46px;row-gap:0;padding:0 8px 0 6px}
+  .al-state{padding-left:0}
   .al-sym{font-size:12px}
   .al-rule{font-size:11.5px}
   .al-state{text-align:left;font-size:9.5px;color:var(--dim)}

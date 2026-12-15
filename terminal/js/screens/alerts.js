@@ -1,7 +1,7 @@
-import { panel } from '../ui/components.js?v=99';
-import { fmtPrice, esc, ago, fmtCompact } from '../core/util.js?v=99';
-import { rules, logEntries, addRule, removeRule, clearLog, ruleState, updateRule, setEnabled, resetRule, ruleShort, ruleText, testRule, parseRule } from '../core/alerts.js?v=99';
-import { subscribe } from '../core/feeds.js?v=99';
+import { panel } from '../ui/components.js?v=100';
+import { fmtPrice, esc, ago, fmtCompact } from '../core/util.js?v=100';
+import { rules, logEntries, addRule, removeRule, clearLog, ruleState, updateRule, setEnabled, resetRule, ruleShort, ruleText, testRule, parseRule } from '../core/alerts.js?v=100';
+import { subscribe } from '../core/feeds.js?v=100';
 
 /* one table drives the builder, the preview and the rule rows */
 const KINDS=[
@@ -146,7 +146,7 @@ export default {
       const l=logEntries();
       countEl.textContent=l.length?`${l.length} fired · newest first`:'nothing fired yet';
       if(!l.length){ logEl.innerHTML='<div class="empty">nothing has fired yet</div>'; return; }
-      logEl.innerHTML=`<table><tbody>${l.slice(0,60).map(e=>`<tr><td class="dim" style="width:66px">${esc(e.clock)}</td><td>${esc(e.text)}</td></tr>`).join('')}</tbody></table>`;
+      logEl.innerHTML=`<table><tbody>${l.slice(0,60).map(e=>`<tr><td class="dim" style="width:66px;text-align:left">${esc(e.clock)}</td><td style="text-align:left">${esc(e.text)}</td></tr>`).join('')}</tbody></table>`;
     }
 
     function commit(){

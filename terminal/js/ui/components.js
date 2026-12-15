@@ -1,5 +1,5 @@
-import { esc } from '../core/util.js?v=99';
-import { toggle as watchToggle } from '../core/watchlist.js?v=99';
+import { esc } from '../core/util.js?v=100';
+import { toggle as watchToggle } from '../core/watchlist.js?v=100';
 
 export function el(html){ const t=document.createElement('template'); t.innerHTML=html.trim(); return t.content.firstElementChild; }
 
