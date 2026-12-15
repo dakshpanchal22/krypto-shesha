@@ -13,7 +13,7 @@ export default {
       panel({title:'CHAINS BY TVL',src:'defillama /v2/chains',inner:'<div class="tbl-scroll" id="df-tbl"><div class="empty">loading…</div></div>'}),
       panel({title:'TOTAL TVL · LAST 90 DAYS',src:'defillama',inner:'<div class="pad" id="df-trend"></div>'})
     ].join('');
-    host.querySelectorAll('.panel').forEach((p,i)=>{ p.style.gridArea=['head','tbl','trend'][i]; });
+    host.querySelectorAll('.panel').forEach((p,i)=>{ p.classList.add([0,1].includes(i)?'p-main':'p-extra'); p.style.gridArea=['head','tbl','trend'][i]; });
     const head=host.querySelector('#df-head'), tblHost=host.querySelector('#df-tbl'), trend=host.querySelector('#df-trend');
     let table;
     const offChains=subscribe('chains',rows=>{

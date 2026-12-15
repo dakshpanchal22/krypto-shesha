@@ -12,7 +12,7 @@ export default {
       panel({title:'HEADLINES · COINTELEGRAPH · COINDESK · DECRYPT',src:'rss',inner:'<div id="n-list"><div class="empty">loading wires…</div></div>'}),
       panel({title:'STORY',src:'',inner:'<div class="pad" id="n-detail"><div class="empty">Select a headline.</div></div>'})
     ].join('');
-    host.querySelectorAll('.panel').forEach((p,i)=>{ p.style.gridArea=['list','detail'][i]; });
+    host.querySelectorAll('.panel').forEach((p,i)=>{ p.classList.add([0].includes(i)?'p-main':'p-extra'); p.style.gridArea=['list','detail'][i]; });
     const list=host.querySelector('#n-list'), detail=host.querySelector('#n-detail');
     let items=[];
     function paint(){

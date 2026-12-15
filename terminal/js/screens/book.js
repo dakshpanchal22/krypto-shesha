@@ -15,7 +15,7 @@ export default {
       panel({title:'TIME & SALES',src:'okx trades',inner:'<div class="tape-list" id="b-tape"></div>'}),
       panel({title:'MICROSTRUCTURE',src:'computed from the book',inner:'<div class="pad" id="b-stats"></div>'})
     ].join('');
-    host.querySelectorAll('.panel').forEach((p,i)=>{ p.style.gridArea=['bk','tape','stats'][i]; });
+    host.querySelectorAll('.panel').forEach((p,i)=>{ p.classList.add([0].includes(i)?'p-main':'p-extra'); p.style.gridArea=['bk','tape','stats'][i]; });
     const bookEl=host.querySelector('#b-book'), tapeEl=host.querySelector('#b-tape'), statsEl=host.querySelector('#b-stats');
     let prevMid=null, midHistory=[];
 

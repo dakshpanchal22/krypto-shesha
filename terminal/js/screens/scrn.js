@@ -15,7 +15,7 @@ export default {
         <span class="hint" id="s-n"></span></div>`,cls:'p-f'}),
       panel({title:'ALL OKX USDT SPOT PAIRS',src:'okx.com',inner:'<div class="tbl-scroll" id="s-tbl"><div class="empty">loading…</div></div>'})
     ].join('');
-    host.querySelectorAll('.panel').forEach((p,i)=>{ p.style.gridArea=['f','t'][i]; });
+    host.querySelectorAll('.panel').forEach((p,i)=>{ p.classList.add([0,1].includes(i)?'p-main':'p-extra'); p.style.gridArea=['f','t'][i]; });
     const q=host.querySelector('#s-q'), tblHost=host.querySelector('#s-tbl'), nEl=host.querySelector('#s-n');
     let rows=[], table, filter='';
     const cols=[

@@ -19,7 +19,7 @@ export default {
       panel({title:'GRAPH',src:'',inner:'<div class="chart-wrap" id="g-chart"></div>'}),
       panel({title:'LEVELS',src:'live',inner:'<div class="pad" id="g-rail"></div>'})
     ].join('');
-    host.querySelectorAll('.panel').forEach((p,i)=>{ p.style.gridArea=['tf','chart','rail'][i]; });
+    host.querySelectorAll('.panel').forEach((p,i)=>{ p.classList.add([0,1].includes(i)?'p-main':'p-extra'); p.style.gridArea=['tf','chart','rail'][i]; });
     const tfHost=host.querySelector('#g-tf'), rail=host.querySelector('#g-rail');
     const chart=createChart(host.querySelector('#g-chart'));
     let candles=[];

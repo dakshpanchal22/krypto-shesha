@@ -46,7 +46,7 @@ export default {
         <div class="hint" style="margin-top:12px;line-height:1.8">Every number on every screen comes from a live public API.
         Nothing is simulated, and nothing here places an order or touches a wallet.</div></div>`})
     ].join('');
-    host.querySelectorAll('.panel').forEach((p,i)=>{ p.style.gridArea=['keys','cmds','src'][i]; });
+    host.querySelectorAll('.panel').forEach((p,i)=>{ p.classList.add([0].includes(i)?'p-main':'p-extra'); p.style.gridArea=['keys','cmds','src'][i]; });
     ctx.meta('help · keyboard first');
     return {destroy(){}};
   }

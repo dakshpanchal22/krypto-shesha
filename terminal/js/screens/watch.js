@@ -15,7 +15,7 @@ export default {
       panel({title:'WATCHLIST',src:'stored in this browser',inner:'<div class="pad hint" id="w-h"></div>',cls:'p-h'}),
       panel({title:'TRACKED PAIRS',src:'okx spot',inner:'<div class="tbl-scroll" id="w-tbl"><div class="empty">loading…</div></div>'})
     ].join('');
-    host.querySelectorAll('.panel').forEach((p,i)=>{ p.style.gridArea=['h','t'][i]; });
+    host.querySelectorAll('.panel').forEach((p,i)=>{ p.classList.add([0,1].includes(i)?'p-main':'p-extra'); p.style.gridArea=['h','t'][i]; });
     const hEl=host.querySelector('#w-h'), tblHost=host.querySelector('#w-tbl');
     let table, syms=lsGet(KEY,DEFAULT);
     if(!Array.isArray(syms)||!syms.length) syms=DEFAULT;

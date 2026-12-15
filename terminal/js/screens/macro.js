@@ -14,7 +14,7 @@ export default {
       panel({title:'DOMINANCE & BREADTH',src:'coingecko',inner:'<div class="pad" id="mc-dom"></div>'}),
       panel({title:'BITCOIN NETWORK',src:'mempool.space',inner:'<div class="pad" id="mc-chain"></div>'})
     ].join('');
-    host.querySelectorAll('.panel').forEach((p,i)=>{ p.style.gridArea=['head','sent','dom','chain'][i]; });
+    host.querySelectorAll('.panel').forEach((p,i)=>{ p.classList.add([0,1].includes(i)?'p-main':'p-extra'); p.style.gridArea=['head','sent','dom','chain'][i]; });
     const head=host.querySelector('#mc-head'), sent=host.querySelector('#mc-sent'),
           dom=host.querySelector('#mc-dom'), chain=host.querySelector('#mc-chain');
 

@@ -12,7 +12,7 @@ export default {
       panel({title:'USDT PERPETUALS · FUNDING · OPEN INTEREST',src:'okx · bitget',inner:'<div class="tbl-scroll" id="dv-tbl"><div class="empty">loading perps…</div></div>'}),
       panel({title:'FUNDING EXTREMES',src:'bitget usdt-futures',inner:'<div class="pad" id="dv-rail"></div>'})
     ].join('');
-    host.querySelectorAll('.panel').forEach((p,i)=>{ p.style.gridArea=['tbl','rail'][i]; });
+    host.querySelectorAll('.panel').forEach((p,i)=>{ p.classList.add([0].includes(i)?'p-main':'p-extra'); p.style.gridArea=['tbl','rail'][i]; });
     const tblHost=host.querySelector('#dv-tbl'), rail=host.querySelector('#dv-rail');
     let table;
 

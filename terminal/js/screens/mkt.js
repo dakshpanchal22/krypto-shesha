@@ -13,7 +13,7 @@ export default {
       panel({title:'BREADTH & LIQUIDITY',src:'okx · bitget funding',inner:'<div id="m-breadth" class="pad"></div>'})
     ].join('');
     host.style.gridTemplateAreas='"a b" "a c"';
-    host.querySelectorAll('.panel').forEach((p,i)=>{ p.style.gridArea=['a','b','c'][i]; });
+    host.querySelectorAll('.panel').forEach((p,i)=>{ p.classList.add([0].includes(i)?'p-main':'p-extra'); p.style.gridArea=['a','b','c'][i]; });
 
     const all=host.querySelector('#m-all'), mov=host.querySelector('#m-mov'), breadth=host.querySelector('#m-breadth');
     let tableAll, tableMov;

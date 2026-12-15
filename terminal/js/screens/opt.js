@@ -14,7 +14,7 @@ export default {
       panel({title:'TERM STRUCTURE · ATM',src:'mark iv',inner:'<div class="tbl-scroll" id="o-term"></div>'}),
       panel({title:'OPEN INTEREST BY STRIKE',src:'all expiries',inner:'<div class="tbl-scroll" id="o-strikes"></div>'})
     ].join('');
-    host.querySelectorAll('.panel').forEach((p,i)=>{ p.style.gridArea=['head','term','strikes'][i]; });
+    host.querySelectorAll('.panel').forEach((p,i)=>{ p.classList.add([0,1].includes(i)?'p-main':'p-extra'); p.style.gridArea=['head','term','strikes'][i]; });
     const head=host.querySelector('#o-head'), term=host.querySelector('#o-term'), strikes=host.querySelector('#o-strikes');
 
     V.deribitOptions(cur).then(({index,rows})=>{

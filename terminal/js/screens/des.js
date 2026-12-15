@@ -18,7 +18,7 @@ export default {
       panel({title:'CROSS-VENUE',src:'gate · bitget · coinbase · kraken',inner:'<div id="d-ven" class="pad"></div>'}),
       panel({title:'PROFILE & DERIVATIVES',src:'coingecko · bitget · okx',inner:'<div id="d-facts" class="pad"></div>'})
     ].join('');
-    host.querySelectorAll('.panel').forEach((p,i)=>{ p.style.gridArea=['head','chart','ven','facts'][i]; });
+    host.querySelectorAll('.panel').forEach((p,i)=>{ p.classList.add([0,1].includes(i)?'p-main':'p-extra'); p.style.gridArea=['head','chart','ven','facts'][i]; });
     const head=host.querySelector('#d-head'), ven=host.querySelector('#d-ven'), facts=host.querySelector('#d-facts');
     const chart=createChart(host.querySelector('#d-chart'));
 
