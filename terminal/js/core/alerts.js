@@ -1,7 +1,7 @@
 // Local alerts: rules live in the browser, the engine runs while the tab is open.
-import { get } from './feeds.js?v=101';
-import * as V from '../data/venues.js?v=101';
-import { lsGet, lsSet, fmtPrice, fmtCompact, esc } from './util.js?v=101';
+import { get } from './feeds.js?v=102';
+import * as V from '../data/venues.js?v=102';
+import { lsGet, lsSet, fmtPrice, fmtCompact, esc } from './util.js?v=102';
 
 const RULES='ks.alerts', LOG='ks.alertlog', SKEY='ks.alertstate';
 /* rule state lives in localStorage so a reload or a second tab cannot re-fire what already fired */
@@ -287,6 +287,7 @@ async function tick(){
           if(!isFinite(px)) continue;
           const cond=rule.op==='>'?px>rule.level:px<rule.level;
           const st=stGet(rule.id);
+          if(st.fired===undefined){ stPatch(rule.id,{fired:cond}); continue; }   /* first look sets the baseline, it does not fire */
           if(cond&&!st.fired){
             if(claim(rule.id)){ fire(rule,`${rule.sym} ${rule.op==='>'?'above':'below'} ${fmtPrice(rule.level)} \u00b7 last ${fmtPrice(px)}`); stPatch(rule.id,{fired:true}); }
           } else if(!cond&&st.fired){ stPatch(rule.id,{fired:false}); }
@@ -303,6 +304,7 @@ async function tick(){
           const f=await fundingOf(rule.sym);
           if(!isFinite(f)) continue;
           const pct=f*100, cond=rule.op==='>'?pct>rule.level:pct<rule.level, st=stGet(rule.id);
+          if(st.fired===undefined){ stPatch(rule.id,{fired:cond}); continue; }
           if(cond&&!st.fired){
             if(claim(rule.id)){ fire(rule,`${rule.sym} funding ${rule.op==='>'?'above':'below'} ${rule.level}% \u00b7 now ${pct.toFixed(4)}%`); stPatch(rule.id,{fired:true}); }
           } else if(!cond&&st.fired){ stPatch(rule.id,{fired:false}); }
@@ -321,6 +323,7 @@ async function tick(){
           const b=await basisPct(rule.sym);
           if(!isFinite(b)) continue;
           const cond=rule.op==='abs'?Math.abs(b)>=rule.level:(rule.op==='>'?b>rule.level:b<rule.level), st=stGet(rule.id);
+          if(st.fired===undefined){ stPatch(rule.id,{fired:cond}); continue; }
           if(cond&&!st.fired){
             if(claim(rule.id)){ fire(rule,`${rule.sym} basis ${b>0?'+':''}${b.toFixed(3)}% (perp vs spot)`); stPatch(rule.id,{fired:true}); }
           } else if(!cond&&st.fired){ stPatch(rule.id,{fired:false}); }
@@ -328,6 +331,7 @@ async function tick(){
           const c=await chg24(rule.sym);
           if(!isFinite(c)) continue;
           const cond=Math.abs(c)>=rule.pct, st=stGet(rule.id);
+          if(st.fired===undefined){ stPatch(rule.id,{fired:cond}); continue; }
           if(cond&&!st.fired){
             if(claim(rule.id)){ fire(rule,`${rule.sym} ${c>0?'+':''}${c.toFixed(2)}% on the day`); stPatch(rule.id,{fired:true}); }
           } else if(!cond&&st.fired&&Math.abs(c)<rule.pct*0.8){ stPatch(rule.id,{fired:false}); }
