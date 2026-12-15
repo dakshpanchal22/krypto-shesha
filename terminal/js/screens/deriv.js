@@ -33,7 +33,7 @@ export default {
         };
       }).filter(r=>r.oi>0||r.vol>0);
       const cols=[
-        {k:'sym',label:'Contract',align:'left',fmt:r=>esc(r.sym)+'<span class="q">PERP</span>'},
+        {k:'sym',label:'Contract',align:'left',fmt:r=>esc(r.sym)+'<span class="q">&nbsp;PERP</span>'},
         {k:'last',label:'Last',fmt:r=>fmtPrice(r.last)},
         {k:'chg',label:'24h %',fmt:r=>fmtPct(r.chg),cls:r=>cls(r.chg)},
         {k:'rate',label:'Funding 8h',fmt:r=>isFinite(r.rate)?r.rate.toFixed(4)+'%':'—',cls:r=>cls(r.rate)},

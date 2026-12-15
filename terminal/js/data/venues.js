@@ -166,9 +166,13 @@ export async function cgTop(){
   return m;
 }
 export async function fng(){
-  const d=await getJSON('https://api.alternative.me/fng/?limit=2',{ttl:1800000});
-  const a=d.data||[];
-  return {value:+a[0]?.value, label:a[0]?.value_classification, prev:+a[1]?.value};
+  const d=await getJSON('https://api.alternative.me/fng/?limit=31',{ttl:1800000});
+  const a=(d.data||[]).map(x=>({v:+x.value, label:x.value_classification, t:+x.timestamp*1000}));
+  return {value:a[0]?.v, label:a[0]?.label, prev:a[1]?.v, history:a.slice().reverse()};
+}
+export async function mempool(){
+  const d=await getJSON('https://mempool.space/api/mempool',{ttl:300000});
+  return {count:d.count, vsize:d.vsize, fee:d.total_fee};
 }
 export async function btcFees(){
   const d=await getJSON('https://mempool.space/api/v1/fees/recommended',{ttl:300000});

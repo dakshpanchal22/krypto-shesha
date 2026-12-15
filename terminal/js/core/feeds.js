@@ -10,6 +10,7 @@ const DEFS={
   cgtop:     {ttl:600000, load:V.cgTop},
   fng:       {ttl:1800000,load:V.fng},
   fees:      {ttl:300000, load:V.btcFees},
+  mempool:   {ttl:300000, load:V.mempool},
   chains:    {ttl:600000, load:V.llamaChains},
   llamatotal:{ttl:600000, load:V.llamaTotal},
   news:      {ttl:300000, load:V.news}
