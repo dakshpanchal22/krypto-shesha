@@ -138,6 +138,7 @@ tr.cur td:first-child{box-shadow:inset 3px 0 0 var(--amber),inset 0 1px 0 #8a5f1
 .panel-hd .src{color:var(--dim2);letter-spacing:.08em;text-transform:none;font-size:9px;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto;text-align:right}
 .panel-bd{flex:1 1 auto;min-height:0;overflow:auto}
 .panel-bd.pad{padding:8px 10px}
+.panel-bd > .pad{padding:8px 10px}
 .panel-bd.center{display:grid;place-items:center;color:var(--dim);font-size:11px;letter-spacing:.1em;text-transform:uppercase}
 .panel-foot{flex:0 0 auto;border-top:1px solid var(--line);padding:2px 8px;font-size:9.5px;color:var(--dim2);letter-spacing:.06em}
 
