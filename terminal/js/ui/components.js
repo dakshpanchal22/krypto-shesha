@@ -1,11 +1,17 @@
-import { esc } from '../core/util.js?v=83';
-import { toggle as watchToggle } from '../core/watchlist.js?v=83';
+import { esc } from '../core/util.js?v=84';
+import { toggle as watchToggle } from '../core/watchlist.js?v=84';
 
 export function el(html){ const t=document.createElement('template'); t.innerHTML=html.trim(); return t.content.firstElementChild; }
 
-export function panel({title, src='', inner='', foot='', cls=''}){
+export function panel({title, src='', srcShort=null, inner='', foot='', cls=''}){
+  let srcHtml='';
+  if(src){
+    srcHtml = srcShort===null
+      ? `<span class="src">${esc(src)}</span>`
+      : `<span class="src"><span class="hide-m">${esc(src)}</span><span class="qs-m">${esc(srcShort)}</span></span>`;
+  }
   return `<section class="panel ${cls}">
-    <div class="panel-hd"><span>${esc(title)}</span>${src?`<span class="src">${esc(src)}</span>`:''}</div>
+    <div class="panel-hd"><span>${esc(title)}</span>${srcHtml}</div>
     <div class="panel-bd">${inner}</div>
     ${foot?`<div class="panel-foot">${foot}</div>`:''}
   </section>`;

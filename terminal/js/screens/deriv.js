@@ -1,8 +1,8 @@
-import { subscribe, get } from '../core/feeds.js?v=83';
-import { panel, tile, makeTable } from '../ui/components.js?v=83';
-import { createSeries } from '../ui/series.js?v=83';
-import { okxFundingHistory, okxCandles } from '../data/venues.js?v=83';
-import { fmtPrice, fmtPct, fmtCompact, cls, esc } from '../core/util.js?v=83';
+import { subscribe, get } from '../core/feeds.js?v=84';
+import { panel, tile, makeTable } from '../ui/components.js?v=84';
+import { createSeries } from '../ui/series.js?v=84';
+import { okxFundingHistory, okxCandles } from '../data/venues.js?v=84';
+import { fmtPrice, fmtPct, fmtCompact, cls, esc } from '../core/util.js?v=84';
 
 const CORR=['BTC','ETH','SOL','XRP','DOGE','BNB'];
 const histCache=new Map();   // symbol -> {fund, basis, at}
@@ -29,12 +29,12 @@ export default {
     host.style.gridTemplateRows='1fr 1fr';
     host.style.gridTemplateAreas='"tbl fnd" "corr bas"';
     host.innerHTML=[
-      panel({title:'USDT PERPETUALS · FUNDING · OPEN INTEREST',src:'okx · bitget',inner:'<div class="tbl-scroll" id="dv-tbl"><div class="empty">loading perps…</div></div>'}),
-      panel({cls:'dv-panel',title:`${sym} FUNDING HISTORY · 8H PRINTS`,src:'okx funding-rate-history',
+      panel({title:'USDT PERPETUALS · FUNDING · OPEN INTEREST',src:'okx · bitget',srcShort:'',inner:'<div class="tbl-scroll" id="dv-tbl"><div class="empty">loading perps…</div></div>'}),
+      panel({cls:'dv-panel',title:`${sym} FUNDING HISTORY · 8H PRINTS`,src:'okx funding-rate-history',srcShort:'OKX funding',
         inner:'<div class="dv-stats" id="dv-fst"></div><div class="dv-chart" id="dv-fch"></div>'}),
-      panel({cls:'dv-panel',title:'CROSS-ASSET CORRELATION · 1H RETURNS',src:'okx spot · 72h',
+      panel({cls:'dv-panel',title:'CROSS-ASSET CORRELATION · 1H RETURNS',src:'okx spot · 72h',srcShort:'OKX spot',
         inner:'<div class="dv-stats" id="dv-cst"></div><div class="corr-wrap" id="dv-corr"><div class="empty">computing…</div></div>'}),
-      panel({cls:'dv-panel',title:`${sym} BASIS · PERP vs SPOT`,src:'okx 1h candles',
+      panel({cls:'dv-panel',title:`${sym} BASIS · PERP vs SPOT`,src:'okx 1h candles',srcShort:'OKX 1h',
         inner:'<div class="dv-stats" id="dv-bst"></div><div class="dv-chart" id="dv-bch"></div>'})
     ].join('');
     const ps=[...host.querySelectorAll('.panel')];

@@ -72,8 +72,10 @@ export function createSeries(host,{type='line',color='#ff9f1a',fmtY=v=>String(v)
     for(let s=0;s<steps;s++){
       const i=Math.floor(s*(n-1)/(steps-1||1));
       const d=new Date(pts[i].t);
-      const lx=Math.min(W-padR-16,Math.max(padL+16,padL+cw*i+cw/2));
-      ctx.fillText(`${d.getDate()}/${d.getMonth()+1}`,lx,H-4);
+      const lbl=`${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}`;
+      const half=(ctx.measureText(lbl).width||14)/2+1;
+      const lx=Math.min(W-padR-half,Math.max(padL+half,padL+cw*i+cw/2));
+      ctx.fillText(lbl,lx,H-4);
     }
 
     if(hover!=null&&pts[hover]){
