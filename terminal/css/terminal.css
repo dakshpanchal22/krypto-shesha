@@ -488,12 +488,20 @@ body.has-toasts .stage{padding-bottom:calc(var(--toast-h,0px) + 14px)}
   .d-chips .chip i{display:none}
   #d-head .tile .val.rng{font-size:13px;white-space:nowrap}
 }
+/* phone: an alert toast is one compact line, so a firing rule never buries the panel under it */
+@media(max-width:820px){
+  #alert-toasts{gap:5px}
+  .alert-toast{grid-template-columns:auto minmax(0,1fr) auto;gap:0 7px;padding:5px 8px;font-size:10px;align-items:center}
+  .alert-toast b{font-size:9px}
+  .alert-toast span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .alert-toast i{grid-column:auto;font-size:9px;color:var(--dim2)}
+}
 /* phone: the alert builder folds to two rows, the rule rows to two lines */
 @media(max-width:820px){
-  .al-build{grid-template-columns:64px minmax(0,1fr);grid-template-areas:"sym kind" "op val" "set set";gap:6px}
+  .al-build{grid-template-columns:62px minmax(0,1fr) auto;grid-template-areas:"sym kind kind" "op val set";gap:6px}
   #al-sym{grid-area:sym} #al-kind{grid-area:kind} #al-op{grid-area:op} #al-val{grid-area:val} #al-set{grid-area:set}
   .al-f{height:32px;font-size:12px}
-  #al-set{height:34px;padding:0 12px}
+  #al-set{height:32px;padding:0 14px}
   .al-note{white-space:normal;font-size:10px;line-height:1.35;padding:5px 8px;min-height:30px}
   .al-typed{gap:5px}
   .al-typed input{height:32px}

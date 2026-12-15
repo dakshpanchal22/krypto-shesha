@@ -1,7 +1,7 @@
 // Local alerts: rules live in the browser, the engine runs while the tab is open.
-import { get } from './feeds.js?v=94';
-import * as V from '../data/venues.js?v=94';
-import { lsGet, lsSet, fmtPrice, fmtCompact, esc } from './util.js?v=94';
+import { get } from './feeds.js?v=95';
+import * as V from '../data/venues.js?v=95';
+import { lsGet, lsSet, fmtPrice, fmtCompact, esc } from './util.js?v=95';
 
 const RULES='ks.alerts', LOG='ks.alertlog';
 const state=new Map();          // rule id -> {armed, lastSign, lastFire, seen}
@@ -31,15 +31,16 @@ export function updateRule(id,text){
 
 /* what a rule is, in the smallest number of words that still says exactly what the engine tests */
 export function ruleShort(r){
-  const f=(v,d=0)=>Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:6});
+  const f=v=>String(Number(v));
+  const g=v=>Number(v).toLocaleString('en-US',{maximumFractionDigits:6});
   switch(r.kind){
     case 'price':     return {cond:r.op==='>'?'price above':'price below',level:fmtPrice(r.level),unit:''};
-    case 'fundlevel': return {cond:r.op==='>'?'funding above':'funding below',level:f(r.level,4)+'%',unit:'per 8h'};
+    case 'fundlevel': return {cond:r.op==='>'?'funding above':'funding below',level:f(r.level)+'%',unit:'per 8h'};
     case 'funding':   return {cond:'funding flips sign',level:'',unit:''};
-    case 'oi':        return {cond:'open interest '+(r.pct>0?'up':'down'),level:Math.abs(r.pct)+'%',unit:'since set'};
-    case 'basis':     return {cond:r.op==='abs'?'basis reaches':'basis '+(r.op==='>'?'above':'below'),level:(r.op==='abs'?'\u00b1':'')+r.level+'%',unit:'perp vs spot'};
-    case 'move':      return {cond:'24h move reaches',level:'\u00b1'+r.pct+'%',unit:''};
-    case 'vol':       return {cond:'volume spike',level:'\u2265'+r.mult+'\u00d7',unit:'20-bar avg'};
+    case 'oi':        return {cond:'open interest '+(r.pct>0?'up':'down'),level:g(Math.abs(r.pct))+'%',unit:'since set'};
+    case 'basis':     return {cond:r.op==='abs'?'basis reaches':'basis '+(r.op==='>'?'above':'below'),level:(r.op==='abs'?'\u00b1':'')+g(r.level)+'%',unit:'perp vs spot'};
+    case 'move':      return {cond:'24h move reaches',level:'\u00b1'+g(r.pct)+'%',unit:''};
+    case 'vol':       return {cond:'volume spike',level:'\u2265'+g(r.mult)+'\u00d7',unit:'20-bar avg'};
     case 'print':     return {cond:'single print',level:'\u2265$'+fmtCompact(r.level),unit:''};
     default:          return {cond:r.kind,level:'',unit:''};
   }

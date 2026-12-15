@@ -1,7 +1,7 @@
-import { panel } from '../ui/components.js?v=94';
-import { fmtPrice, esc, ago, fmtCompact } from '../core/util.js?v=94';
-import { rules, logEntries, addRule, removeRule, clearLog, ruleState, updateRule, setEnabled, resetRule, ruleShort, ruleText, testRule, parseRule } from '../core/alerts.js?v=94';
-import { subscribe } from '../core/feeds.js?v=94';
+import { panel } from '../ui/components.js?v=95';
+import { fmtPrice, esc, ago, fmtCompact } from '../core/util.js?v=95';
+import { rules, logEntries, addRule, removeRule, clearLog, ruleState, updateRule, setEnabled, resetRule, ruleShort, ruleText, testRule, parseRule } from '../core/alerts.js?v=95';
+import { subscribe } from '../core/feeds.js?v=95';
 
 /* one table drives the builder, the preview and the rule rows */
 const KINDS=[
@@ -41,7 +41,7 @@ export default {
     host.style.gridTemplateRows='1fr';
     host.style.gridTemplateAreas='"rules log"';
     host.innerHTML=[
-      panel({title:'ALERT RULES',src:'stored in this browser · engine runs while the tab is open',srcShort:'this browser',inner:`
+      panel({title:'ALERT RULES',src:'stored in this browser · engine runs while the tab is open',srcShort:'local',inner:`
         <div class="al-build" id="al-build">
           <input id="al-sym" class="al-f" list="al-syms" placeholder="BTC" spellcheck="false" aria-label="symbol"/>
           <datalist id="al-syms"></datalist>
@@ -114,7 +114,7 @@ export default {
       let state, cls='dim';
       if(r.off){ state='paused'; }
       else if(r.kind==='price'&&st.armed===false){ state='fired'; cls='up'; }
-      else if(st.lastFire){ state='fired '+ago(st.lastFire); cls='up'; }
+      else if(st.lastFire){ state='fired '+ago(st.lastFire)+' ago'; cls='up'; }
       else state='watching';
       return `<div class="al-row${editId===r.id?' editing':''}" data-id="${r.id}" role="button" tabindex="-1" aria-label="${esc(r.label)}">
         <span class="al-sym">${esc(r.sym)}</span>

@@ -1,7 +1,7 @@
-import { subscribe, get } from '../core/feeds.js?v=94';
-import { panel, makeTable, toast } from '../ui/components.js?v=94';
-import { fmtPrice, fmtPct, fmtCompact, cls, esc } from '../core/util.js?v=94';
-import { list as watchList } from '../core/watchlist.js?v=94';
+import { subscribe, get } from '../core/feeds.js?v=95';
+import { panel, makeTable, toast } from '../ui/components.js?v=95';
+import { fmtPrice, fmtPct, fmtCompact, cls, esc } from '../core/util.js?v=95';
+import { list as watchList } from '../core/watchlist.js?v=95';
 
 export default {
   id:'watch', title:'WATCHLIST',
