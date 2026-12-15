@@ -1,8 +1,8 @@
 // KRYPTO SHESHA terminal shell: workspaces, command line, function keys, tape, clocks.
-import { subscribe, get, health, errorOf, healthList } from './core/feeds.js?v=62';
-import { start as startAlerts, addRule as alertAdd } from './core/alerts.js?v=62';
-import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=62';
-import * as V from './data/venues.js?v=62';
+import { subscribe, get, health, errorOf, healthList } from './core/feeds.js?v=63';
+import { start as startAlerts, addRule as alertAdd } from './core/alerts.js?v=63';
+import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=63';
+import * as V from './data/venues.js?v=63';
 
 const SCREENS={
   help:'./screens/help.js', mkt:'./screens/mkt.js', des:'./screens/des.js', gp:'./screens/gp.js',
@@ -380,7 +380,7 @@ function paintQuote(){
     `<span class="qs-sym">${esc(sym)}</span>`,
     cell('LAST',ref?fmtPrice(ref.last):'-'),
     cell('24H',ref?fmtPct(ref.chg):'-',ref?cls(ref.chg):''),
-    cell('1M',isFinite(q1m)?fmtPct(q1m):'-',isFinite(q1m)?cls(q1m):''),
+    cell('<span class="hide-m">1M CANDLE</span><span class="qs-m">1M CNDL</span>',isFinite(q1m)?fmtPct(q1m):'-',isFinite(q1m)?cls(q1m):''),
     cell('FUND 8H',isFinite(rate)?rate.toFixed(4)+'%':'-',isFinite(rate)?cls(rate):''),
     `<span class="hide-m">${cell('SPREAD',isFinite(spread)?spread.toFixed(1)+' bp':'-')}</span>`,
     `<span class="hide-m">${cell('VENUE',swap?'OKX PERP':'OKX SPOT')}</span>`
