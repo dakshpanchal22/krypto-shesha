@@ -1,8 +1,8 @@
 // KRYPTO SHESHA terminal shell: workspaces, command line, function keys, tape, clocks.
-import { subscribe, get, health, errorOf, healthList } from './core/feeds.js?v=72';
-import { start as startAlerts, addRule as alertAdd } from './core/alerts.js?v=72';
-import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=72';
-import * as V from './data/venues.js?v=72';
+import { subscribe, get, health, errorOf, healthList } from './core/feeds.js?v=73';
+import { start as startAlerts, addRule as alertAdd } from './core/alerts.js?v=73';
+import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=73';
+import * as V from './data/venues.js?v=73';
 
 const SCREENS={
   help:'./screens/help.js', mkt:'./screens/mkt.js', des:'./screens/des.js', gp:'./screens/gp.js',
@@ -408,6 +408,21 @@ function paintQuote(){
     }
   }
 }
+const warnEl=$('#warn'), warnBad=new Set();
+function paintWarn(){
+  if(!warnEl) return;
+  const names=[...warnBad];
+  warnEl.hidden=!names.length;
+  if(names.length) warnEl.textContent=`${names.join(' + ')} NOT ANSWERING — RETRYING. PANELS THAT NEED IT STAY EMPTY.`;
+}
+function feedState(name,label){
+  return (d,m)=>{
+    if(m&&m.error&&(!d||!d.length)) warnBad.add(label); else warnBad.delete(label);
+    paintWarn();
+  };
+}
+subscribe('spot',feedState('spot','OKX SPOT'));
+subscribe('swaps',feedState('swaps','OKX SWAPS'));
 subscribe('spot',()=>paintQuote());
 subscribe('swaps',()=>paintQuote());
 subscribe('funding',()=>paintQuote());

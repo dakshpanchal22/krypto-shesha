@@ -35,7 +35,9 @@ a{color:var(--teal);text-decoration:none}
 .boot-skip{font-size:9px;letter-spacing:.2em;color:var(--dim2);text-transform:uppercase}
 
 /* app shell */
-.app{height:100%;display:grid;grid-template-rows:auto auto auto auto 1fr auto auto;grid-template-columns:minmax(0,1fr);background:var(--bg)}
+.app{height:100%;display:flex;flex-direction:column;background:var(--bg);min-height:0}
+.app>*{min-width:0}
+.stage{flex:1 1 auto;min-height:0}
 .hd>*{min-width:0}
 .hd{display:grid;grid-template-columns:auto auto minmax(260px,1fr) auto;align-items:center;gap:14px;
   padding:6px 10px;background:linear-gradient(#111518,#0b0e10);border-bottom:1px solid var(--line)}
@@ -388,3 +390,8 @@ kbd{background:#141a1e;border:1px solid var(--line2);border-bottom-width:2px;pad
 /* a table that scrolls fades its last, partly visible row instead of slicing it */
 .tbl-scroll.fade-b{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 18px),transparent 100%);
   mask-image:linear-gradient(to bottom,#000 calc(100% - 18px),transparent 100%)}
+
+/* feed warning: says out loud when an exchange is not answering */
+.warn{background:#1a1206;color:var(--amber);border-bottom:1px solid #3a2a10;font-size:9.5px;
+  letter-spacing:.12em;padding:4px 10px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.warn[hidden]{display:none}
