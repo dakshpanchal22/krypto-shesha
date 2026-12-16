@@ -62,7 +62,7 @@ export default {
     host.style.gridTemplateAreas='"bk tape" "bk stats" "vd vd"';
     host.innerHTML=[
       panel({title:`${sym}-USDT · DEPTH`,src:'okx level2',inner:'<div class="book" id="b-book"><div class="empty">loading…</div></div>'}),
-      panel({title:'MERGED TAPE · LAST 60S',src:'okx prints · gate liqs',foot:'<span id="b-tfoot"></span>',inner:'<div class="tape-cov" id="b-tcov"></div><div class="tape-list" id="b-tape"></div>'}),
+      panel({title:'MERGED TAPE · LAST 10S',src:'okx prints · gate liqs',foot:'<span id="b-tfoot"></span>',inner:'<div class="tape-cov" id="b-tcov"></div><div class="tape-list" id="b-tape"></div>'}),
       panel({title:'MICROSTRUCTURE',src:'computed from the book',inner:'<div class="pad" id="b-stats"></div>'}),
       panel({title:`${sym}-USDT · DEPTH ACROSS VENUES`,src:'okx · gate · bitget',srcShort:'3 venues',
         inner:'<div class="dv-stats" id="b-vst"></div><div class="tbl-scroll" id="b-vtbl" style="flex:1 1 auto;min-height:0"><div class="empty">reading three books…</div></div>'})
@@ -80,7 +80,7 @@ export default {
     let tFails=0, tPauseUntil=0;            // print-feed backoff, tracked on its own so one dead
                                             // feed can never silence the other one
     let lFails=0, lPauseUntil=0;            // liquidation-feed backoff
-    let prints=[], printErr='', liqs=[], liqErr='', liqAt=0;
+    let prints=[], printErr='', liqs=[], liqErr='', liqAt=0, dropped=0;
     const hhmmss=ms=>{ const d=new Date(ms);
       return d.toLocaleTimeString('en-GB',{hour12:false})+'.'+String(d.getMilliseconds()).padStart(3,'0'); };
     const backoff=(n,base)=>Math.min(60000,base*Math.pow(2,n-1))*(0.85+Math.random()*0.3);
@@ -94,9 +94,14 @@ export default {
        different latency, and sorting by arrival would print a fast move out of order.
        A liquidation is only merged for this contract's own symbol; a BTC tape carrying an ETH
        liquidation would put a number at the wrong price and look entirely plausible doing it. */
-    const TAPE_WINDOW_MS=60000;   // a stated window, not a row count: a row count against a
-                                  // time-based event rate shows two seconds of a fast move and can
-                                  // never hold a liquidation that lands sixteen seconds late.
+    /* a stated window, not a row count. Ten seconds, not sixty: the panel only fits about two dozen
+       rows, and at this print rate sixty seconds of prints do not fit, so a title saying 60S would
+       promise a span the panel cannot show. Ten seconds is what the rows actually cover. The footer
+       carries the longer fact - the newest liquidation with its age - so the reach is still there. */
+    const TAPE_WINDOW_MS=10000;
+    /* four significant digits, because six decimals at 11px is a column nobody can read: a reader
+       who mistrusts it still misreads it, and then cannot tell a right number from a wrong one. */
+    const sz4=v=>(v>0?v.toPrecision(4):'\u2014');
     function renderTape(){
       const cutoff=Date.now()-TAPE_WINDOW_MS;
       const printsIn=prints.filter(t=>t.ts>=cutoff).map(t=>({ts:t.ts,venue:'OKX',liq:false,px:t.px,sz:t.sz,notional:t.px*t.sz,side:t.side,count:1}));
@@ -113,11 +118,24 @@ export default {
       for(const l of liqs) if(l.ts>=cutoff)
         rows.push({ts:l.ts,venue:'GATE',liq:true,px:l.px,sz:l.qty,notional:l.notional,side:l.side==='long'?'sell':'buy',count:1});
       rows.sort((a,b)=>b.ts-a.ts);
+      /* the invariant, enforced rather than assumed: a row's notional must be the sum of size times
+         price over the prints it represents. A row that fails is not rendered, because a wrong
+         notional is a number a reader has no way to check and will simply believe. The count of
+         dropped rows is not swallowed - it goes to the footer as an alarm. */
+      const shown=rows.filter(r=>Math.abs(r.sz*r.px-r.notional)<=0.01+Math.abs(r.notional)*1e-9);
+      dropped=rows.length-shown.length;
+      /* pad every size to the same number of decimals as the longest one on screen, so the decimal
+         points line up down the column. Four significant digits decide the value; the padding only
+         decides the shape, and padding is what stops a reader comparing digit groups that are not
+         the same magnitude. */
+      const szTxt=shown.map(r=>sz4(r.sz));
+      const maxDec=szTxt.reduce((m,x)=>{const p=x.split('.')[1];return Math.max(m,p?p.length:0);},0);
+      const pad=v=>{const k=v.indexOf('.');if(k<0)return v;const have=v.length-k-1;return have<maxDec?v+'0'.repeat(maxDec-have):v;};
       tapeEl.innerHTML=`<div class="book-head"><span>VENUE</span><span>PRICE</span><span>SIZE</span><span>NOTIONAL</span><span>TIME</span></div>`+
-        rows.map(r=>`<div${r.liq?' class="tape-liq"':''}>`+
+        shown.map((r,i)=>`<div${r.liq?' class="tape-liq"':''} title="size ${r.sz.toPrecision(8)} · notional $${r.notional.toFixed(2)} · price ${r.px} · ${r.count} print${r.count>1?'s':''}">`+
           `<span class="tape-tag${r.liq?' liq':''}">${r.venue}</span>`+
           `<span class="${r.side==='buy'?'up':'down'}">${fmtPrice(r.px)}</span>`+
-          `<span>${fmtSz(r.sz)}${r.count>1?' <b class="dim">x'+r.count+'</b>':''}</span>`+
+          `<span>${pad(szTxt[i])}${r.count>1?' <b class="dim">x'+r.count+'</b>':''}</span>`+
           `<span class="${r.liq?'down':''}">${r.liq?'LIQ ':''}${'$'+fmtCompact(r.notional)}</span>`+
           `<span>${hhmmss(r.ts)}</span></div>`).join('');
       // cut the tape on a row boundary so the panel edge never slices a print
@@ -145,7 +163,8 @@ export default {
       const footEl=host.querySelector('#b-tfoot');
       if(footEl){
         const last=liqs.length?liqs.reduce((a,b)=>b.ts>a.ts?b:a):null;
-        footEl.innerHTML=liqErr
+        const alarm=dropped?'<b class="down">GUARD DROPPED '+dropped+' ROW'+(dropped>1?'S':'')+' · </b>':'';
+        footEl.innerHTML=alarm+liqErr
           ? '<span class="down">GATE LIQUIDATIONS NOT ANSWERING · '+esc(liqErr)+'</span>'
           : last
             ? 'NEWEST GATE LIQ <b class="amber">'+esc(last.sym)+' '+fmtPrice(last.px)+'</b> · '+
