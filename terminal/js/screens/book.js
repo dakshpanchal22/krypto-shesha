@@ -1,15 +1,48 @@
 import { subscribe } from '../core/feeds.js?v=144';
 import { panel, kv } from '../ui/components.js?v=144';
+import { getJSON } from '../core/net.js?v=144';
 import { fmtPrice, fmtCompact, fmtSz, fmtSpread, cls, esc } from '../core/util.js?v=144';
 import * as V from '../data/venues.js?v=144';
 
-/* one honest line: which venue, what it said, and that we are trying again.
-   Built from the error object itself so this panel works whichever build of the fetch layer is cached. */
-function why(e){
-  const h=String((e&&e.host)||'').replace(/^www\./,'').toUpperCase();
-  const r=(e&&e.reason)||'';
-  const w=(e&&e.status)?('HTTP '+e.status):(/failed to fetch|networkerror|load failed/i.test(r)?'NO ANSWER':(r||'NO ANSWER'));
-  return (h?h+' NOT ANSWERING':'NO ANSWER')+' · '+String(w).toUpperCase();
+
+/* ---------- depth across venues ----------
+   The ladder below is OKX's book. This panel asks the same question of every USDT venue the
+   terminal can read for free, because one venue's depth is not the market: a $2M bid on OKX is
+   not a $2M bid if Gate and Bitget carry nothing at that price.
+   Each venue publishes level-2 as [price, size] pairs but in its own shape and its own sort
+   order, so every book is re-sorted here rather than trusted: bids high to low, asks low to high.
+   Coinbase and Kraken are deliberately absent: they quote USD, not USDT, so folding them into a
+   USDT depth share would mix two markets. */
+const VENUE_BOOKS={
+  okx: async sym=>{
+    const d=await getJSON(`https://www.okx.com/api/v5/market/books?instId=${sym}-USDT&sz=400`,{ttl:4000});
+    const o=(d.data||[])[0];
+    if(!o) return null;
+    return {venue:'OKX',bids:(o.bids||[]).map(r=>[+r[0],+r[1]]),asks:(o.asks||[]).map(r=>[+r[0],+r[1]])};
+  },
+  gate: async sym=>{
+    const d=await getJSON(`https://api.gateio.ws/api/v4/spot/order_book?currency_pair=${sym}_USDT&limit=100`,{ttl:4000});
+    if(!d||!d.bids) return null;
+    return {venue:'Gate',bids:d.bids.map(r=>[+r[0],+r[1]]),asks:d.asks.map(r=>[+r[0],+r[1]])};
+  },
+  bitget: async sym=>{
+    const d=await getJSON(`https://api.bitget.com/api/v2/spot/market/orderbook?symbol=${sym}USDT&type=step0&limit=150`,{ttl:4000});
+    const o=d&&d.data;
+    if(!o||!o.bids) return null;
+    return {venue:'Bitget',bids:o.bids.map(r=>[+r[0],+r[1]]),asks:o.asks.map(r=>[+r[0],+r[1]])};
+  }
+};
+const DEPTH_BAND=0.01;   // 1% either side of the venue's own mid
+function depthStats(b){
+  if(!b) return null;
+  const bids=b.bids.filter(r=>r[0]>0&&r[1]>0).sort((x,y)=>y[0]-x[0]);
+  const asks=b.asks.filter(r=>r[0]>0&&r[1]>0).sort((x,y)=>x[0]-y[0]);
+  if(!bids.length||!asks.length) return null;
+  const bb=bids[0][0], ba=asks[0][0], mid=(bb+ba)/2;
+  if(!(mid>0)||ba<bb) return null;
+  const bidN=bids.filter(r=>r[0]>=mid*(1-DEPTH_BAND)).reduce((s,r)=>s+r[0]*r[1],0);
+  const askN=asks.filter(r=>r[0]<=mid*(1+DEPTH_BAND)).reduce((s,r)=>s+r[0]*r[1],0);
+  return {venue:b.venue,bb,ba,mid,spreadBp:(ba-bb)/mid*1e4,bidN,askN,imb:(bidN+askN)>0?bidN/(bidN+askN)*100:NaN,levels:bids.length+asks.length};
 }
 
 export default {
@@ -17,20 +50,22 @@ export default {
   mount(host,ctx){
     const sym=ctx.params.sym||'BTC', inst=`${sym}-USDT`;
     host.style.gridTemplateColumns='1.35fr 1fr';
-    host.style.gridTemplateRows='1fr 1fr';
-    host.style.gridTemplateAreas='"bk tape" "bk stats"';
+    host.style.gridTemplateRows='1fr 1fr 0.8fr';
+    host.style.gridTemplateAreas='"bk tape" "bk stats" "vd vd"';
     host.innerHTML=[
       panel({title:`${sym}-USDT · DEPTH`,src:'okx level2',inner:'<div class="book" id="b-book"><div class="empty">loading…</div></div>'}),
       panel({title:'TIME & SALES',src:'okx trades',inner:'<div class="tape-list" id="b-tape"></div>'}),
-      panel({title:'MICROSTRUCTURE',src:'computed from the book',inner:'<div class="pad" id="b-stats"></div>'})
+      panel({title:'MICROSTRUCTURE',src:'computed from the book',inner:'<div class="pad" id="b-stats"></div>'}),
+      panel({title:`${sym}-USDT · DEPTH ACROSS VENUES`,src:'okx · gate · bitget',srcShort:'3 venues',
+        inner:'<div class="dv-stats" id="b-vst"></div><div class="tbl-scroll" id="b-vtbl" style="flex:1 1 auto;min-height:0"><div class="empty">reading three books…</div></div>'})
     ].join('');
-    host.querySelectorAll('.panel').forEach((p,i)=>{ p.classList.add([0].includes(i)?'p-main':'p-extra'); p.style.gridArea=['bk','tape','stats'][i]; });
+    host.querySelectorAll('.panel').forEach((p,i)=>{ p.classList.add([0].includes(i)?'p-main':'p-extra'); p.style.gridArea=['bk','tape','stats','vd'][i]; });
     const bookEl=host.querySelector('#b-book'), tapeEl=host.querySelector('#b-tape'), statsEl=host.querySelector('#b-stats');
+    const vSt=host.querySelector('#b-vst'), vTbl=host.querySelector('#b-vtbl');
+    let vToken=0;
     let prevMid=null, midHistory=[];
 
-    let fails=0, pauseUntil=0;
     async function pull(){
-      if(Date.now()<pauseUntil) return;
       try{
         const [b,t]=await Promise.all([V.okxBook(inst,40),V.okxTrades(inst,40)]);
         const bids=b.bids.slice(0,30), asks=b.asks.slice(0,30);
@@ -96,19 +131,62 @@ export default {
             ['Trades seen',String(t.length)]
           ])}
           <div class="hint" style="margin-top:9px;line-height:1.7">Bars are cumulative notional from the spread outward, both sides scaled to the larger of the two. Book imbalance above is the precise comparison. The ladder trims to what fits.</div>`;
-        fails=0;
-      }catch(e){
-        /* a venue that is refusing or stalling us is asked again on a widening interval, not every 1.5s */
-        fails=Math.min(fails+1,5);
-        pauseUntil=Date.now()+Math.min(60000,4000*Math.pow(2,fails-1))*(0.85+Math.random()*0.3);
-        bookEl.innerHTML=`<div class="empty err">${esc(why(e))} · RETRYING</div>`;
-        if(tapeEl) tapeEl.innerHTML='';
-        if(statsEl) statsEl.innerHTML='';
-      }
+      }catch(e){ bookEl.innerHTML='<div class="empty err">book unavailable</div>'; }
     }
-    pull();
+
+    /* ---- depth across venues: every 6s, not with the 1.5s ladder ----
+       three public books per cycle is well inside every venue's limit, and the ladder's own
+       refresh is already the hot loop; this one only needs to be right, not instant. */
+    async function pullVenues(){
+      const my=++vToken;
+      const names=['okx','gate','bitget'];
+      const raw=await Promise.all(names.map(async n=>{
+        try{ return depthStats(await VENUE_BOOKS[n](sym)); }
+        catch(e){ return {venue:{okx:'OKX',gate:'Gate',bitget:'Bitget'}[n],missing:(e&&e.message)||'no answer'}; }
+      }));
+      if(my!==vToken) return;
+      const live=raw.filter(r=>r&&!r.missing);
+      const gone=raw.filter(r=>r&&r.missing);
+      if(!live.length){
+        vSt.innerHTML='';
+        vTbl.innerHTML='<div class="empty err">no venue returned a book for '+esc(sym)+'-USDT</div>';
+        return;
+      }
+      const midAll=live.reduce((s,r)=>s+r.mid,0)/live.length;
+      const nbb=live.reduce((a,b)=>b.bb>a.bb?b:a);
+      const nbo=live.reduce((a,b)=>b.ba<a.ba?b:a);
+      const crossBp=(nbo.ba-nbb.bb)/midAll*1e4;
+      const totBid=live.reduce((s,r)=>s+r.bidN,0), totAsk=live.reduce((s,r)=>s+r.askN,0);
+      const okx=live.find(r=>r.venue==='OKX');
+      const okxShare=okx&&totBid>0?okx.bidN/totBid*100:NaN;
+      const stats=[];
+      stats.push(`<span class="dv-stat"><i>best bid</i><b>${fmtPrice(nbb.bb)} <span class="dim">${esc(nbb.venue)}</span></b></span>`);
+      stats.push(`<span class="dv-stat"><i>best ask</i><b>${fmtPrice(nbo.ba)} <span class="dim">${esc(nbo.venue)}</span></b></span>`);
+      stats.push(`<span class="dv-stat"><i>cross-venue</i><b class="${crossBp<=0?'down':'flat'}">${crossBp.toFixed(2)} bp${crossBp<=0?' crossed':''}</b></span>`);
+      if(isFinite(okxShare)) stats.push(`<span class="dv-stat"><i>okx share of 1% bid</i><b>${okxShare.toFixed(0)}%</b></span>`);
+      stats.push(`<span class="dv-stat"><i>reporting</i><b>${live.length} of 3</b></span>`);
+      if(gone.length) stats.push(`<span class="dv-stat"><i>note</i><b class="flat">${esc(gone.map(g=>g.venue+' '+g.missing).join(' · '))}</b></span>`);
+      vSt.innerHTML=stats.join('');
+      const rowFor=r=>{
+        if(!r||r.missing) return `<tr><td style="text-align:left" class="dim">${esc(r?r.venue:'—')}</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td></tr>`;
+        const share=totBid>0?r.bidN/totBid*100:NaN;
+        return `<tr><td style="text-align:left">${esc(r.venue)}</td>
+          <td class="num">${fmtPrice(r.mid)}</td>
+          <td class="num">${r.spreadBp.toFixed(2)}</td>
+          <td class="num">$${fmtCompact(r.bidN)}</td>
+          <td class="num">$${fmtCompact(r.askN)}</td>
+          <td class="num ${r.imb>=50?'up':'down'}">${isFinite(r.imb)?r.imb.toFixed(1)+'%':'—'}</td></tr>`;
+      };
+      vTbl.innerHTML=`<table><thead><tr>
+        <th style="text-align:left">Venue</th><th>Mid</th><th>Spread bp</th><th>Bid $ ≤1%</th><th>Ask $ ≤1%</th><th>Bid imbalance</th>
+      </tr></thead><tbody>${raw.map(rowFor).join('')}</tbody></table>
+      <div class="hint" style="padding:5px 9px;line-height:1.55">Notional resting within 1% of each venue's own mid, from that venue's public level-2 feed. Cross-venue is the best ask minus the best bid across all three: at or below zero, the top of one book is through the top of another. A crossed reading is not free money: it usually means one book moved a moment before the other, and the size shown is what the two books actually carry. USD-quoted books (Coinbase, Kraken) are excluded because they are a different quote asset, not a different venue for the same instrument.</div>`;
+    }
+
+    pull(); pullVenues();
     const timer=setInterval(pull,1500);
+    const vTimer=setInterval(pullVenues,6000);
     ctx.meta(`BOOK ${sym} · refreshing every 1.5s`);
-    return {destroy(){ clearInterval(timer); }};
+    return {destroy(){ clearInterval(timer); clearInterval(vTimer); }};
   }
 };
