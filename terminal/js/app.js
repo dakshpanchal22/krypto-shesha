@@ -7,6 +7,7 @@ import { list as watchList } from './core/watchlist.js?v=144';
 import { ask } from './core/assist.js?v=148';
 import { build as buildRegistry } from './core/registry.js?v=157';
 import { link as syncLink, decode as syncDecode, apply as syncApply, takeFromUrl as syncTakeFromUrl } from './core/sync.js?v=166';
+import { toast } from './ui/components.js?v=144';
 
 const SCREENS={
   help:'./screens/help.js', mkt:'./screens/mkt.js', des:'./screens/des.js', gp:'./screens/gp.js',
@@ -260,15 +261,23 @@ function syncCmd(args){
     if(!code){ setMeta('SYNC APPLY needs the code from the other device'); return; }
     const r=syncApply(syncDecode(code));
     if(!r.ok){ setMeta('that code is not a state code from this terminal — nothing changed'); return; }
-    setMeta(`state imported · ${r.watch} tracked · ${r.alerts} alert rules · ${r.screens} saved screens · reloading`);
+    const line=`state imported · ${r.watch} tracked · ${r.alerts} alert rules · ${r.screens} saved screens · reloading`;
+    setMeta(line);
+    try{ toast(line); }catch(e){}
     setTimeout(()=>location.reload(),900);
     return;
   }
   const L=syncLink();
   let copied=false;
   try{ navigator.clipboard.writeText(L); copied=true; }catch(e){}
-  if(copied) setMeta(`link copied · open it on the other device and the same watchlist, alert rules, saved screens and workspace load there · ${L.length} characters · this is a transfer, not live sync`);
-  else setMeta(`open this on the other device · ${L}`);
+  /* the status line is not on every screen, so the answer to a typed command also goes to the toast:
+     a command that appears to do nothing is worse than one that refuses */
+  if(copied){
+    const line=`link copied · open it on the other device and the same watchlist, alert rules, saved screens and workspace load there · ${L.length} characters · a transfer, not live sync`;
+    setMeta(line); try{ toast('sync link copied · '+L.length+' characters'); }catch(e){}
+  }else{
+    setMeta(`open this on the other device · ${L}`); try{ toast('sync link ready · copy it from the status line'); }catch(e){}
+  }
 }
 
 async function watchModify(action,sym){
@@ -1108,6 +1117,7 @@ else if(stored&&stored.cmds&&stored.cmds.length){
 } else applyState({layout:'1',cmds:['MKT']});
 save(); writeHash();
 if(SYNC_IN&&SYNC_IN.ok){
-  setTimeout(()=>setMeta(`workspace imported from a link · ${SYNC_IN.watch} tracked · ${SYNC_IN.alerts} alert rules · ${SYNC_IN.screens} saved screens`),400);
+  const line=`workspace imported from a link · ${SYNC_IN.watch} tracked · ${SYNC_IN.alerts} alert rules · ${SYNC_IN.screens} saved screens`;
+  setTimeout(()=>{ setMeta(line); try{ toast(line); }catch(e){} },500);
 }
 window.KS={state,setPanelCmd,setLayout,run};
