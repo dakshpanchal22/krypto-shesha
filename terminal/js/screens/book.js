@@ -197,7 +197,7 @@ export default {
       vTbl.innerHTML=`<table><thead><tr>
         <th style="text-align:left">Venue</th><th>Mid</th><th>Spread bp</th><th>Bid $ ≤1%</th><th>Ask $ ≤1%</th><th>Bid imbalance</th>
       </tr></thead><tbody>${raw.map(rowFor).join('')}</tbody></table>
-      <div class="hint" style="padding:5px 9px;line-height:1.55">Notional resting within 1% of each venue's own mid, from that venue's public level-2 feed. Cross-venue is the best ask minus the best bid across all three: at or below zero, the top of one book is through the top of another. A crossed reading is not free money: it usually means one book moved a moment before the other, and the size shown is what the two books actually carry. USD-quoted books (Coinbase, Kraken) are excluded because they are a different quote asset, not a different venue for the same instrument.</div>`;
+      <div class="hint" style="padding:5px 9px;line-height:1.55">${isFinite(okxShare)?`OKX holds <b class="${okxShare<50?'flat':'up'}">${okxShare.toFixed(0)}%</b> of the bid depth within 1% across these three venues, so one venue's book is ${okxShare<50?'not the market':'most of the market'}. `:''}Notional resting within 1% of each venue's own mid, from that venue's public level-2 feed. Cross-venue is the best ask minus the best bid across all three: at or below zero, the top of one book is through the top of another. A crossed reading is not free money: it usually means one book moved a moment before the other, and the size shown is what the two books actually carry. USD-quoted books (Coinbase, Kraken) are excluded because they are a different quote asset, not a different venue for the same instrument.</div>`;
     }
 
     pull(); pullVenues();
