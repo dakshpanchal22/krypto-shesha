@@ -7,10 +7,10 @@ import * as V from '../data/venues.js?v=144';
 /* one honest line: which venue, what it said, and that we are trying again.
    Built from the error object itself so this panel works whichever build of the fetch layer is cached. */
 function why(e){
+  /* only the venue and an HTTP status ever reach the screen. A raw fetch error string reads to a
+     user as a bug in the product rather than a bug in the feed, so it is never printed. */
   const h=String((e&&e.host)||'').replace(/^www\./,'').toUpperCase();
-  const r=(e&&e.reason)||'';
-  const w=(e&&e.status)?('HTTP '+e.status):(/failed to fetch|networkerror|load failed/i.test(r)?'NO ANSWER':(r||'NO ANSWER'));
-  return (h?h+' NOT ANSWERING':'NO ANSWER')+' · '+String(w).toUpperCase();
+  return (h?h+' NOT ANSWERING':'NO ANSWER')+' · '+((e&&e.status)?('HTTP '+e.status):'NO ANSWER');
 }
 
 const TFS=[['1m','1m'],['5m','5m'],['15m','15m'],['1h','1h'],['4h','4h'],['1d','1d']];

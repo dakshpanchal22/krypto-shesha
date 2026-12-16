@@ -4,6 +4,13 @@ import { getJSON } from '../core/net.js?v=144';
 import { fmtPrice, fmtCompact, fmtSz, fmtSpread, cls, esc } from '../core/util.js?v=144';
 import * as V from '../data/venues.js?v=144';
 
+function why(e){
+  /* only the venue and an HTTP status ever reach the screen. A raw fetch error string reads to a
+     user as a bug in the product rather than a bug in the feed, so it is never printed. */
+  const h=String((e&&e.host)||'').replace(/^www\./,'').toUpperCase();
+  return (h?h+' NOT ANSWERING':'NO ANSWER')+' · '+((e&&e.status)?('HTTP '+e.status):'NO ANSWER');
+}
+
 
 /* ---------- depth across venues ----------
    The ladder below is OKX's book. This panel asks the same question of every USDT venue the
@@ -65,7 +72,9 @@ export default {
     let vToken=0;
     let prevMid=null, midHistory=[];
 
+    let fails=0, pauseUntil=0;
     async function pull(){
+      if(Date.now()<pauseUntil) return;
       try{
         const [b,t]=await Promise.all([V.okxBook(inst,40),V.okxTrades(inst,40)]);
         const bids=b.bids.slice(0,30), asks=b.asks.slice(0,30);
@@ -131,7 +140,15 @@ export default {
             ['Trades seen',String(t.length)]
           ])}
           <div class="hint" style="margin-top:9px;line-height:1.7">Bars are cumulative notional from the spread outward, both sides scaled to the larger of the two. Book imbalance above is the precise comparison. The ladder trims to what fits.</div>`;
-      }catch(e){ bookEl.innerHTML='<div class="empty err">book unavailable</div>'; }
+        fails=0;
+      }catch(e){
+        /* a venue that is refusing or stalling us is asked again on a widening interval, not every 1.5s */
+        fails=Math.min(fails+1,5);
+        pauseUntil=Date.now()+Math.min(60000,4000*Math.pow(2,fails-1))*(0.85+Math.random()*0.3);
+        bookEl.innerHTML=`<div class="empty err">${esc(why(e))} · RETRYING</div>`;
+        if(tapeEl) tapeEl.innerHTML='';
+        if(statsEl) statsEl.innerHTML='';
+      }
     }
 
     /* ---- depth across venues: every 6s, not with the 1.5s ladder ----
