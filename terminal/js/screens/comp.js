@@ -1,8 +1,8 @@
 // Side-by-side comparison of two to four contracts, one column per symbol.
-import { subscribe, get } from '../core/feeds.js?v=136';
-import { panel } from '../ui/components.js?v=136';
-import { fmtPrice, fmtPct, fmtCompact, cls, esc } from '../core/util.js?v=136';
-import * as V from '../data/venues.js?v=136';
+import { subscribe, get } from '../core/feeds.js?v=137';
+import { panel } from '../ui/components.js?v=137';
+import { fmtPrice, fmtPct, fmtCompact, cls, esc } from '../core/util.js?v=137';
+import * as V from '../data/venues.js?v=137';
 
 const WINDOWS=[['24h','24h'],['7d','7d'],['30d','30d']];
 
@@ -63,7 +63,8 @@ export default {
 
     function paint(){
       const rs=rows();
-      const net=r=>{ const v=sparks.get(r.sym); return v&&v.length>1?(v[v.length-1]/v[0]-1)*100:NaN; };
+      const series=r=>{ const s=sparks.get(r.sym); return s&&s.win===win?s.v:null; };
+      const net=r=>{ const v=series(r); return v&&v.length>1?(v[v.length-1]/v[0]-1)*100:NaN; };
       const head=`<tr><th class="hide-m">Metric</th>${rs.map((r,i)=>
         `<th class="col ${i===cur?'on':''}" data-i="${i}">
            <div class="csym">${esc(r.sym)}</div>
@@ -79,7 +80,7 @@ export default {
         <tbody>
           ${row('24h',r=>fmtPct(r.chg),r=>cls(r.chg))}
           ${row(`Window (${win})`,r=>{const n=net(r); return isFinite(n)?fmtPct(n):'—';},r=>cls(net(r)))}
-          ${row('Spark',r=>sparkline(sparks.get(r.sym)))}
+          ${row('Spark',r=>sparkline(series(r)))}
           ${row('24h low – high',r=>isFinite(r.low)&&isFinite(r.high)?`${fmtPrice(r.low)} – ${fmtPrice(r.high)}`:'—',null,true)}
           ${row('Funding / period',r=>isFinite(r.rate)?r.rate.toFixed(4)+'%'+`<span class="iv">${isFinite(r.ivl)?r.ivl:8}h</span>`:'—',r=>cls(r.rate))}
           ${row('Open interest',r=>r.oi?'$'+fmtCompact(r.oi):'—')}
@@ -93,16 +94,20 @@ export default {
     }
 
     async function loadSparks(){
+      // the series is only meaningful with the window it was fetched for: press ] twice quickly
+      // and two loads race, so each carries its window and a stale one is thrown away
+      const w=win;
       const map=new Map();
       await Promise.all(syms.map(async s=>{
         try{
           // the spark and the Window row both measure this series, so its length has to be the
           // window: 24 x 1h, 168 x 1h, 180 x 4h. 300 4h candles is 50 days, not 30.
-          const cfg=win==='24h'?{tf:'1h',n:24}:win==='7d'?{tf:'1h',n:168}:{tf:'4h',n:180};
+          const cfg=w==='24h'?{tf:'1h',n:24}:w==='7d'?{tf:'1h',n:168}:{tf:'4h',n:180};
           const rows=await V.okxCandles(`${s}-USDT`,cfg.tf,cfg.n);
-          map.set(s,(rows||[]).map(c=>c.c));
-        }catch(e){ map.set(s,[]); }
+          map.set(s,{win:w,v:(rows||[]).map(c=>c.c)});
+        }catch(e){ map.set(s,{win:w,v:[]}); }
       }));
+      if(win!==w) return;
       sparks=map;
     }
 
