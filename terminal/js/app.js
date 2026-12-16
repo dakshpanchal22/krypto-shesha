@@ -8,7 +8,7 @@ import { ask } from './core/assist.js?v=148';
 import { build as buildRegistry } from './core/registry.js?v=157';
 import { link as syncLink, decode as syncDecode, apply as syncApply, takeFromUrl as syncTakeFromUrl } from './core/sync.js?v=166';
 import { toast } from './ui/components.js?v=144';
-import { watch as watchBuild } from './core/build.js?v=181';
+import { watch as watchBuild } from './core/build.js?v=182';
 
 const SCREENS={
   help:'./screens/help.js', mkt:'./screens/mkt.js', des:'./screens/des.js', gp:'./screens/gp.js',
