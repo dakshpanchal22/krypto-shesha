@@ -78,7 +78,7 @@ Legend: `covered` · `partial` · `not built`
 | --- | --- | --- | --- | --- |
 | covered | Screener with filters and sort | OKX spot + perps | OKX universe | `screens/scrn.js` |
 | covered | Chart engine, own canvas renderer | OKX candles | 1m to 1d, one contract at a time | `ui/chart.js`, `ui/series.js` |
-| covered | Watchlist | browser local storage | per browser, not per account; nothing is synced | `core/watchlist.js` |
+| covered | Watchlist | browser local storage | per browser, not per account; move it with `SYNC` (a link carrying the state), not live sync | `core/watchlist.js`, `core/sync.js` |
 | covered | Alerts on price, funding and basis | live feeds in the page | fires only while the page is open; no server-side alerting | `core/alerts.js` |
 | covered | Plain-English answers about what is on screen | computed from loaded feeds | rule-based, not a language model; it answers only from data already fetched | `core/assist.js` |
 | not built | Backtesting | — | no strategy tester in this build | — |
@@ -92,7 +92,8 @@ Legend: `covered` · `partial` · `not built`
 | covered | Command line, function keys, command palette | local | mnemonic driven; unknown commands fall back to the security screen | `app.js` |
 | covered | 1/2/4/6 panel workspaces, saved layout | browser local storage | per browser, not per account | `app.js` |
 | covered | Feed status: every source, its age, its error | live feed registry | reports what this page has seen, not what a server sees | `screens/status.js` |
-| not built | Accounts, sign-in, multi-device sync | — | the terminal has no server and no user accounts | — |
+| partial | Move your setup to another device | the link itself, no server | `SYNC` builds a link holding the watchlist, alert rules, saved screens and workspace; opening it on another device writes them there. A transfer, not live sync: change one device later and the other does not follow | `core/sync.js` |
+| not built | Accounts, sign-in, live multi-device sync | — | the terminal has no server and no user accounts, so two devices cannot follow each other without one | — |
 | not built | Mobile app, push notifications | — | the page works at 390px; there is no app | — |
 
 ## By design, never
