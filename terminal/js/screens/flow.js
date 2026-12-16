@@ -1,7 +1,7 @@
-import { subscribe } from '../core/feeds.js?v=133';
-import { panel, tile, kv } from '../ui/components.js?v=133';
-import { fmtPrice, fmtCompact, cls, esc, hhmmss } from '../core/util.js?v=133';
-import * as V from '../data/venues.js?v=133';
+import { subscribe } from '../core/feeds.js?v=134';
+import { panel, tile, kv } from '../ui/components.js?v=134';
+import { fmtPrice, fmtCompact, cls, esc, hhmmss } from '../core/util.js?v=134';
+import * as V from '../data/venues.js?v=134';
 
 const BUCKETS=26;
 
@@ -98,7 +98,7 @@ export default {
         ${big.map(t=>`<div class="book-row"><span class="${t.side==='buy'?'up':'down'}">${fmtPrice(t.px)}</span>
           <span>$${fmtCompact(t.sz*t.px)}</span><span>${hhmmss(t.ts)}</span></div>`).join('')}
         <div class="panel-hd" style="border-top:1px solid var(--line)"><span>LIQUIDATIONS${mine.length?' · '+esc(sym):' · ALL PERPS'}</span><span class="src">gate</span></div>
-        ${tape.map(l=>`<div class="book-row"><span class="dim">${esc(l.sym)} · ${fmtPrice(l.px)}</span>
+        ${tape.map(l=>`<div class="book-row liq-row"><span class="dim">${esc(l.sym)} · ${fmtPrice(l.px)}</span>
           <span class="${l.side==='long'?'down':'up'}">${l.side==='long'?'LONG':'SHORT'} $${fmtCompact(l.notional)}</span>
           <span>${hhmmss(l.ts)}</span></div>`).join('')||`<div class="empty${liqErr?' err':''}">${liqErr||'no liquidations in the window'}</div>`}`;
     }

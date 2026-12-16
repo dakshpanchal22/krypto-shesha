@@ -264,6 +264,7 @@ table.corr tbody tr:hover td{background:#12181d}
 .book-row .depth{position:absolute;left:0;top:1px;bottom:1px;background:rgba(239,68,68,.22);pointer-events:none}
 .book-row.bid .depth{background:rgba(34,197,94,.20)}
 .book-row span{position:relative;z-index:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.liq-row{grid-template-columns:1fr 104px 62px}
 .book-row span:nth-child(2){text-align:right} .book-row span:nth-child(3){text-align:right;color:var(--dim)} .book-row span:nth-child(4){text-align:left;color:var(--dim2);padding-left:6px}
 .book-mid{padding:3px 8px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:#0e1215;display:flex;justify-content:space-between;font-size:12px}
 .tape-list{font-size:11px;font-variant-numeric:tabular-nums}
