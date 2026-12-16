@@ -23,7 +23,9 @@ const FX={
     const r=(d.data||[])[0];
     if(!r) return {venue:'OKX',missing:'no '+sym+'-USDT-SWAP swap'};
     const gap=(+r.nextFundingTime-+r.fundingTime)/3600000;
-    return {venue:'OKX',unit:'fraction',raw:+r.fundingRate,ivl:gap>0?gap:8,next:+r.nextFundingTime||0};
+    // OKX's fundingTime is the settlement this period pays at, nextFundingTime the one after:
+    // the countdown has to use fundingTime or every OKX row reads one whole period late.
+    return {venue:'OKX',unit:'fraction',raw:+r.fundingRate,ivl:gap>0?gap:8,next:+r.fundingTime||0};
   },
   gate: async sym=>{
     const r=await getJSON(`https://api.gateio.ws/api/v4/futures/usdt/contracts/${sym}_USDT`,{ttl:60000});
@@ -92,8 +94,7 @@ export default {
       panel({cls:'dv-panel',title:`${sym} BASIS · PERP vs SPOT`,src:'okx 1h candles',srcShort:'OKX 1h',
         inner:'<div class="dv-stats" id="dv-bst"></div><div class="dv-chart" id="dv-bch"></div>'}),
       panel({cls:'dv-panel',title:`${sym} FUNDING ACROSS VENUES · CARRY`,src:'okx · gate · bitget',srcShort:'3 venues',
-        inner:'<div class="dv-stats" id="dv-vst"></div><div class="tbl-scroll" id="dv-vtbl" style="flex:1 1 auto;min-height:0"><div class="empty">reading three venues…</div></div>',
-        foot:'bp = rate × 10 000 · compared at 8h: rate × 10 000 × 8 / interval · intervals differ by venue, so the % per settlement column is not comparable across venues; the bp / 8h column is'})
+        inner:'<div class="dv-stats" id="dv-vst"></div><div class="tbl-scroll" id="dv-vtbl" style="flex:1 1 auto;min-height:0"><div class="empty">reading three venues…</div></div>'})
     ].join('');
     const ps=[...host.querySelectorAll('.panel')];
     ['tbl','fnd','corr','bas','ven'].forEach((a,i)=>ps[i].style.gridArea=a);
@@ -204,7 +205,8 @@ export default {
       </tr></thead><tbody>${settled.map(rowFor).join('')}</tbody></table>
       <div class="hint" style="padding:5px 9px;line-height:1.55">${isFinite(spread)&&spread>0.05
         ? `Long ${esc(cheapest.venue)} at ${(cheapest.bp8>=0?'+':'')+cheapest.bp8.toFixed(2)} bp / 8h and short ${esc(richest.venue)} at ${(richest.bp8>=0?'+':'')+richest.bp8.toFixed(2)} bp / 8h collects ${spread.toFixed(2)} bp / 8h in funding, about ${carry.toFixed(1)}% a year before fees, spread and price risk. Both legs move with ${esc(sym)}, so the position is a funding bet, not a directional one.`
-        : 'Venues agree closely, so there is no funding carry worth the two legs here.'}</div>`;
+        : 'Venues agree closely, so there is no funding carry worth the two legs here.'}
+        <br/><span class="dim">bp = rate × 10 000 · compared at 8h: rate × 10 000 × 8 / interval. The intervals differ by venue, so the % per settlement column is not comparable across venues; the bp / 8h column is.</span></div>`;
     }
 
     /* ---- funding history ---- */
