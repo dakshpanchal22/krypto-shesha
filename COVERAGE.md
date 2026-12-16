@@ -31,6 +31,15 @@ The rule for anything added later: if it changes what a screen shows and only th
 it, it is state and belongs in the map in `core/sync.js`; if it can be rebuilt from a public source,
 it is a cache and stays behind.
 
+One thing in this terminal is deliberately *not* in local storage and is worth naming here so nobody
+adds it: the deployed build number lives in `version.json` at the repo root, written by `deploy.sh` on
+every bump. `core/build.js` reads the build this tab is running from the module script's own `?v=`,
+fetches `version.json` with a cache-busting query, and if the deployed build is higher shows a banner
+the user can tap to load it. GitHub Pages serves `index.html` from a CDN cache, so a deploy can be
+live for minutes while the open tab keeps the previous build's asset URLs; that is the defect this
+mechanism exists for, and it never reloads on its own because interrupting someone mid-move is worse
+than one stale panel.
+
 ## Worked example: an asset the venues do not list, end to end
 
 XMR (Monero) is the case that produced most of the rules in this file, because it is in CoinGecko's
@@ -77,12 +86,13 @@ rather than the price-only panel. The fix is the same call in those two screens,
 | --- | --- | --- | --- | --- |
 | covered | Level-2 ladder for the selected contract | OKX `/market/books` | OKX's book only; it is one venue's view | `screens/book.js` |
 | covered | Depth across venues, 1% band, imbalance, cross-venue top of book | OKX + Gate + Bitget books | USDT venues only; Coinbase and Kraken quote USD so they are excluded rather than mixed in; 1% band is a fixed choice, not a configurable one | `screens/book.js` `pullVenues()` |
-| partial | Time and sales | OKX `/market/trades` | OKX only; there is no consolidated tape across venues yet | `screens/book.js`, `screens/des.js`, `screens/flow.js` |
+| partial | Merged tape | OKX `/market/trades` for prints, Gate `/futures/usdt/liq_orders` for liquidations | a merged view of two partial feeds, not a consolidated tape: prints are OKX only, liquidations are Gate only, and the panel says so in a line above the rows. Rows carry a venue tag and are ordered by the trade's own timestamp, never by arrival, because the two feeds differ in latency by seconds. Stated window of 10 seconds, which is what the panel can honestly show at this print rate; consecutive same-price prints collapse into one row with a count and liquidations are never thinned. The newest Gate liquidation is also printed in the panel footer with its age, because it can land behind the print feed and sit below the visible rows | `screens/book.js` `renderTape()` |
 | partial | Volume at price, cumulative delta, big prints | OKX trade prints | last 500 prints; OKX only | `screens/flow.js` |
+| not built | Time-bucketed buy/sell delta strip | — | at this print rate a list of individual prints is noise, not flow. What answers "which way is it going" is one bar per few seconds of aggressive buy versus sell with cumulative delta on the same axis. A row here, not a new surface before the demo | — |
 | partial | Liquidations | Gate `/futures/usdt/liq_orders` | Gate only, and only prints Gate publishes; not a market-wide liquidation count | `data/venues.js` `gateLiquidations()` |
-| not built | Consolidated tape across venues | — | would need a merged, clock-aligned print stream with a venue tag per print | — |
+| not built | Consolidated tape across venues | — | partly answered by the merged tape above, which is clock-aligned and venue-tagged, but its prints still come from OKX alone: a second venue's prints would be needed before this row can move | — |
 | not built | Book imbalance history | — | the panel shows the current snapshot only | — |
-| partial | Price-only assets opened straight on BOOK or FLOW | venue request for a pair that does not exist | those two screens do not yet ask `core/coverage.js` first, so they show the venue's empty or error state instead of the price-only panel; DES and GP do ask | `screens/book.js`, `screens/flow.js` |
+| covered | Price-only assets opened straight on BOOK or FLOW | `core/coverage.js` `support()` | BOOK and FLOW now ask the shared rule before drawing, stop polling when the answer is no, and mount the same price-only panel DES and GP use (v168). Verified on `XMR BOOK` at 390, 1280 and 1440 | `screens/book.js`, `screens/flow.js`, `core/coverage.js` |
 
 ## Derivatives
 
