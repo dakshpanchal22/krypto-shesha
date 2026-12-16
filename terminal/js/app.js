@@ -4,7 +4,7 @@ import { start as startAlerts, addRule as alertAdd, testToasts as alertTest } fr
 import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=144';
 import * as V from './data/venues.js?v=144';
 import { list as watchList } from './core/watchlist.js?v=144';
-import { ask } from './core/assist.js?v=144';
+import { ask } from './core/assist.js?v=148';
 
 const SCREENS={
   help:'./screens/help.js', mkt:'./screens/mkt.js', des:'./screens/des.js', gp:'./screens/gp.js',
@@ -784,33 +784,46 @@ cmdEl.addEventListener('keydown',e=>{
 const askEl=document.createElement('div');
 askEl.id='ask'; askEl.hidden=true;
 askEl.innerHTML=`<div class="ask-box">
-  <div class="ask-hd"><span>ASK THE TERMINAL</span><span>answers from the live data on this screen</span></div>
+  <div class="ask-hd"><span>ASK THE TERMINAL</span><span>market answers from the live feeds · general answers marked</span></div>
   <form id="ask-form" autocomplete="off">
     <input id="ask-in" spellcheck="false" aria-label="ask a question"/>
     <button class="go" type="submit">ASK</button>
   </form>
   <div id="ask-out"></div>
-  <div class="ask-foot"><span><span class="long">no model call · nothing leaves this page</span><span class="short">no model call</span></span><span id="ask-note"></span><span class="esc">ESC CLOSE</span></div>
+  <div class="ask-foot"><span><span class="long">no model call · market answers come from this page's own feeds · weather goes to Open-Meteo</span><span class="short">no model call</span></span><span id="ask-note"></span><span class="esc">ESC CLOSE</span></div>
 </div>`;
 document.body.appendChild(askEl);
 const askIn=askEl.querySelector('#ask-in'), askOut=askEl.querySelector('#ask-out'), askNote=askEl.querySelector('#ask-note');
+/* the lane is the whole point of the assistant: a market answer and a general answer must never
+   look alike, so the badge and the provenance line are rendered before the text is read. */
+function askLaneBadge(lane){
+  const map={
+    data:['LIVE DATA','var(--up)','every figure below is read from a feed this page is showing'],
+    general:['GENERAL','var(--amber)','not terminal data · answered from general knowledge or a public API'],
+    none:['NO SOURCE','var(--dim)','this build will not guess']
+  };
+  const [label,colour,sub]=map[lane]||map.none;
+  return `<div class="ask-lane" style="display:flex;gap:8px;align-items:baseline;padding:2px 0 6px;font-size:9px;letter-spacing:.16em;color:${colour}">
+    <b style="font-weight:600">${label}</b><span style="color:var(--dim2);letter-spacing:.06em;font-size:9px">${esc(sub)}</span></div>`;
+}
 function askRender(a){
-  askOut.innerHTML=`<div class="ask-title">${esc(a.title)}</div>`+
+  askOut.innerHTML=askLaneBadge(a.lane)+`<div class="ask-title">${esc(a.title)}</div>`+
     `<div class="ask-text">${esc(a.text)}</div>`+
     (a.rows&&a.rows.length?`<div class="ask-rows">${a.rows.map(r=>
-      `<div class="ask-r"><span>${esc(r.k)}</span><b class="${esc(r.cls||'')}">${esc(r.v)}</b></div>`).join('')}</div>`:'');
+      `<div class="ask-r"><span>${esc(r.k)}</span><b class="${esc(r.cls||'')}">${esc(r.v)}</b></div>`).join('')}</div>`:'')+
+    (a.prov?`<div class="ask-prov" style="margin-top:7px;padding-top:5px;border-top:1px solid var(--line);font-size:9px;letter-spacing:.1em;color:var(--dim2)">SOURCE · ${esc(a.prov)}</div>`:'');
   askNote.textContent=a.note||'';
 }
-function askRun(q){
-  const a=ask(q);
+async function askRun(q){
+  const a=await ask(q);
   askRender(a);
   return a;
 }
 function askSetHint(){
   // the example line has to fit the field it sits in, so shorten it on narrow screens
   askIn.placeholder = innerWidth<560
-    ? 'what is BTC doing  ·  top gainers'
-    : 'what is BTC doing   ·   top gainers   ·   who pays the most funding   ·   is the market green';
+    ? 'summarise BTC  ·  weather in Mumbai'
+    : 'summarise BTC   ·   what is BTC funding   ·   top gainers   ·   what is basis   ·   weather in Mumbai';
 }
 addEventListener('resize',()=>{ if(!askEl.hidden) askSetHint(); });
 function askOpen(seed){
@@ -825,7 +838,8 @@ askEl.querySelector('#ask-form').addEventListener('submit',e=>{
   e.preventDefault();
   const q=askIn.value.trim();
   if(!q) return;
-  askRun(q);
+  askOut.innerHTML='<div class="ask-title">READING THE FEEDS…</div>';
+  askRun(q).catch(e=>{ askOut.innerHTML='<div class="ask-title">ASK FAILED</div><div class="ask-text">'+esc((e&&e.message)||'no answer')+'</div>'; });
   askIn.select();
 });
 askEl.addEventListener('mousedown',e=>{ if(e.target===askEl) askClose(); });
