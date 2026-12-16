@@ -1,5 +1,5 @@
-import { esc } from '../core/util.js?v=124';
-import { toggle as watchToggle } from '../core/watchlist.js?v=124';
+import { esc } from '../core/util.js?v=125';
+import { toggle as watchToggle } from '../core/watchlist.js?v=125';
 
 export function el(html){ const t=document.createElement('template'); t.innerHTML=html.trim(); return t.content.firstElementChild; }
 
@@ -53,6 +53,7 @@ export function makeTable(host,{cols,rows,onSelect,rowKey,sortKey,sortDir=-1,emp
     if(!rs.length){ scrollHost.innerHTML=`<div class="empty">${esc(empty)}</div>`; return; }
     const head=cols.map(c=>`<th data-k="${c.k}" class="${(sk===c.k?(sd<0?'desc':'asc'):'')+(c.mob===false?' hide-m':'')}" style="text-align:${c.align||'right'}">${esc(c.label)}</th>`).join('');
     const body=rs.map((r,i)=>{
+      if(r&&r.__group) return `<tr class="grp" data-i="${i}"><td colspan="${cols.length}">${esc(r.__group)}</td></tr>`;
       const tds=cols.map(c=>{
         const raw=c.fmt?c.fmt(r):r[c.k];
         const cls=(c.cls?(typeof c.cls==='function'?c.cls(r):c.cls):'')+(c.align==='left'||c===cols[0]?'':' num');
@@ -71,6 +72,7 @@ export function makeTable(host,{cols,rows,onSelect,rowKey,sortKey,sortDir=-1,emp
     });
     if(onSelect){
       scrollHost.querySelectorAll('tbody tr').forEach(tr=>{
+        if(tr.classList.contains('grp')) return;
         tr.onclick=()=>{ cur=+tr.dataset.i; paintCur(); onSelect(rs[cur]); };
       });
     }

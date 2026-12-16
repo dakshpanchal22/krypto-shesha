@@ -1,7 +1,7 @@
-import { subscribe, get } from '../core/feeds.js?v=124';
-import { panel, tile, makeTable } from '../ui/components.js?v=124';
-import { fmtPrice, fmtPct, cls, fmtCompact, esc } from '../core/util.js?v=124';
-import * as V from '../data/venues.js?v=124';
+import { subscribe, get } from '../core/feeds.js?v=125';
+import { panel, tile, makeTable } from '../ui/components.js?v=125';
+import { fmtPrice, fmtPct, cls, fmtCompact, esc } from '../core/util.js?v=125';
+import * as V from '../data/venues.js?v=125';
 
 const SPARK_TTL=300000, sparkCache=new Map(), sparkBusy=new Set();
 function sparkData(sym){ const e=sparkCache.get(sym); return e&&Date.now()-e.at<SPARK_TTL?e.v:null; }
@@ -71,7 +71,14 @@ export default {
       }
 
       const byChg=[...rows].filter(r=>r.vol>250000).sort((a,b)=>b.chg-a.chg);
-      const movers=[...byChg.slice(0,16),...byChg.slice(-16).reverse()];
+      /* label the split: without it the last gainer's +4% runs straight into the worst loser's -39% */
+      const gainN=byChg.filter(r=>r.chg>0).length, loseN=byChg.filter(r=>r.chg<0).length;
+      const movers=[
+        {__group:`GAINING · top ${Math.min(16,gainN)} of ${gainN} up`},
+        ...byChg.slice(0,16),
+        {__group:`LOSING · bottom ${Math.min(16,loseN)} of ${loseN} down`},
+        ...byChg.slice(-16).reverse()
+      ];
       const mcols=[
         {k:'sym',label:'Symbol',align:'left',fmt:r=>esc(r.sym)},
         {k:'last',label:'Last',fmt:r=>fmtPrice(r.last),mob:false},
