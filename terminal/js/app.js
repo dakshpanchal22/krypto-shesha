@@ -10,7 +10,7 @@ import { build as buildRegistry } from './core/registry.js?v=157';
 const SCREENS={
   help:'./screens/help.js', mkt:'./screens/mkt.js', des:'./screens/des.js', gp:'./screens/gp.js',
   book:'./screens/book.js', deriv:'./screens/deriv.js', opt:'./screens/opt.js', news:'./screens/news.js',
-  scrn:'./screens/scrn.js', watch:'./screens/watch.js?v=163', defi:'./screens/defi.js', macro:'./screens/macro.js',
+  scrn:'./screens/scrn.js', watch:'./screens/watch.js?v=164', defi:'./screens/defi.js', macro:'./screens/macro.js',
   flow:'./screens/flow.js', alerts:'./screens/alerts.js', comp:'./screens/comp.js', status:'./screens/status.js',
   reg:'./screens/reg.js'
 };
