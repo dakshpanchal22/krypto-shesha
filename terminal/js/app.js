@@ -11,9 +11,9 @@ import { toast } from './ui/components.js?v=144';
 
 const SCREENS={
   help:'./screens/help.js', mkt:'./screens/mkt.js', des:'./screens/des.js', gp:'./screens/gp.js',
-  book:'./screens/book.js', deriv:'./screens/deriv.js', opt:'./screens/opt.js', news:'./screens/news.js',
+  book:'./screens/book.js?v=168', deriv:'./screens/deriv.js', opt:'./screens/opt.js', news:'./screens/news.js',
   scrn:'./screens/scrn.js', watch:'./screens/watch.js?v=165', defi:'./screens/defi.js', macro:'./screens/macro.js',
-  flow:'./screens/flow.js', alerts:'./screens/alerts.js', comp:'./screens/comp.js', status:'./screens/status.js',
+  flow:'./screens/flow.js?v=168', alerts:'./screens/alerts.js', comp:'./screens/comp.js', status:'./screens/status.js',
   reg:'./screens/reg.js'
 };
 const TITLES={help:'HELP',mkt:'MARKETS',des:'SECURITY',gp:'GRAPH',book:'BOOK',deriv:'DERIVATIVES',
