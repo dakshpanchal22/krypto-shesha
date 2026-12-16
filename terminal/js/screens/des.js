@@ -3,6 +3,7 @@ import { panel, tile, kv } from '../ui/components.js?v=144';
 import { createChart } from '../ui/chart.js?v=144';
 import { fmtPrice, fmtPct, fmtCompact, fmtNum, fmtSz, fmtSpread, cls, esc, pctChange } from '../core/util.js?v=144';
 import * as V from '../data/venues.js?v=144';
+import { support, priceOnlyHtml } from '../core/coverage.js?v=155';
 
 export default {
   id:'des', title:'SECURITY DESCRIPTION',
@@ -90,8 +91,18 @@ export default {
     const offTop=subscribe('cgtop',paint), offFund=subscribe('funding',paint), offOi=subscribe('oi',paint), offSwaps=subscribe('swaps',paint);
     V.okxCandles(inst,'1h',240).then(c=>chart.setData(c)).catch(()=>{});
 
-    let live=true;
+    let live=true, priceOnly=false;
+    /* the shared coverage rule: no venue pair means no candles, no ladder, no tape. This screen says
+       so instead of leaving three empty grids that read as a slow feed. */
+    support(sym).then(c=>{
+      if(c.canChart||!c.known) return;
+      priceOnly=true; live=false;
+      try{ clearInterval(t1); clearInterval(t2); }catch(e){}
+      host.innerHTML=priceOnlyHtml(sym,c);
+      ctx.meta(`${sym} · no OKX pair · price only`);
+    }).catch(()=>{});
     async function pullDepth(){
+      if(priceOnly) return;
       try{
         const bk=await V.okxBook(inst,20);
         if(!live) return;
@@ -111,6 +122,7 @@ export default {
       }catch(e){ if(live) depthEl.innerHTML='<div class="empty err">book unavailable</div>'; }
     }
     async function pullTape(){
+      if(priceOnly) return;
       try{
         const t=await V.okxTrades(inst,40);
         if(!live) return;
