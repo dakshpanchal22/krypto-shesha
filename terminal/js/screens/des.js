@@ -3,7 +3,7 @@ import { panel, tile, kv } from '../ui/components.js?v=144';
 import { createChart } from '../ui/chart.js?v=144';
 import { fmtPrice, fmtPct, fmtCompact, fmtNum, fmtSz, fmtSpread, cls, esc, pctChange } from '../core/util.js?v=144';
 import * as V from '../data/venues.js?v=144';
-import { support, mountPriceOnly } from '../core/coverage.js?v=157';
+import { support, mountPriceOnly } from '../core/coverage.js?v=158';
 import { identify } from '../core/registry.js?v=157';
 
 export default {
