@@ -15,14 +15,19 @@ REPO="dakshpanchal22/krypto-shesha"
 if [ "$SHA" = "HEAD" ]; then
   SHA=$(curl -s "https://api.github.com/repos/$REPO/commits/main" | sed -n 's/.*"sha": "\([0-9a-f]\{40\}\)".*/\1/p' | head -1)
 fi
-echo "gate: $REPO @ $SHA"
+# fail loudly on a commit that does not exist, rather than hashing a 404 body and calling it a diff
+if [ ${#SHA} -ne 40 ] || ! curl -sf -o /dev/null "https://api.github.com/repos/$REPO/commits/$SHA"; then
+  echo "GATE FAILED: $SHA is not a commit in $REPO"; exit 2
+fi
+echo "gate: $REPO @ $SHA  (verified: commit exists)"
 FAIL=0
 for f in "$@"; do
   [ -f "$f" ] || { echo "MISSING LOCALLY  $f"; FAIL=1; continue; }
   local_sha=$(sha256sum "$f" | cut -d' ' -f1)
-  served_sha=$(curl -sL "https://raw.githubusercontent.com/$REPO/$SHA/$f" | sha256sum | cut -d' ' -f1)
+  URL="https://raw.githubusercontent.com/$REPO/$SHA/$f"
+  served_sha=$(curl -sL "$URL" | sha256sum | cut -d' ' -f1)
   if [ "$local_sha" != "$served_sha" ]; then
-    echo "MISMATCH          $f  local=$local_sha served=$served_sha"; FAIL=1; continue
+    echo "MISMATCH          $f  local=$local_sha served=$served_sha  from $URL"; FAIL=1; continue
   fi
   case "$f" in
     *.js) curl -sL "https://raw.githubusercontent.com/$REPO/$SHA/$f" > /tmp/gate-served.js
@@ -30,8 +35,8 @@ for f in "$@"; do
             echo "SERVED JS BROKEN  $f  (parses locally, does not parse as served)"; FAIL=1; continue
           fi ;;
   esac
-  echo "OK                $f  $local_sha"
+  echo "OK                $f  $local_sha  from $URL"
 done
 if [ "$FAIL" -ne 0 ]; then echo "GATE FAILED: do not call this deploy good"; exit 1; fi
-echo "gate passed: served bytes match this working copy"
+echo "gate passed at $SHA: served bytes match this working copy"
 echo "still required: smoke test in the browser (no 'panel failed' text, every panel mounts)"
