@@ -598,3 +598,11 @@ body.has-toasts .stage{padding-bottom:calc(var(--toast-h,0px) + 14px)}
 
 /* a tape that runs past its panel fades instead of slicing a print */
 #b-tape,#d-tape{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 18px),transparent 100%);mask-image:linear-gradient(to bottom,#000 calc(100% - 18px),transparent 100%)}
+
+/* phone: the merged tape's five columns at 390 must never wrap a row onto two lines.
+   A wrapped row reads as two prints, which is the one thing this panel cannot afford. */
+@media(max-width:820px){
+  #b-tape .tape-list div,#b-tape .book-head{grid-template-columns:22px 60px 1fr 54px 56px;column-gap:5px}
+  #b-tape .tape-list div{font-size:9.5px}
+  #b-tape .tape-list div span{white-space:nowrap}
+}
