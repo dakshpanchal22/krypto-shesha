@@ -1,7 +1,7 @@
 import { panel, makeTable } from '../ui/components.js?v=144';
 import { get, lastUpdate } from '../core/feeds.js?v=144';
 import { fmtPrice, fmtPct, fmtCompact, cls, esc } from '../core/util.js?v=144';
-import { build, search, top, coverage } from '../core/registry.js?v=153';
+import { build, search, top, coverage } from '../core/registry.js?v=157';
 
 const AGE=ms=>{ if(!ms) return '—'; const s=Math.round((Date.now()-ms)/1000);
   return s<90?`${s}s`:`${Math.round(s/60)}m`; };
