@@ -2,10 +2,65 @@ import { subscribe, get } from '../core/feeds.js?v=144';
 import { panel, tile, makeTable } from '../ui/components.js?v=144';
 import { createSeries } from '../ui/series.js?v=144';
 import { okxFundingHistory, okxCandles } from '../data/venues.js?v=144';
+import { getJSON } from '../core/net.js?v=144';
 import { fmtPrice, fmtPct, fmtCompact, cls, esc } from '../core/util.js?v=144';
 
 const CORR=['BTC','ETH','SOL','XRP','DOGE','BNB'];
 const histCache=new Map();   // symbol -> {fund, basis, at}
+
+/* ---------- funding across venues ----------
+   Three venues publish the same quantity with different settlement periods, so the raw number is
+   NOT comparable across them. Each adapter names its own unit and interval; the conversion happens
+   once, in normalize(), so a venue can never be converted by field name by mistake.
+   All three publish a decimal fraction of price per settlement (checked against the venues' own
+   published figures): bp = rate x 10000, and to compare venues, bp per 8h = rate x 10000 x 8/interval.
+   Delta is not used here: it publishes percent, not a fraction, and converting it with the same
+   x10000 would overstate it 100x. */
+const VNAME={okx:'OKX',gate:'Gate',bitget:'Bitget'};
+const FX={
+  okx: async sym=>{
+    const d=await getJSON(`https://www.okx.com/api/v5/public/funding-rate?instId=${sym}-USDT-SWAP`,{ttl:60000});
+    const r=(d.data||[])[0];
+    if(!r) return {venue:'OKX',missing:'no '+sym+'-USDT-SWAP swap'};
+    const gap=(+r.nextFundingTime-+r.fundingTime)/3600000;
+    return {venue:'OKX',unit:'fraction',raw:+r.fundingRate,ivl:gap>0?gap:8,next:+r.nextFundingTime||0};
+  },
+  gate: async sym=>{
+    const r=await getJSON(`https://api.gateio.ws/api/v4/futures/usdt/contracts/${sym}_USDT`,{ttl:60000});
+    if(!r||r.funding_rate==null) return {venue:'Gate',missing:'no '+sym+'_USDT perp'};
+    const ivl=(+r.funding_interval||28800)/3600;
+    return {venue:'Gate',unit:'fraction',raw:+r.funding_rate,ivl:ivl>0?ivl:8,next:(+r.funding_next_apply||0)*1000};
+  },
+  bitget: async sym=>{
+    const d=await getJSON(`https://api.bitget.com/api/v2/mix/market/current-fund-rate?symbol=${sym}USDT&productType=USDT-FUTURES`,{ttl:60000});
+    const r=(d.data||[])[0];
+    if(!r) return {venue:'Bitget',missing:'no '+sym+'USDT perp'};
+    const ivl=+r.fundingRateInterval>0?+r.fundingRateInterval:8;
+    return {venue:'Bitget',unit:'fraction',raw:+r.fundingRate,ivl,next:+r.nextUpdate||0};
+  }
+};
+/* 50 bp per 8h is about 55% a year. Above that the print is a unit error, not a market: the
+   terminal refuses to publish it rather than pass a 100x reading into a carry calculation. */
+const BP_CEIL=50;
+function normalize(v){
+  if(!v||v.missing||!isFinite(v.raw)) return v;
+  const ivl=v.ivl>0?v.ivl:8;
+  const bp=v.raw*10000;            // bp per settlement, in that venue's own interval
+  const bp8=bp*8/ivl;              // bp per 8h: the only figure comparable across venues
+  const ann=bp*(24/ivl)*365/100;   // percent a year
+  return {...v,ivl,bp,bp8,ann,unitError:Math.abs(bp8)>BP_CEIL};
+}
+function median(a){
+  const s=[...a].sort((x,y)=>x-y);
+  if(!s.length) return NaN;
+  const m=s.length>>1;
+  return s.length%2?s[m]:(s[m-1]+s[m])/2;
+}
+function fmtDur(ms){
+  const m=Math.max(0,Math.round(ms/60000));
+  const h=Math.floor(m/60), mm=m%60;
+  return h?`${h}h ${String(mm).padStart(2,'0')}m`:`${mm}m`;
+}
 
 function pearson(a,b){
   const n=Math.min(a.length,b.length);
@@ -26,8 +81,8 @@ export default {
   mount(host,ctx){
     let sym=(ctx.params.sym||'BTC').toUpperCase();
     host.style.gridTemplateColumns='1.2fr 1fr';
-    host.style.gridTemplateRows='1fr 1fr';
-    host.style.gridTemplateAreas='"tbl fnd" "corr bas"';
+    host.style.gridTemplateRows='1fr 1fr 0.9fr';
+    host.style.gridTemplateAreas='"tbl fnd" "corr bas" "ven ven"';
     host.innerHTML=[
       panel({title:'USDT PERPETUALS · FUNDING · OPEN INTEREST',src:'okx · bitget',srcShort:'',inner:'<div class="tbl-scroll" id="dv-tbl"><div class="empty">loading perps…</div></div>'}),
       panel({cls:'dv-panel',title:`${sym} FUNDING HISTORY · PRINTS`,src:'okx funding-rate-history',srcShort:'OKX funding',
@@ -35,19 +90,23 @@ export default {
       panel({cls:'dv-panel',title:'CROSS-ASSET CORRELATION · 1H RETURNS',src:'okx spot · 72h',srcShort:'OKX spot',
         inner:'<div class="dv-stats" id="dv-cst"></div><div class="corr-wrap" id="dv-corr"><div class="empty">computing…</div></div>'}),
       panel({cls:'dv-panel',title:`${sym} BASIS · PERP vs SPOT`,src:'okx 1h candles',srcShort:'OKX 1h',
-        inner:'<div class="dv-stats" id="dv-bst"></div><div class="dv-chart" id="dv-bch"></div>'})
+        inner:'<div class="dv-stats" id="dv-bst"></div><div class="dv-chart" id="dv-bch"></div>'}),
+      panel({cls:'dv-panel',title:`${sym} FUNDING ACROSS VENUES · CARRY`,src:'okx · gate · bitget',srcShort:'3 venues',
+        inner:'<div class="dv-stats" id="dv-vst"></div><div class="tbl-scroll" id="dv-vtbl" style="flex:1 1 auto;min-height:0"><div class="empty">reading three venues…</div></div>',
+        foot:'bp = rate × 10 000 · compared at 8h: rate × 10 000 × 8 / interval · intervals differ by venue, so the % per settlement column is not comparable across venues; the bp / 8h column is'})
     ].join('');
     const ps=[...host.querySelectorAll('.panel')];
-    ['tbl','fnd','corr','bas'].forEach((a,i)=>ps[i].style.gridArea=a);
-    ps[0].classList.add('p-main'); ps[1].classList.add('p-main'); ps[2].classList.add('p-extra'); ps[3].classList.add('p-extra');
+    ['tbl','fnd','corr','bas','ven'].forEach((a,i)=>ps[i].style.gridArea=a);
+    ps[0].classList.add('p-main'); ps[1].classList.add('p-main'); ps[2].classList.add('p-extra'); ps[3].classList.add('p-extra'); ps[4].classList.add('p-extra');
 
     const tblHost=host.querySelector('#dv-tbl');
     const fSt=host.querySelector('#dv-fst'), cSt=host.querySelector('#dv-cst'), bSt=host.querySelector('#dv-bst');
     const corrHost=host.querySelector('#dv-corr');
+    const vSt=host.querySelector('#dv-vst'), vHost=host.querySelector('#dv-vtbl');
     const pct3=v=>{const t=v.toFixed(3);return (t==='-0.000'?'0.000':t)+'%';};
     const fCh=createSeries(host.querySelector('#dv-fch'),{type:'bar',fmtY:pct3});
     const bCh=createSeries(host.querySelector('#dv-bch'),{type:'line',color:'#ff9f1a',fmtY:pct3});
-    let table, corrMat=null, token=0;
+    let table, corrMat=null, token=0, vToken=0;
     const timers=[];
 
     /* ---- perps table ---- */
@@ -86,12 +145,66 @@ export default {
       const bits=[];
       if(noSpot) bits.push(`${noSpot} of ${rows.length} perps have no OKX spot pair, so Basis stays blank for them`);
       if(noFund) bits.push(`${noFund} have no funding print from Bitget`);
+      bits.push('the Funding column is Bitget\'s print; the panel below breaks the selected contract out across venues');
       const why=bits.join(' · ');
       const noteEl=tblHost.parentElement.querySelector('.dv-why');
       if(why){ if(noteEl) noteEl.textContent=why; else { const d=document.createElement('div'); d.className='hint dv-why'; d.style.padding='5px 9px'; d.textContent=why; tblHost.after(d); } }
       else if(noteEl) noteEl.textContent='';
       const totalOi=rows.reduce((s,r)=>s+r.oi,0);
       ctx.meta(`${rows.length} perps · OI $${fmtCompact(totalOi)} · ${sym} funding + basis`);
+    }
+
+    /* ---- funding across venues ---- */
+    async function loadVenues(){
+      const my=++vToken;
+      const names=['okx','gate','bitget'];
+      const settled=await Promise.all(names.map(async n=>{
+        try{ return normalize(await FX[n](sym)); }
+        catch(e){ return {venue:VNAME[n],missing:'feed failed: '+(e&&e.message?e.message:'no answer')}; }
+      }));
+      if(my!==vToken) return;
+      const live=settled.filter(v=>v&&!v.missing&&isFinite(v.bp));
+      const usable=live.filter(v=>!v.unitError);
+      const errs=settled.filter(v=>v&&v.unitError);
+      const missing=settled.filter(v=>v&&v.missing);
+      const bp8s=usable.map(v=>v.bp8);
+      const med=median(bp8s);
+      const lo=bp8s.length?Math.min(...bp8s):NaN;
+      const hi=bp8s.length?Math.max(...bp8s):NaN;
+      const spread=bp8s.length>1?hi-lo:NaN;
+      const carry=isFinite(spread)?spread/100*(24/8)*365:NaN;   // % a year from long the cheap leg, short the rich one
+      const cheapest=usable.length?usable.reduce((a,b)=>b.bp8<a.bp8?b:a):null;
+      const richest=usable.length?usable.reduce((a,b)=>b.bp8>a.bp8?b:a):null;
+
+      const stats=[];
+      if(isFinite(med)) stats.push(stat('median',(med>=0?'+':'')+med.toFixed(2)+' bp / 8h',cls(med)));
+      if(isFinite(spread)) stats.push(stat('spread',spread.toFixed(2)+' bp / 8h'));
+      if(isFinite(carry)) stats.push(stat('carry a year',(carry>=0?'+':'')+carry.toFixed(1)+'%',cls(carry)));
+      if(cheapest&&richest&&cheapest!==richest&&isFinite(spread)&&spread>0.05)
+        stats.push(stat('trade',`long ${esc(cheapest.venue)} / short ${esc(richest.venue)}`));
+      stats.push(stat('reporting',`${live.length} of 3`));
+      const note=[...missing.map(v=>v.missing),...errs.map(v=>`${v.venue} print of ${v.bp8.toFixed(0)} bp / 8h would annualise to ${v.ann.toFixed(0)}%, treated as a unit error and left out`)].join(' · ');
+      if(note) stats.push(`<span class="dv-stat"><i>note</i><b class="flat">${esc(note)}</b></span>`);
+      vSt.innerHTML=stats.join('');
+
+      const rowFor=v=>{
+        if(!v||v.missing) return `<tr><td style="text-align:left" class="dim">${esc(v?v.venue:'—')} <span class="dim">${esc(v?v.missing:'no answer')}</span></td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td></tr>`;
+        const nextTxt=v.next>Date.now()?fmtDur(v.next-Date.now()):'—';
+        const flag=v.unitError?' <span class="down">unit error</span>':'';
+        return `<tr><td style="text-align:left">${esc(v.venue)}${flag}</td>
+          <td class="num ${cls(v.bp)}">${(v.bp>=0?'+':'')+v.bp.toFixed(2)}</td>
+          <td class="num">${v.ivl}h</td>
+          <td class="num ${cls(v.bp8)}">${(v.bp8>=0?'+':'')+v.bp8.toFixed(2)}</td>
+          <td class="num ${cls(v.ann)}">${(v.ann>=0?'+':'')+v.ann.toFixed(1)}%</td>
+          <td class="num">${nextTxt}</td></tr>`;
+      };
+      vHost.innerHTML=`<table><thead><tr>
+        <th style="text-align:left">Venue</th><th>bp / settlement</th><th>Interval</th>
+        <th>bp / 8h</th><th>Annualised</th><th>Next settlement</th>
+      </tr></thead><tbody>${settled.map(rowFor).join('')}</tbody></table>
+      <div class="hint" style="padding:5px 9px;line-height:1.55">${isFinite(spread)&&spread>0.05
+        ? `Long ${esc(cheapest.venue)} at ${(cheapest.bp8>=0?'+':'')+cheapest.bp8.toFixed(2)} bp / 8h and short ${esc(richest.venue)} at ${(richest.bp8>=0?'+':'')+richest.bp8.toFixed(2)} bp / 8h collects ${spread.toFixed(2)} bp / 8h in funding, about ${carry.toFixed(1)}% a year before fees, spread and price risk. Both legs move with ${esc(sym)}, so the position is a funding bet, not a directional one.`
+        : 'Venues agree closely, so there is no funding carry worth the two legs here.'}</div>`;
     }
 
     /* ---- funding history ---- */
@@ -181,14 +294,16 @@ export default {
       const ps2=[...host.querySelectorAll('.panel')];
       ps2[1].querySelector('.panel-hd span').textContent=`${sym} FUNDING HISTORY · PRINTS`;
       ps2[3].querySelector('.panel-hd span').textContent=`${sym} BASIS · PERP vs SPOT`;
-      fSt.innerHTML=stat('loading','…'); bSt.innerHTML=stat('loading','…');
-      loadFunding(); loadBasis();
+      ps2[4].querySelector('.panel-hd span').textContent=`${sym} FUNDING ACROSS VENUES · CARRY`;
+      fSt.innerHTML=stat('loading','…'); bSt.innerHTML=stat('loading','…'); vSt.innerHTML=stat('loading','…');
+      vHost.innerHTML='<div class="empty">reading three venues…</div>';
+      loadFunding(); loadBasis(); loadVenues();
       ctx.meta(`${sym} funding + basis history · click a contract to switch`);
     }
 
     const offs=[subscribe('swaps',buildTable),subscribe('spot',buildTable),subscribe('funding',buildTable),subscribe('oi',buildTable)];
-    buildTable(); loadFunding(); loadBasis(); loadCorr();
-    timers.push(setInterval(loadFunding,300000), setInterval(loadBasis,120000), setInterval(loadCorr,300000));
+    buildTable(); loadFunding(); loadBasis(); loadCorr(); loadVenues();
+    timers.push(setInterval(loadFunding,300000), setInterval(loadBasis,120000), setInterval(loadCorr,300000), setInterval(loadVenues,120000));
     return {
       destroy(){
         offs.forEach(f=>f());
