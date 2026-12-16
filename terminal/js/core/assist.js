@@ -13,6 +13,7 @@
 // gets an honest "I cannot answer that here" instead of a plausible sentence, because a terminal
 // that guesses is worse than one that says nothing. Nothing here can place an order.
 import { get, lastUpdate } from './feeds.js?v=144';
+import { okxCandles } from '../data/venues.js?v=144';
 import { getJSON } from './net.js?v=144';
 import { fmtPrice, fmtPct, fmtCompact, fmtSpread } from './util.js?v=144';
 
@@ -93,7 +94,7 @@ export function universe(){
     if(!num(cur.last)){ cur.last=r.last; cur.chg=r.chg; }
     m.set(r.sym,cur);
   }
-  for(const [s,v] of fund){ const cur=m.get(s); if(cur&&v&&num(v.rate)){ cur.rate=v.rate; cur.ivl=num(v.ivl)&&v.ivl>0?v.ivl:8; } }
+  for(const [s,v] of fund){ const cur=m.get(s); if(cur&&v&&num(v.rate)){ cur.rate=v.rate; cur.ivl=num(v.ivl)&&v.ivl>0?v.ivl:8; cur.next=v.next||0; } }
   for(const [s,v] of oi){ const cur=m.get(s); if(cur&&num(v)) cur.oi=v; }
   return [...m.values()].filter(r=>num(r.last)&&r.last>0);
 }
@@ -179,7 +180,29 @@ async function weatherLookup(q){
 }
 
 /* ---------- the summary: every figure from a feed, nothing invented ---------- */
-function summarise(sym,U){
+function pearson(a,b){
+  const n=Math.min(a.length,b.length);
+  if(n<8) return NaN;
+  let sa=0,sb=0;
+  for(let i=0;i<n;i++){ sa+=a[i]; sb+=b[i]; }
+  const ma=sa/n, mb=sb/n;
+  let num2=0,da=0,db=0;
+  for(let i=0;i<n;i++){ const x=a[i]-ma, y=b[i]-mb; num2+=x*y; da+=x*x; db+=y*y; }
+  return (da>0&&db>0)?num2/Math.sqrt(da*db):NaN;
+}
+/* hourly-return correlation against ETH and SOL, the same measure and window F6 draws. If either
+   series will not load, the sentence is left out rather than half-written. */
+async function correlation(sym){
+  if(sym==='BTC') return null;
+  try{
+    const [a,b]=await Promise.all([okxCandles(`${sym}-USDT`,'1h',72),okxCandles('BTC-USDT','1h',72)]);
+    if(a.length<10||b.length<10) return null;
+    const ra=a.slice(1).map((x,i)=>Math.log(x.c/a[i].c)), rb=b.slice(1).map((x,i)=>Math.log(x.c/b[i].c));
+    const c=pearson(ra,rb);
+    return isFinite(c)?{c,n:Math.min(ra.length,rb.length)}:null;
+  }catch(e){ return null; }
+}
+async function summarise(sym,U){
   const r=U.find(x=>x.sym===sym);
   if(!r) return null;
   const basis=num(r.swapLast)&&num(r.last)?(r.swapLast/r.last-1)*100:NaN;
@@ -197,6 +220,8 @@ function summarise(sym,U){
   if(num(r.vol)) sent.push(`Spot quote volume is $${fmtCompact(r.vol)} on OKX.`);
   if(num(r.rate)) sent.push(`Perp funding is ${(r.rate*100).toFixed(4)}% per ${ivl}h (${ann.toFixed(0)}% a year, ${r.rate>0?'longs pay shorts':'shorts pay longs'}), with $${num(r.oi)?fmtCompact(r.oi):'—'} of open interest behind it.`);
   if(num(basis)) sent.push(`The perp trades ${basis>=0?'+':''}${basis.toFixed(3)}% versus spot.`);
+  const corr=await correlation(sym);
+  if(corr) sent.push(`Its hourly returns have run at ${corr.c.toFixed(2)} correlation to BTC over the last ${corr.n} hours.`);
   if(heads.length) sent.push(`On the wires: ${heads.map(h=>`"${h.title}" (${h.src})`).join(' and ')}.`);
   const rows=[row('last',px(r)),row('24h',fmtPct(r.chg),r.chg>=0?'up':'down')];
   if(num(r.low)&&num(r.high)) rows.push(row('24h range',`${fmtPrice(r.low)} – ${fmtPrice(r.high)}`));
@@ -204,6 +229,7 @@ function summarise(sym,U){
   if(num(r.rate)) rows.push(row('funding',`${(r.rate*100).toFixed(4)}% / ${ivl}h · ${ann.toFixed(0)}%/yr`,r.rate>0?'up':'down'));
   if(num(r.oi)) rows.push(row('open interest',`$${fmtCompact(r.oi)}`));
   if(num(basis)) rows.push(row('perp vs spot',`${basis>=0?'+':''}${basis.toFixed(3)}%`,basis>=0?'up':'down'));
+  if(corr) rows.push(row('corr to BTC',corr.c.toFixed(2)));
   return data({title:`SUMMARY · ${sym}`,text:sent.join(' '),rows,
     note:feedNote(['spot','swaps','funding','oi','news']),prov:panelOf(['spot','swaps','funding','oi','news'])});
 }
@@ -279,7 +305,7 @@ export async function ask(question){
 
   if(/summar|brief me|tell me about|overview of|round ?up/.test(low)){
     const target=one||'BTC';
-    const s=summarise(target,U);
+    const s=await summarise(target,U);
     if(s) return s;
     return data({title:'SUMMARY',text:`I have no loaded row for ${target}, so I will not summarise it.`,rows:[],note:feedNote(['spot','swaps']),prov:''});
   }
@@ -354,12 +380,36 @@ export async function ask(question){
   if(/funding/.test(low)){
     const withF=U.filter(r=>num(r.rate));
     if(!withF.length) return data({title:'FUNDING',text:'The funding feed has not returned yet, so there is no honest funding number to give.',rows:[],note:feedNote(['funding']),prov:''});
-    const sorted=[...withF].sort((a,b)=>b.rate-a.rate);
+    /* a named contract is answered on its own terms first: "what is BTC funding" must not come back
+       with a market-wide list, and a symbol it has no print for must say so rather than fall through */
+    const named=one?by(one):null;
+    if(named){
+      if(!num(named.rate)) return data({title:`${named.sym} FUNDING`,
+        text:`${named.sym} has no funding print in the feed this page is showing, so I will not give you a rate for it. The DERIVATIVES screen will show it if the venue publishes one.`,
+        rows:[],note:feedNote(['funding']),prov:panelOf(['funding'])});
+      const ivl=num(named.ivl)&&named.ivl>0?named.ivl:8;
+      const ann=named.rate*(24/ivl)*365*100;
+      const liquid=withF.filter(x=>(x.oi||0)>=1e6);
+      const ranked=[...liquid].sort((a,b)=>b.rate-a.rate);
+      const rank=ranked.findIndex(x=>x.sym===named.sym)+1;
+      const when=named.next&&named.next>Date.now()?` The next settlement is in ${Math.floor((named.next-Date.now())/3600000)}h ${String(Math.round(((named.next-Date.now())%3600000)/60000)).padStart(2,'0')}m.`:'';
+      return data({title:`${named.sym} FUNDING`,
+        text:`${named.sym} perp funding is ${(named.rate*100).toFixed(4)}% per ${ivl}h, which is ${ann.toFixed(1)}% a year. ${named.rate>0?'Longs pay shorts, so holding a long costs money.':'Shorts pay longs, so holding a long is paid.'}${when}${rank?` Of the ${ranked.length} liquid perps with a print it ranks ${rank} by rate.`:''} This is Bitget's print; F6 shows the same contract across OKX, Gate and Bitget.`,
+        rows:[row('rate',`${(named.rate*100).toFixed(4)}% / ${ivl}h`,named.rate>=0?'up':'down'),
+              row('annualised',`${ann.toFixed(1)}%`,ann>=0?'up':'down'),
+              row('who pays',named.rate>0?'longs pay shorts':'shorts pay longs'),
+              ...(num(named.oi)?[row('open interest',`$${fmtCompact(named.oi)}`)]:[]),
+              ...(rank?[row('rank by rate',`${rank} of ${ranked.length} liquid perps`)]:[])],
+        note:feedNote(['funding','oi']),prov:panelOf(['funding','oi'])});
+    }
+    const liquid=withF.filter(x=>(x.oi||0)>=1e6);
+    const pool=liquid.length>=5?liquid:withF;
+    const sorted=[...pool].sort((a,b)=>b.rate-a.rate);
     const top=sorted.slice(0,4), bottom=sorted.slice(-3).reverse();
     const ivlOf=r=>(num(r.ivl)&&r.ivl>0?r.ivl:8);
     const ann=r=>(r.rate*(24/ivlOf(r))*365*100);
     return data({title:'FUNDING · WHO PAYS',
-      text:`${top[0].sym} carries the highest funding at ${(top[0].rate*100).toFixed(4)}% per ${ivlOf(top[0])}h (${ann(top[0]).toFixed(0)}% a year, longs pay shorts). ${bottom[0].sym} is the most negative at ${(bottom[0].rate*100).toFixed(4)}% per ${ivlOf(bottom[0])}h (${ann(bottom[0]).toFixed(0)}% a year, shorts pay longs). Each rate is per that contract's own settlement, which runs every ${[...new Set(withF.map(ivlOf))].sort((a,b)=>a-b).join('/')}h across the ${withF.length} contracts with a print; ${sorted.filter(r=>r.rate>0).length} are positive. This is Bitget's print; F6 breaks the selected contract out across OKX, Gate and Bitget.`,
+      text:`${top[0].sym} carries the highest funding at ${(top[0].rate*100).toFixed(4)}% per ${ivlOf(top[0])}h (${ann(top[0]).toFixed(0)}% a year, longs pay shorts). ${bottom[0].sym} is the most negative at ${(bottom[0].rate*100).toFixed(4)}% per ${ivlOf(bottom[0])}h (${ann(bottom[0]).toFixed(0)}% a year, shorts pay longs). Each rate is per that contract's own settlement, which runs every ${[...new Set(withF.map(ivlOf))].sort((a,b)=>a-b).join('/')}h across the ${withF.length} contracts with a print; ${sorted.filter(r=>r.rate>0).length} are positive${liquid.length>=5?' (ranked among contracts with at least $1M open interest, so a dust contract cannot lead)':''}. This is Bitget's print; F6 breaks the selected contract out across OKX, Gate and Bitget.`,
       rows:[...top.map(r=>row(r.sym,`${(r.rate*100).toFixed(4)}%/${ivlOf(r)}h · ${ann(r).toFixed(0)}%/yr`,r.rate>0?'up':'down')),
             ...bottom.filter(r=>!top.includes(r)).map(r=>row(r.sym,`${(r.rate*100).toFixed(4)}%/${ivlOf(r)}h · ${ann(r).toFixed(0)}%/yr`,r.rate>0?'up':'down'))],
       note:feedNote(['funding','spot']),prov:panelOf(['funding','spot'])});
