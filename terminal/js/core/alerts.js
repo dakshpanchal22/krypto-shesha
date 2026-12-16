@@ -1,7 +1,7 @@
 // Local alerts: rules live in the browser, the engine runs while the tab is open.
-import { get } from './feeds.js?v=144';
-import * as V from '../data/venues.js?v=144';
-import { lsGet, lsSet, fmtPrice, fmtCompact, esc } from './util.js?v=144';
+import { get } from './feeds.js?v=146';
+import * as V from '../data/venues.js?v=146';
+import { lsGet, lsSet, fmtPrice, fmtCompact, esc } from './util.js?v=146';
 
 const RULES='ks.alerts', LOG='ks.alertlog', SKEY='ks.alertstate.';
 /* rule state lives in localStorage, one key per rule, so a reload or a second tab cannot

@@ -1,5 +1,6 @@
 // Live feeds: one poller per source, shared by every panel on screen.
-import * as V from '../data/venues.js?v=144';
+import * as V from '../data/venues.js?v=146';
+import { reasonOf } from './net.js?v=146';
 
 const DEFS={
   spot:      {ttl:5000,   load:V.okxSpot},
@@ -20,7 +21,7 @@ const state=new Map();
 const listeners=new EventTarget();
 
 function slot(name){
-  if(!state.has(name)) state.set(name,{data:null,at:0,err:null,loading:false,subs:new Set(),timer:null});
+  if(!state.has(name)) state.set(name,{data:null,at:0,err:null,fails:0,nextAt:0,loading:false,subs:new Set(),timer:null});
   return state.get(name);
 }
 
@@ -45,21 +46,44 @@ export function healthList(includeIdle){
 }
 export function onFeed(fn){ listeners.addEventListener('feed',e=>fn(e.detail)); return ()=>listeners.removeEventListener('feed',fn); }
 
+/* One honest line a panel can print when it has nothing to show. A panel that cannot load
+   must say which venue is not answering and when it tries again; an endless spinner is the
+   one thing a data terminal must never do, because the user cannot tell slow from dead. */
+export function errLine(name,e){
+  const s=state.get(name);
+  const err=e||(s?s.err:null);
+  if(!err) return '';
+  const host=(err.host||'').replace(/^www\./,'').toUpperCase();
+  const why=err.status?('HTTP '+err.status):(err.reason||'NO ANSWER');
+  const secs=s&&s.nextAt?Math.max(0,Math.ceil((s.nextAt-Date.now())/1000)):0;
+  return `${host||'VENUE'} NOT ANSWERING · ${why}`+(secs?` · RETRY IN ${secs}S`:'');
+}
+
 async function load(name){
   const s=slot(name), def=DEFS[name];
   if(!def||s.loading) return;
   s.loading=true;
   try{
     const data=await def.load();
-    s.data=data; s.at=Date.now(); s.err=null;
+    s.data=data; s.at=Date.now(); s.err=null; s.fails=0;
     for(const cb of s.subs) { try{ cb(data,{at:s.at}); }catch(e){ console.warn('feed cb',name,e); } }
     listeners.dispatchEvent(new CustomEvent('feed',{detail:{name,at:s.at}}));
   }catch(e){
     s.err=e;
+    s.fails=Math.min((s.fails||0)+1,6);
     for(const cb of s.subs) { try{ cb(s.data,{at:s.at,error:e}); }catch(_){} }
   }finally{
     s.loading=false;
-    if(s.subs.size) s.timer=setTimeout(()=>load(name),def.ttl);
+    if(s.subs.size){
+      /* A failing venue is retried on a widening interval, not at full speed. Asking a venue
+         that just refused us for the same 385KB payload every 5 seconds is how a 20-second
+         stall turns into a screen that never comes back. */
+      const wait=s.err
+        ? Math.min(180000,def.ttl*Math.pow(2,Math.min(s.fails,5)))*(0.85+Math.random()*0.3)
+        : def.ttl;
+      s.nextAt=Date.now()+Math.round(wait);
+      s.timer=setTimeout(()=>load(name),Math.round(wait));
+    }
   }
 }
 

@@ -1,8 +1,8 @@
 // ASK: plain-English questions answered from the feeds already loaded on this screen.
 // No model call, no network request, nothing leaves the page. Every number printed here is
 // read from the same live feed object the panels draw from, and the answer names that source.
-import { get, lastUpdate } from './feeds.js?v=144';
-import { fmtPrice, fmtPct, fmtCompact, fmtSpread } from './util.js?v=144';
+import { get, lastUpdate } from './feeds.js?v=146';
+import { fmtPrice, fmtPct, fmtCompact, fmtSpread } from './util.js?v=146';
 
 const NAMES={
   bitcoin:'BTC',btc:'BTC',ethereum:'ETH',ether:'ETH',eth:'ETH',solana:'SOL',sol:'SOL',ripple:'XRP',xrp:'XRP',
