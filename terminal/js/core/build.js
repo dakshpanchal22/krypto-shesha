@@ -17,7 +17,7 @@ function runningBuild(){
   return m ? Number(m[1]) : null;
 }
 
-function banner(text){
+function banner(text, deployed){
   let el = document.getElementById('build-bar');
   if (!el) {
     // a button, not a line of text: the device that matters is a phone, and a phone has no F5.
@@ -37,9 +37,14 @@ function banner(text){
     // inside a 390px window.
     const keys=[...document.querySelectorAll('footer,div,section')].filter(e=>/^F1\b/.test((e.textContent||'').trim())&&e.getBoundingClientRect().height<140&&e.getBoundingClientRect().bottom>innerHeight-140).pop();
     if(keys){ el.style.bottom=(Math.round(innerHeight-keys.getBoundingClientRect().top)+6)+'px'; }
-    el.addEventListener('click', () => location.reload());
+    el.addEventListener('click', () => {
+      const u = new URL(location.href);
+      u.searchParams.set('build', String(el._deployed || Date.now()));
+      location.replace(u.toString());
+    });
     document.body.appendChild(el);
   }
+  el._deployed = deployed;
   el.textContent = text;
 }
 
@@ -52,7 +57,7 @@ async function check(){
     const j = await r.json();
     const deployed = Number(j.build);
     if (!Number.isFinite(deployed)) return;
-    if (deployed > mine) banner('BUILD ' + deployed + ' IS DEPLOYED · YOU ARE ON ' + mine + ' · TAP TO LOAD');
+    if (deployed > mine) banner('BUILD ' + deployed + ' IS DEPLOYED · YOU ARE ON ' + mine + ' · TAP TO LOAD', deployed);
   }catch(e){ /* a missing version.json is not an error worth showing: the terminal still works */ }
 }
 
