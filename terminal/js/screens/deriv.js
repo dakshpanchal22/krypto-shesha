@@ -1,8 +1,8 @@
-import { subscribe, get } from '../core/feeds.js?v=143';
-import { panel, tile, makeTable } from '../ui/components.js?v=143';
-import { createSeries } from '../ui/series.js?v=143';
-import { okxFundingHistory, okxCandles } from '../data/venues.js?v=143';
-import { fmtPrice, fmtPct, fmtCompact, cls, esc } from '../core/util.js?v=143';
+import { subscribe, get } from '../core/feeds.js?v=144';
+import { panel, tile, makeTable } from '../ui/components.js?v=144';
+import { createSeries } from '../ui/series.js?v=144';
+import { okxFundingHistory, okxCandles } from '../data/venues.js?v=144';
+import { fmtPrice, fmtPct, fmtCompact, cls, esc } from '../core/util.js?v=144';
 
 const CORR=['BTC','ETH','SOL','XRP','DOGE','BNB'];
 const histCache=new Map();   // symbol -> {fund, basis, at}
@@ -83,8 +83,10 @@ export default {
       // say why a column is mostly blank instead of leaving the reader to guess
       const noSpot=rows.filter(r=>!isFinite(r.basis)).length;
       const noFund=rows.filter(r=>!isFinite(r.rate)).length;
-      const why=[noSpot?`${noSpot} of ${rows.length} perps have no OKX spot pair, so Basis stays blank for them`:'',
-                 noFund?`${noFund} have no funding print from Bitget`].filter(Boolean).join(' · ');
+      const bits=[];
+      if(noSpot) bits.push(`${noSpot} of ${rows.length} perps have no OKX spot pair, so Basis stays blank for them`);
+      if(noFund) bits.push(`${noFund} have no funding print from Bitget`);
+      const why=bits.join(' · ');
       const noteEl=tblHost.parentElement.querySelector('.dv-why');
       if(why){ if(noteEl) noteEl.textContent=why; else { const d=document.createElement('div'); d.className='hint dv-why'; d.style.padding='5px 9px'; d.textContent=why; tblHost.after(d); } }
       else if(noteEl) noteEl.textContent='';
