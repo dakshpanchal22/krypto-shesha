@@ -204,6 +204,572 @@ export default {
       const askCum=asks.map(r=>{ ca+=r.sz*r.px; return ca; });
       const bidCum=bids.map(r=>{ cb+=r.sz*r.px; return cb; });
       const maxCum=Math.max(ca,cb)||1;
+      /* TWO INVARIANTS, because one alone cannot tell you which bug you have. Order: asks must
+         ascend away from the mid and bids must descend, in the order the venue returns them. CUM:
+         notional accumulates away from the mid, so it must never fall on that walk. A sort failure
+         with sound accumulation means the labels are right and the rows are shuffled; sound order
+         with a CUM failure means the accumulation is wrong; both failing means it is accumulating
+         over the wrong sequence. Marking the ladder keeps the failure visible: a guard that
+         silently absorbs is worse than no guard. */
+      const breaks=[];
+      for(let i=1;i<asks.length;i++) if(!(asks[i].px>asks[i-1].px)) breaks.push('ask price not ascending at row '+(i+1)+' ('+fmtPrice(asks[i-1].px)+' then '+fmtPrice(asks[i].px)+')');
+      for(let i=1;i<bids.length;i++) if(!(bids[i].px<bids[i-1].px)) breaks.push('bid price not descending at row '+(i+1)+' ('+fmtPrice(bids[i-1].px)+' then '+fmtPrice(bids[i].px)+')');
+      for(let i=1;i<askCum.length;i++) if(askCum[i]<askCum[i-1]-0.005) breaks.push('ask CUM fell at row '+(i+1)+' (
+      const row=(px,sz,cum,max,side)=>`<div class="book-row ${side}"><span class="depth" style="width:${Math.min(100,cum/max*100).toFixed(1)}%"></span>`+
+        `<span class="${side==='bid'?'up':'down'}">${fmtPrice(px)}</span><span>${sz6(sz)}</span><span>$${cum3(cum)}</span></div>`;
+      const askRows=asks.map((r,i)=>row(r.px,r.sz,askCum[i],maxCum,'ask')).reverse().join('');
+      const bidRows=bids.map((r,i)=>row(r.px,r.sz,bidCum[i],maxCum,'bid')).join('');
+      /* CUM is cumulative notional in USDT, not a size: it runs away from the mid, and the dollar
+         sign travels with the number rather than living in a header the eye skips, because 127K
+         beside a BTC size column reads as 127,000 BTC. */
+      const guardLine=breaks.length?'<div style="color:#ff4d4d;font-size:10px;line-height:1.3;letter-spacing:.05em;padding:2px 6px;text-transform:uppercase">LADDER GUARD · '+breaks.length+' BREAK'+(breaks.length>1?'S':'')+' · '+esc(breaks[0])+'</div>':'';
+      bookEl.innerHTML=`<div class="book-head"><span>PRICE</span><span>SIZE</span><span>CUM $</span></div>${guardLine}
+        <div class="book-asks">${askRows}</div>
+        <div class="book-mid"><span class="amber">${fmtPrice(mid)}</span><span class="hint">spread ${fmtSpread(bestBid,bestAsk)}</span></div>
+        <div class="book-bids">${bidRows}</div>`;
+      // trim the deepest row on each side until the ladder fits its box, so a row is never cut in half.
+      // asks are laid out bottom-up against the mid, so their deep end is the FIRST child, not the last.
+      requestAnimationFrame(()=>{
+        const rowsH=el=>{ let h=0; for(const c of el.children) h+=c.getBoundingClientRect().height; return h; };
+        const asksEl=bookEl.querySelector('.book-asks'), bidsEl=bookEl.querySelector('.book-bids');
+        let g=60;
+        while(asksEl && asksEl.children.length>1 && rowsH(asksEl)>asksEl.clientHeight+1 && g-->0) asksEl.firstElementChild.remove();
+        g=60;
+        while(bidsEl && bidsEl.children.length>1 && rowsH(bidsEl)>bidsEl.clientHeight+1 && g-->0) bidsEl.lastElementChild.remove();
+      });
+      const bidVol=bids.reduce((s,r)=>s+r.sz*r.px,0), askVol=asks.reduce((s,r)=>s+r.sz*r.px,0);
+      const imb=bidVol/(bidVol+askVol)*100;
+      if(prevMid!=null){ midHistory.push(mid-prevMid); if(midHistory.length>30) midHistory.shift(); }
+      prevMid=mid;
+      const move=midHistory.reduce((a,b)=>a+b,0);
+      statsEl.innerHTML=`<div class="tiles" style="grid-template-columns:1fr 1fr">
+          ${`<div class="tile"><div class="lbl">Bid side (top 30)</div><div class="val up" style="font-size:14px">$${fmtCompact(bidVol)}</div></div>`}
+          ${`<div class="tile"><div class="lbl">Ask side (top 30)</div><div class="val down" style="font-size:14px">$${fmtCompact(askVol)}</div></div>`}
+        </div>
+        <div style="margin-top:9px" class="hint">BOOK IMBALANCE — ${imb.toFixed(1)}% BID</div>
+        <div class="bar" style="height:6px;margin:4px 0 10px"><i style="width:${imb.toFixed(1)}%;background:${imb>50?'var(--up)':'var(--down)'}"></i></div>
+        ${kv([
+          ['Best bid',fmtPrice(bestBid)],
+          ['Best ask',fmtPrice(bestAsk)],
+          ['Spread',fmtSpread(bestBid,bestAsk)],
+          ['Mid',fmtPrice(mid)],
+          ['drift · last 30 book updates',`<span class="${cls(move)}">${move>=0?'+':''}${move.toFixed(2)} USDT</span>`],
+          ['Trades seen',String(prints.length)]
+        ])}
+        <div class="hint" style="margin-top:9px;line-height:1.7">Bars are cumulative notional from the spread outward, both sides scaled to the larger of the two. Book imbalance above is the precise comparison. The ladder trims to what fits.</div>`;
+    }
+
+    async function pull(){
+      if(priceOnly) return;
+      const now=Date.now();
+      const wantBook=now>=pauseUntil, wantTape=now>=tPauseUntil;
+      if(!wantBook&&!wantTape) return;
+      const [br,tr]=await Promise.allSettled([
+        wantBook?V.okxBook(inst,40):Promise.resolve(null),
+        wantTape?V.okxTrades(inst,40):Promise.resolve(null)
+      ]);
+      if(wantTape){
+        if(tr.status==='fulfilled'&&tr.value){ prints=tr.value; printErr=''; tFails=0; }
+        else if(tr.status==='rejected'){
+          printErr=why(tr.reason);
+          tFails=Math.min(tFails+1,5); tPauseUntil=Date.now()+backoff(tFails,4000);
+        }
+      }
+      if(wantBook){
+        if(br.status==='fulfilled'&&br.value){ paintBook(br.value); fails=0; }
+        else{
+          /* a venue that is refusing or stalling us is asked again on a widening interval, not every 1.5s */
+          fails=Math.min(fails+1,5);
+          pauseUntil=Date.now()+backoff(fails,4000);
+          bookEl.innerHTML=`<div class="empty err">${esc(why(br.reason))} · RETRYING</div>`;
+          if(statsEl) statsEl.innerHTML='';
+        }
+      }
+      renderTape();
+    }
+
+    /* ---- depth across venues: every 6s, not with the 1.5s ladder ----
+       three public books per cycle is well inside every venue's limit, and the ladder's own
+       refresh is already the hot loop; this one only needs to be right, not instant. */
+    async function pullVenues(){
+      if(priceOnly) return;
+      const my=++vToken;
+      const names=['okx','gate','bitget'];
+      const raw=await Promise.all(names.map(async n=>{
+        try{ return depthStats(await VENUE_BOOKS[n](sym)); }
+        catch(e){ return {venue:{okx:'OKX',gate:'Gate',bitget:'Bitget'}[n],missing:(e&&e.message)||'no answer'}; }
+      }));
+      if(my!==vToken) return;
+      const live=raw.filter(r=>r&&!r.missing);
+      const gone=raw.filter(r=>r&&r.missing);
+      if(!live.length){
+        vSt.innerHTML='';
+        vTbl.innerHTML='<div class="empty err">no venue returned a book for '+esc(sym)+'-USDT</div>';
+        return;
+      }
+      const midAll=live.reduce((s,r)=>s+r.mid,0)/live.length;
+      const nbb=live.reduce((a,b)=>b.bb>a.bb?b:a);
+      const nbo=live.reduce((a,b)=>b.ba<a.ba?b:a);
+      const crossBp=(nbo.ba-nbb.bb)/midAll*1e4;
+      const totBid=live.reduce((s,r)=>s+r.bidN,0), totAsk=live.reduce((s,r)=>s+r.askN,0);
+      const okx=live.find(r=>r.venue==='OKX');
+      const okxShare=okx&&totBid>0?okx.bidN/totBid*100:NaN;
+      const stats=[];
+      stats.push(`<span class="dv-stat"><i>best bid</i><b>${fmtPrice(nbb.bb)} <span class="dim">${esc(nbb.venue)}</span></b></span>`);
+      stats.push(`<span class="dv-stat"><i>best ask</i><b>${fmtPrice(nbo.ba)} <span class="dim">${esc(nbo.venue)}</span></b></span>`);
+      stats.push(`<span class="dv-stat"><i>cross-venue</i><b class="${crossBp<=0?'down':'flat'}">${crossBp.toFixed(2)} bp${crossBp<=0?' crossed':''}</b></span>`);
+      if(isFinite(okxShare)) stats.push(`<span class="dv-stat"><i>okx share of 1% bid</i><b>${okxShare.toFixed(0)}%</b></span>`);
+      stats.push(`<span class="dv-stat"><i>reporting</i><b>${live.length} of 3</b></span>`);
+      if(gone.length) stats.push(`<span class="dv-stat"><i>note</i><b class="flat">${esc(gone.map(g=>g.venue+' '+g.missing).join(' · '))}</b></span>`);
+      vSt.innerHTML=stats.join('');
+      const rowFor=r=>{
+        if(!r||r.missing) return `<tr><td style="text-align:left" class="dim">${esc(r?r.venue:'—')}</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td></tr>`;
+        const share=totBid>0?r.bidN/totBid*100:NaN;
+        return `<tr><td style="text-align:left">${esc(r.venue)}</td>
+          <td class="num">${fmtPrice(r.mid)}</td>
+          <td class="num">${r.spreadBp.toFixed(2)}</td>
+          <td class="num">$${fmtCompact(r.bidN)}</td>
+          <td class="num">$${fmtCompact(r.askN)}</td>
+          <td class="num ${r.imb>=50?'up':'down'}">${isFinite(r.imb)?r.imb.toFixed(1)+'%':'—'}</td></tr>`;
+      };
+      vTbl.innerHTML=`<table><thead><tr>
+        <th style="text-align:left">Venue</th><th>Mid</th><th>Spread bp</th><th>Bid $ ≤1%</th><th>Ask $ ≤1%</th><th>Bid imbalance</th>
+      </tr></thead><tbody>${raw.map(rowFor).join('')}</tbody></table>
+      <div class="hint" style="padding:5px 9px;line-height:1.55">${isFinite(okxShare)?`OKX holds <b class="${okxShare<50?'flat':'up'}">${okxShare.toFixed(0)}%</b> of the bid depth within 1% across these three venues, so one venue's book is ${okxShare<50?'not the market':'most of the market'}. `:''}Notional resting within 1% of each venue's own mid, from that venue's public level-2 feed. Cross-venue is the best ask minus the best bid across all three: at or below zero, the top of one book is through the top of another. A crossed reading is not free money: it usually means one book moved a moment before the other, and the size shown is what the two books actually carry. USD-quoted books (Coinbase, Kraken) are excluded because they are a different quote asset, not a different venue for the same instrument.</div>`;
+    }
+
+    pull(); pullLiq(); pullVenues();
+    const timer=setInterval(pull,1500);
+    const lTimer=setInterval(pullLiq,20000);
+    const vTimer=setInterval(pullVenues,6000);
+    support(sym).then(c=>{
+      if(c.canBook||!c.known) return;
+      priceOnly=true;
+      try{ clearInterval(timer); clearInterval(lTimer); clearInterval(vTimer); }catch(e){}
+      mountPriceOnly(host,ctx,sym,c);
+      ctx.meta(`${sym} · no OKX pair · price only`);
+    }).catch(()=>{});
+    ctx.meta(`BOOK ${sym} · refreshing every 1.5s`);
+    return {destroy(){ clearInterval(timer); clearInterval(lTimer); clearInterval(vTimer); }};
+  }
+};
++cum3(askCum[i-1])+' then 
+      const row=(px,sz,cum,max,side)=>`<div class="book-row ${side}"><span class="depth" style="width:${Math.min(100,cum/max*100).toFixed(1)}%"></span>`+
+        `<span class="${side==='bid'?'up':'down'}">${fmtPrice(px)}</span><span>${sz6(sz)}</span><span>$${cum3(cum)}</span></div>`;
+      const askRows=asks.map((r,i)=>row(r.px,r.sz,askCum[i],maxCum,'ask')).reverse().join('');
+      const bidRows=bids.map((r,i)=>row(r.px,r.sz,bidCum[i],maxCum,'bid')).join('');
+      /* CUM is cumulative notional in USDT, not a size: it runs away from the mid, and the dollar
+         sign travels with the number rather than living in a header the eye skips, because 127K
+         beside a BTC size column reads as 127,000 BTC. */
+      bookEl.innerHTML=`<div class="book-head"><span>PRICE</span><span>SIZE</span><span>CUM $</span></div>
+        <div class="book-asks">${askRows}</div>
+        <div class="book-mid"><span class="amber">${fmtPrice(mid)}</span><span class="hint">spread ${fmtSpread(bestBid,bestAsk)}</span></div>
+        <div class="book-bids">${bidRows}</div>`;
+      // trim the deepest row on each side until the ladder fits its box, so a row is never cut in half.
+      // asks are laid out bottom-up against the mid, so their deep end is the FIRST child, not the last.
+      requestAnimationFrame(()=>{
+        const rowsH=el=>{ let h=0; for(const c of el.children) h+=c.getBoundingClientRect().height; return h; };
+        const asksEl=bookEl.querySelector('.book-asks'), bidsEl=bookEl.querySelector('.book-bids');
+        let g=60;
+        while(asksEl && asksEl.children.length>1 && rowsH(asksEl)>asksEl.clientHeight+1 && g-->0) asksEl.firstElementChild.remove();
+        g=60;
+        while(bidsEl && bidsEl.children.length>1 && rowsH(bidsEl)>bidsEl.clientHeight+1 && g-->0) bidsEl.lastElementChild.remove();
+      });
+      const bidVol=bids.reduce((s,r)=>s+r.sz*r.px,0), askVol=asks.reduce((s,r)=>s+r.sz*r.px,0);
+      const imb=bidVol/(bidVol+askVol)*100;
+      if(prevMid!=null){ midHistory.push(mid-prevMid); if(midHistory.length>30) midHistory.shift(); }
+      prevMid=mid;
+      const move=midHistory.reduce((a,b)=>a+b,0);
+      statsEl.innerHTML=`<div class="tiles" style="grid-template-columns:1fr 1fr">
+          ${`<div class="tile"><div class="lbl">Bid side (top 30)</div><div class="val up" style="font-size:14px">$${fmtCompact(bidVol)}</div></div>`}
+          ${`<div class="tile"><div class="lbl">Ask side (top 30)</div><div class="val down" style="font-size:14px">$${fmtCompact(askVol)}</div></div>`}
+        </div>
+        <div style="margin-top:9px" class="hint">BOOK IMBALANCE — ${imb.toFixed(1)}% BID</div>
+        <div class="bar" style="height:6px;margin:4px 0 10px"><i style="width:${imb.toFixed(1)}%;background:${imb>50?'var(--up)':'var(--down)'}"></i></div>
+        ${kv([
+          ['Best bid',fmtPrice(bestBid)],
+          ['Best ask',fmtPrice(bestAsk)],
+          ['Spread',fmtSpread(bestBid,bestAsk)],
+          ['Mid',fmtPrice(mid)],
+          ['drift · last 30 book updates',`<span class="${cls(move)}">${move>=0?'+':''}${move.toFixed(2)} USDT</span>`],
+          ['Trades seen',String(prints.length)]
+        ])}
+        <div class="hint" style="margin-top:9px;line-height:1.7">Bars are cumulative notional from the spread outward, both sides scaled to the larger of the two. Book imbalance above is the precise comparison. The ladder trims to what fits.</div>`;
+    }
+
+    async function pull(){
+      if(priceOnly) return;
+      const now=Date.now();
+      const wantBook=now>=pauseUntil, wantTape=now>=tPauseUntil;
+      if(!wantBook&&!wantTape) return;
+      const [br,tr]=await Promise.allSettled([
+        wantBook?V.okxBook(inst,40):Promise.resolve(null),
+        wantTape?V.okxTrades(inst,40):Promise.resolve(null)
+      ]);
+      if(wantTape){
+        if(tr.status==='fulfilled'&&tr.value){ prints=tr.value; printErr=''; tFails=0; }
+        else if(tr.status==='rejected'){
+          printErr=why(tr.reason);
+          tFails=Math.min(tFails+1,5); tPauseUntil=Date.now()+backoff(tFails,4000);
+        }
+      }
+      if(wantBook){
+        if(br.status==='fulfilled'&&br.value){ paintBook(br.value); fails=0; }
+        else{
+          /* a venue that is refusing or stalling us is asked again on a widening interval, not every 1.5s */
+          fails=Math.min(fails+1,5);
+          pauseUntil=Date.now()+backoff(fails,4000);
+          bookEl.innerHTML=`<div class="empty err">${esc(why(br.reason))} · RETRYING</div>`;
+          if(statsEl) statsEl.innerHTML='';
+        }
+      }
+      renderTape();
+    }
+
+    /* ---- depth across venues: every 6s, not with the 1.5s ladder ----
+       three public books per cycle is well inside every venue's limit, and the ladder's own
+       refresh is already the hot loop; this one only needs to be right, not instant. */
+    async function pullVenues(){
+      if(priceOnly) return;
+      const my=++vToken;
+      const names=['okx','gate','bitget'];
+      const raw=await Promise.all(names.map(async n=>{
+        try{ return depthStats(await VENUE_BOOKS[n](sym)); }
+        catch(e){ return {venue:{okx:'OKX',gate:'Gate',bitget:'Bitget'}[n],missing:(e&&e.message)||'no answer'}; }
+      }));
+      if(my!==vToken) return;
+      const live=raw.filter(r=>r&&!r.missing);
+      const gone=raw.filter(r=>r&&r.missing);
+      if(!live.length){
+        vSt.innerHTML='';
+        vTbl.innerHTML='<div class="empty err">no venue returned a book for '+esc(sym)+'-USDT</div>';
+        return;
+      }
+      const midAll=live.reduce((s,r)=>s+r.mid,0)/live.length;
+      const nbb=live.reduce((a,b)=>b.bb>a.bb?b:a);
+      const nbo=live.reduce((a,b)=>b.ba<a.ba?b:a);
+      const crossBp=(nbo.ba-nbb.bb)/midAll*1e4;
+      const totBid=live.reduce((s,r)=>s+r.bidN,0), totAsk=live.reduce((s,r)=>s+r.askN,0);
+      const okx=live.find(r=>r.venue==='OKX');
+      const okxShare=okx&&totBid>0?okx.bidN/totBid*100:NaN;
+      const stats=[];
+      stats.push(`<span class="dv-stat"><i>best bid</i><b>${fmtPrice(nbb.bb)} <span class="dim">${esc(nbb.venue)}</span></b></span>`);
+      stats.push(`<span class="dv-stat"><i>best ask</i><b>${fmtPrice(nbo.ba)} <span class="dim">${esc(nbo.venue)}</span></b></span>`);
+      stats.push(`<span class="dv-stat"><i>cross-venue</i><b class="${crossBp<=0?'down':'flat'}">${crossBp.toFixed(2)} bp${crossBp<=0?' crossed':''}</b></span>`);
+      if(isFinite(okxShare)) stats.push(`<span class="dv-stat"><i>okx share of 1% bid</i><b>${okxShare.toFixed(0)}%</b></span>`);
+      stats.push(`<span class="dv-stat"><i>reporting</i><b>${live.length} of 3</b></span>`);
+      if(gone.length) stats.push(`<span class="dv-stat"><i>note</i><b class="flat">${esc(gone.map(g=>g.venue+' '+g.missing).join(' · '))}</b></span>`);
+      vSt.innerHTML=stats.join('');
+      const rowFor=r=>{
+        if(!r||r.missing) return `<tr><td style="text-align:left" class="dim">${esc(r?r.venue:'—')}</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td></tr>`;
+        const share=totBid>0?r.bidN/totBid*100:NaN;
+        return `<tr><td style="text-align:left">${esc(r.venue)}</td>
+          <td class="num">${fmtPrice(r.mid)}</td>
+          <td class="num">${r.spreadBp.toFixed(2)}</td>
+          <td class="num">$${fmtCompact(r.bidN)}</td>
+          <td class="num">$${fmtCompact(r.askN)}</td>
+          <td class="num ${r.imb>=50?'up':'down'}">${isFinite(r.imb)?r.imb.toFixed(1)+'%':'—'}</td></tr>`;
+      };
+      vTbl.innerHTML=`<table><thead><tr>
+        <th style="text-align:left">Venue</th><th>Mid</th><th>Spread bp</th><th>Bid $ ≤1%</th><th>Ask $ ≤1%</th><th>Bid imbalance</th>
+      </tr></thead><tbody>${raw.map(rowFor).join('')}</tbody></table>
+      <div class="hint" style="padding:5px 9px;line-height:1.55">${isFinite(okxShare)?`OKX holds <b class="${okxShare<50?'flat':'up'}">${okxShare.toFixed(0)}%</b> of the bid depth within 1% across these three venues, so one venue's book is ${okxShare<50?'not the market':'most of the market'}. `:''}Notional resting within 1% of each venue's own mid, from that venue's public level-2 feed. Cross-venue is the best ask minus the best bid across all three: at or below zero, the top of one book is through the top of another. A crossed reading is not free money: it usually means one book moved a moment before the other, and the size shown is what the two books actually carry. USD-quoted books (Coinbase, Kraken) are excluded because they are a different quote asset, not a different venue for the same instrument.</div>`;
+    }
+
+    pull(); pullLiq(); pullVenues();
+    const timer=setInterval(pull,1500);
+    const lTimer=setInterval(pullLiq,20000);
+    const vTimer=setInterval(pullVenues,6000);
+    support(sym).then(c=>{
+      if(c.canBook||!c.known) return;
+      priceOnly=true;
+      try{ clearInterval(timer); clearInterval(lTimer); clearInterval(vTimer); }catch(e){}
+      mountPriceOnly(host,ctx,sym,c);
+      ctx.meta(`${sym} · no OKX pair · price only`);
+    }).catch(()=>{});
+    ctx.meta(`BOOK ${sym} · refreshing every 1.5s`);
+    return {destroy(){ clearInterval(timer); clearInterval(lTimer); clearInterval(vTimer); }};
+  }
+};
++cum3(askCum[i])+')');
+      for(let i=1;i<bidCum.length;i++) if(bidCum[i]<bidCum[i-1]-0.005) breaks.push('bid CUM fell at row '+(i+1)+' (
+      const row=(px,sz,cum,max,side)=>`<div class="book-row ${side}"><span class="depth" style="width:${Math.min(100,cum/max*100).toFixed(1)}%"></span>`+
+        `<span class="${side==='bid'?'up':'down'}">${fmtPrice(px)}</span><span>${sz6(sz)}</span><span>$${cum3(cum)}</span></div>`;
+      const askRows=asks.map((r,i)=>row(r.px,r.sz,askCum[i],maxCum,'ask')).reverse().join('');
+      const bidRows=bids.map((r,i)=>row(r.px,r.sz,bidCum[i],maxCum,'bid')).join('');
+      /* CUM is cumulative notional in USDT, not a size: it runs away from the mid, and the dollar
+         sign travels with the number rather than living in a header the eye skips, because 127K
+         beside a BTC size column reads as 127,000 BTC. */
+      bookEl.innerHTML=`<div class="book-head"><span>PRICE</span><span>SIZE</span><span>CUM $</span></div>
+        <div class="book-asks">${askRows}</div>
+        <div class="book-mid"><span class="amber">${fmtPrice(mid)}</span><span class="hint">spread ${fmtSpread(bestBid,bestAsk)}</span></div>
+        <div class="book-bids">${bidRows}</div>`;
+      // trim the deepest row on each side until the ladder fits its box, so a row is never cut in half.
+      // asks are laid out bottom-up against the mid, so their deep end is the FIRST child, not the last.
+      requestAnimationFrame(()=>{
+        const rowsH=el=>{ let h=0; for(const c of el.children) h+=c.getBoundingClientRect().height; return h; };
+        const asksEl=bookEl.querySelector('.book-asks'), bidsEl=bookEl.querySelector('.book-bids');
+        let g=60;
+        while(asksEl && asksEl.children.length>1 && rowsH(asksEl)>asksEl.clientHeight+1 && g-->0) asksEl.firstElementChild.remove();
+        g=60;
+        while(bidsEl && bidsEl.children.length>1 && rowsH(bidsEl)>bidsEl.clientHeight+1 && g-->0) bidsEl.lastElementChild.remove();
+      });
+      const bidVol=bids.reduce((s,r)=>s+r.sz*r.px,0), askVol=asks.reduce((s,r)=>s+r.sz*r.px,0);
+      const imb=bidVol/(bidVol+askVol)*100;
+      if(prevMid!=null){ midHistory.push(mid-prevMid); if(midHistory.length>30) midHistory.shift(); }
+      prevMid=mid;
+      const move=midHistory.reduce((a,b)=>a+b,0);
+      statsEl.innerHTML=`<div class="tiles" style="grid-template-columns:1fr 1fr">
+          ${`<div class="tile"><div class="lbl">Bid side (top 30)</div><div class="val up" style="font-size:14px">$${fmtCompact(bidVol)}</div></div>`}
+          ${`<div class="tile"><div class="lbl">Ask side (top 30)</div><div class="val down" style="font-size:14px">$${fmtCompact(askVol)}</div></div>`}
+        </div>
+        <div style="margin-top:9px" class="hint">BOOK IMBALANCE — ${imb.toFixed(1)}% BID</div>
+        <div class="bar" style="height:6px;margin:4px 0 10px"><i style="width:${imb.toFixed(1)}%;background:${imb>50?'var(--up)':'var(--down)'}"></i></div>
+        ${kv([
+          ['Best bid',fmtPrice(bestBid)],
+          ['Best ask',fmtPrice(bestAsk)],
+          ['Spread',fmtSpread(bestBid,bestAsk)],
+          ['Mid',fmtPrice(mid)],
+          ['drift · last 30 book updates',`<span class="${cls(move)}">${move>=0?'+':''}${move.toFixed(2)} USDT</span>`],
+          ['Trades seen',String(prints.length)]
+        ])}
+        <div class="hint" style="margin-top:9px;line-height:1.7">Bars are cumulative notional from the spread outward, both sides scaled to the larger of the two. Book imbalance above is the precise comparison. The ladder trims to what fits.</div>`;
+    }
+
+    async function pull(){
+      if(priceOnly) return;
+      const now=Date.now();
+      const wantBook=now>=pauseUntil, wantTape=now>=tPauseUntil;
+      if(!wantBook&&!wantTape) return;
+      const [br,tr]=await Promise.allSettled([
+        wantBook?V.okxBook(inst,40):Promise.resolve(null),
+        wantTape?V.okxTrades(inst,40):Promise.resolve(null)
+      ]);
+      if(wantTape){
+        if(tr.status==='fulfilled'&&tr.value){ prints=tr.value; printErr=''; tFails=0; }
+        else if(tr.status==='rejected'){
+          printErr=why(tr.reason);
+          tFails=Math.min(tFails+1,5); tPauseUntil=Date.now()+backoff(tFails,4000);
+        }
+      }
+      if(wantBook){
+        if(br.status==='fulfilled'&&br.value){ paintBook(br.value); fails=0; }
+        else{
+          /* a venue that is refusing or stalling us is asked again on a widening interval, not every 1.5s */
+          fails=Math.min(fails+1,5);
+          pauseUntil=Date.now()+backoff(fails,4000);
+          bookEl.innerHTML=`<div class="empty err">${esc(why(br.reason))} · RETRYING</div>`;
+          if(statsEl) statsEl.innerHTML='';
+        }
+      }
+      renderTape();
+    }
+
+    /* ---- depth across venues: every 6s, not with the 1.5s ladder ----
+       three public books per cycle is well inside every venue's limit, and the ladder's own
+       refresh is already the hot loop; this one only needs to be right, not instant. */
+    async function pullVenues(){
+      if(priceOnly) return;
+      const my=++vToken;
+      const names=['okx','gate','bitget'];
+      const raw=await Promise.all(names.map(async n=>{
+        try{ return depthStats(await VENUE_BOOKS[n](sym)); }
+        catch(e){ return {venue:{okx:'OKX',gate:'Gate',bitget:'Bitget'}[n],missing:(e&&e.message)||'no answer'}; }
+      }));
+      if(my!==vToken) return;
+      const live=raw.filter(r=>r&&!r.missing);
+      const gone=raw.filter(r=>r&&r.missing);
+      if(!live.length){
+        vSt.innerHTML='';
+        vTbl.innerHTML='<div class="empty err">no venue returned a book for '+esc(sym)+'-USDT</div>';
+        return;
+      }
+      const midAll=live.reduce((s,r)=>s+r.mid,0)/live.length;
+      const nbb=live.reduce((a,b)=>b.bb>a.bb?b:a);
+      const nbo=live.reduce((a,b)=>b.ba<a.ba?b:a);
+      const crossBp=(nbo.ba-nbb.bb)/midAll*1e4;
+      const totBid=live.reduce((s,r)=>s+r.bidN,0), totAsk=live.reduce((s,r)=>s+r.askN,0);
+      const okx=live.find(r=>r.venue==='OKX');
+      const okxShare=okx&&totBid>0?okx.bidN/totBid*100:NaN;
+      const stats=[];
+      stats.push(`<span class="dv-stat"><i>best bid</i><b>${fmtPrice(nbb.bb)} <span class="dim">${esc(nbb.venue)}</span></b></span>`);
+      stats.push(`<span class="dv-stat"><i>best ask</i><b>${fmtPrice(nbo.ba)} <span class="dim">${esc(nbo.venue)}</span></b></span>`);
+      stats.push(`<span class="dv-stat"><i>cross-venue</i><b class="${crossBp<=0?'down':'flat'}">${crossBp.toFixed(2)} bp${crossBp<=0?' crossed':''}</b></span>`);
+      if(isFinite(okxShare)) stats.push(`<span class="dv-stat"><i>okx share of 1% bid</i><b>${okxShare.toFixed(0)}%</b></span>`);
+      stats.push(`<span class="dv-stat"><i>reporting</i><b>${live.length} of 3</b></span>`);
+      if(gone.length) stats.push(`<span class="dv-stat"><i>note</i><b class="flat">${esc(gone.map(g=>g.venue+' '+g.missing).join(' · '))}</b></span>`);
+      vSt.innerHTML=stats.join('');
+      const rowFor=r=>{
+        if(!r||r.missing) return `<tr><td style="text-align:left" class="dim">${esc(r?r.venue:'—')}</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td></tr>`;
+        const share=totBid>0?r.bidN/totBid*100:NaN;
+        return `<tr><td style="text-align:left">${esc(r.venue)}</td>
+          <td class="num">${fmtPrice(r.mid)}</td>
+          <td class="num">${r.spreadBp.toFixed(2)}</td>
+          <td class="num">$${fmtCompact(r.bidN)}</td>
+          <td class="num">$${fmtCompact(r.askN)}</td>
+          <td class="num ${r.imb>=50?'up':'down'}">${isFinite(r.imb)?r.imb.toFixed(1)+'%':'—'}</td></tr>`;
+      };
+      vTbl.innerHTML=`<table><thead><tr>
+        <th style="text-align:left">Venue</th><th>Mid</th><th>Spread bp</th><th>Bid $ ≤1%</th><th>Ask $ ≤1%</th><th>Bid imbalance</th>
+      </tr></thead><tbody>${raw.map(rowFor).join('')}</tbody></table>
+      <div class="hint" style="padding:5px 9px;line-height:1.55">${isFinite(okxShare)?`OKX holds <b class="${okxShare<50?'flat':'up'}">${okxShare.toFixed(0)}%</b> of the bid depth within 1% across these three venues, so one venue's book is ${okxShare<50?'not the market':'most of the market'}. `:''}Notional resting within 1% of each venue's own mid, from that venue's public level-2 feed. Cross-venue is the best ask minus the best bid across all three: at or below zero, the top of one book is through the top of another. A crossed reading is not free money: it usually means one book moved a moment before the other, and the size shown is what the two books actually carry. USD-quoted books (Coinbase, Kraken) are excluded because they are a different quote asset, not a different venue for the same instrument.</div>`;
+    }
+
+    pull(); pullLiq(); pullVenues();
+    const timer=setInterval(pull,1500);
+    const lTimer=setInterval(pullLiq,20000);
+    const vTimer=setInterval(pullVenues,6000);
+    support(sym).then(c=>{
+      if(c.canBook||!c.known) return;
+      priceOnly=true;
+      try{ clearInterval(timer); clearInterval(lTimer); clearInterval(vTimer); }catch(e){}
+      mountPriceOnly(host,ctx,sym,c);
+      ctx.meta(`${sym} · no OKX pair · price only`);
+    }).catch(()=>{});
+    ctx.meta(`BOOK ${sym} · refreshing every 1.5s`);
+    return {destroy(){ clearInterval(timer); clearInterval(lTimer); clearInterval(vTimer); }};
+  }
+};
++cum3(bidCum[i-1])+' then 
+      const row=(px,sz,cum,max,side)=>`<div class="book-row ${side}"><span class="depth" style="width:${Math.min(100,cum/max*100).toFixed(1)}%"></span>`+
+        `<span class="${side==='bid'?'up':'down'}">${fmtPrice(px)}</span><span>${sz6(sz)}</span><span>$${cum3(cum)}</span></div>`;
+      const askRows=asks.map((r,i)=>row(r.px,r.sz,askCum[i],maxCum,'ask')).reverse().join('');
+      const bidRows=bids.map((r,i)=>row(r.px,r.sz,bidCum[i],maxCum,'bid')).join('');
+      /* CUM is cumulative notional in USDT, not a size: it runs away from the mid, and the dollar
+         sign travels with the number rather than living in a header the eye skips, because 127K
+         beside a BTC size column reads as 127,000 BTC. */
+      bookEl.innerHTML=`<div class="book-head"><span>PRICE</span><span>SIZE</span><span>CUM $</span></div>
+        <div class="book-asks">${askRows}</div>
+        <div class="book-mid"><span class="amber">${fmtPrice(mid)}</span><span class="hint">spread ${fmtSpread(bestBid,bestAsk)}</span></div>
+        <div class="book-bids">${bidRows}</div>`;
+      // trim the deepest row on each side until the ladder fits its box, so a row is never cut in half.
+      // asks are laid out bottom-up against the mid, so their deep end is the FIRST child, not the last.
+      requestAnimationFrame(()=>{
+        const rowsH=el=>{ let h=0; for(const c of el.children) h+=c.getBoundingClientRect().height; return h; };
+        const asksEl=bookEl.querySelector('.book-asks'), bidsEl=bookEl.querySelector('.book-bids');
+        let g=60;
+        while(asksEl && asksEl.children.length>1 && rowsH(asksEl)>asksEl.clientHeight+1 && g-->0) asksEl.firstElementChild.remove();
+        g=60;
+        while(bidsEl && bidsEl.children.length>1 && rowsH(bidsEl)>bidsEl.clientHeight+1 && g-->0) bidsEl.lastElementChild.remove();
+      });
+      const bidVol=bids.reduce((s,r)=>s+r.sz*r.px,0), askVol=asks.reduce((s,r)=>s+r.sz*r.px,0);
+      const imb=bidVol/(bidVol+askVol)*100;
+      if(prevMid!=null){ midHistory.push(mid-prevMid); if(midHistory.length>30) midHistory.shift(); }
+      prevMid=mid;
+      const move=midHistory.reduce((a,b)=>a+b,0);
+      statsEl.innerHTML=`<div class="tiles" style="grid-template-columns:1fr 1fr">
+          ${`<div class="tile"><div class="lbl">Bid side (top 30)</div><div class="val up" style="font-size:14px">$${fmtCompact(bidVol)}</div></div>`}
+          ${`<div class="tile"><div class="lbl">Ask side (top 30)</div><div class="val down" style="font-size:14px">$${fmtCompact(askVol)}</div></div>`}
+        </div>
+        <div style="margin-top:9px" class="hint">BOOK IMBALANCE — ${imb.toFixed(1)}% BID</div>
+        <div class="bar" style="height:6px;margin:4px 0 10px"><i style="width:${imb.toFixed(1)}%;background:${imb>50?'var(--up)':'var(--down)'}"></i></div>
+        ${kv([
+          ['Best bid',fmtPrice(bestBid)],
+          ['Best ask',fmtPrice(bestAsk)],
+          ['Spread',fmtSpread(bestBid,bestAsk)],
+          ['Mid',fmtPrice(mid)],
+          ['drift · last 30 book updates',`<span class="${cls(move)}">${move>=0?'+':''}${move.toFixed(2)} USDT</span>`],
+          ['Trades seen',String(prints.length)]
+        ])}
+        <div class="hint" style="margin-top:9px;line-height:1.7">Bars are cumulative notional from the spread outward, both sides scaled to the larger of the two. Book imbalance above is the precise comparison. The ladder trims to what fits.</div>`;
+    }
+
+    async function pull(){
+      if(priceOnly) return;
+      const now=Date.now();
+      const wantBook=now>=pauseUntil, wantTape=now>=tPauseUntil;
+      if(!wantBook&&!wantTape) return;
+      const [br,tr]=await Promise.allSettled([
+        wantBook?V.okxBook(inst,40):Promise.resolve(null),
+        wantTape?V.okxTrades(inst,40):Promise.resolve(null)
+      ]);
+      if(wantTape){
+        if(tr.status==='fulfilled'&&tr.value){ prints=tr.value; printErr=''; tFails=0; }
+        else if(tr.status==='rejected'){
+          printErr=why(tr.reason);
+          tFails=Math.min(tFails+1,5); tPauseUntil=Date.now()+backoff(tFails,4000);
+        }
+      }
+      if(wantBook){
+        if(br.status==='fulfilled'&&br.value){ paintBook(br.value); fails=0; }
+        else{
+          /* a venue that is refusing or stalling us is asked again on a widening interval, not every 1.5s */
+          fails=Math.min(fails+1,5);
+          pauseUntil=Date.now()+backoff(fails,4000);
+          bookEl.innerHTML=`<div class="empty err">${esc(why(br.reason))} · RETRYING</div>`;
+          if(statsEl) statsEl.innerHTML='';
+        }
+      }
+      renderTape();
+    }
+
+    /* ---- depth across venues: every 6s, not with the 1.5s ladder ----
+       three public books per cycle is well inside every venue's limit, and the ladder's own
+       refresh is already the hot loop; this one only needs to be right, not instant. */
+    async function pullVenues(){
+      if(priceOnly) return;
+      const my=++vToken;
+      const names=['okx','gate','bitget'];
+      const raw=await Promise.all(names.map(async n=>{
+        try{ return depthStats(await VENUE_BOOKS[n](sym)); }
+        catch(e){ return {venue:{okx:'OKX',gate:'Gate',bitget:'Bitget'}[n],missing:(e&&e.message)||'no answer'}; }
+      }));
+      if(my!==vToken) return;
+      const live=raw.filter(r=>r&&!r.missing);
+      const gone=raw.filter(r=>r&&r.missing);
+      if(!live.length){
+        vSt.innerHTML='';
+        vTbl.innerHTML='<div class="empty err">no venue returned a book for '+esc(sym)+'-USDT</div>';
+        return;
+      }
+      const midAll=live.reduce((s,r)=>s+r.mid,0)/live.length;
+      const nbb=live.reduce((a,b)=>b.bb>a.bb?b:a);
+      const nbo=live.reduce((a,b)=>b.ba<a.ba?b:a);
+      const crossBp=(nbo.ba-nbb.bb)/midAll*1e4;
+      const totBid=live.reduce((s,r)=>s+r.bidN,0), totAsk=live.reduce((s,r)=>s+r.askN,0);
+      const okx=live.find(r=>r.venue==='OKX');
+      const okxShare=okx&&totBid>0?okx.bidN/totBid*100:NaN;
+      const stats=[];
+      stats.push(`<span class="dv-stat"><i>best bid</i><b>${fmtPrice(nbb.bb)} <span class="dim">${esc(nbb.venue)}</span></b></span>`);
+      stats.push(`<span class="dv-stat"><i>best ask</i><b>${fmtPrice(nbo.ba)} <span class="dim">${esc(nbo.venue)}</span></b></span>`);
+      stats.push(`<span class="dv-stat"><i>cross-venue</i><b class="${crossBp<=0?'down':'flat'}">${crossBp.toFixed(2)} bp${crossBp<=0?' crossed':''}</b></span>`);
+      if(isFinite(okxShare)) stats.push(`<span class="dv-stat"><i>okx share of 1% bid</i><b>${okxShare.toFixed(0)}%</b></span>`);
+      stats.push(`<span class="dv-stat"><i>reporting</i><b>${live.length} of 3</b></span>`);
+      if(gone.length) stats.push(`<span class="dv-stat"><i>note</i><b class="flat">${esc(gone.map(g=>g.venue+' '+g.missing).join(' · '))}</b></span>`);
+      vSt.innerHTML=stats.join('');
+      const rowFor=r=>{
+        if(!r||r.missing) return `<tr><td style="text-align:left" class="dim">${esc(r?r.venue:'—')}</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td></tr>`;
+        const share=totBid>0?r.bidN/totBid*100:NaN;
+        return `<tr><td style="text-align:left">${esc(r.venue)}</td>
+          <td class="num">${fmtPrice(r.mid)}</td>
+          <td class="num">${r.spreadBp.toFixed(2)}</td>
+          <td class="num">$${fmtCompact(r.bidN)}</td>
+          <td class="num">$${fmtCompact(r.askN)}</td>
+          <td class="num ${r.imb>=50?'up':'down'}">${isFinite(r.imb)?r.imb.toFixed(1)+'%':'—'}</td></tr>`;
+      };
+      vTbl.innerHTML=`<table><thead><tr>
+        <th style="text-align:left">Venue</th><th>Mid</th><th>Spread bp</th><th>Bid $ ≤1%</th><th>Ask $ ≤1%</th><th>Bid imbalance</th>
+      </tr></thead><tbody>${raw.map(rowFor).join('')}</tbody></table>
+      <div class="hint" style="padding:5px 9px;line-height:1.55">${isFinite(okxShare)?`OKX holds <b class="${okxShare<50?'flat':'up'}">${okxShare.toFixed(0)}%</b> of the bid depth within 1% across these three venues, so one venue's book is ${okxShare<50?'not the market':'most of the market'}. `:''}Notional resting within 1% of each venue's own mid, from that venue's public level-2 feed. Cross-venue is the best ask minus the best bid across all three: at or below zero, the top of one book is through the top of another. A crossed reading is not free money: it usually means one book moved a moment before the other, and the size shown is what the two books actually carry. USD-quoted books (Coinbase, Kraken) are excluded because they are a different quote asset, not a different venue for the same instrument.</div>`;
+    }
+
+    pull(); pullLiq(); pullVenues();
+    const timer=setInterval(pull,1500);
+    const lTimer=setInterval(pullLiq,20000);
+    const vTimer=setInterval(pullVenues,6000);
+    support(sym).then(c=>{
+      if(c.canBook||!c.known) return;
+      priceOnly=true;
+      try{ clearInterval(timer); clearInterval(lTimer); clearInterval(vTimer); }catch(e){}
+      mountPriceOnly(host,ctx,sym,c);
+      ctx.meta(`${sym} · no OKX pair · price only`);
+    }).catch(()=>{});
+    ctx.meta(`BOOK ${sym} · refreshing every 1.5s`);
+    return {destroy(){ clearInterval(timer); clearInterval(lTimer); clearInterval(vTimer); }};
+  }
+};
++cum3(bidCum[i])+')');
+      if(breaks.length) console.warn('LADDER GUARD',breaks);
       const row=(px,sz,cum,max,side)=>`<div class="book-row ${side}"><span class="depth" style="width:${Math.min(100,cum/max*100).toFixed(1)}%"></span>`+
         `<span class="${side==='bid'?'up':'down'}">${fmtPrice(px)}</span><span>${sz6(sz)}</span><span>$${cum3(cum)}</span></div>`;
       const askRows=asks.map((r,i)=>row(r.px,r.sz,askCum[i],maxCum,'ask')).reverse().join('');
