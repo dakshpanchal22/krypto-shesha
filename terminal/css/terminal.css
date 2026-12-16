@@ -270,11 +270,18 @@ table.corr tbody tr:hover td{background:#12181d}
 .book-row span:nth-child(2){text-align:right} .book-row span:nth-child(3){text-align:right;color:var(--dim)} .book-row span:nth-child(4){text-align:left;color:var(--dim2);padding-left:6px}
 .book-mid{padding:3px 8px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:#0e1215;display:flex;justify-content:space-between;font-size:12px}
 .tape-list{font-size:11px;font-variant-numeric:tabular-nums}
-.tape-list div{display:grid;grid-template-columns:78px 88px 92px 1fr;column-gap:8px;padding:0 8px;line-height:16px}
-.tape-list div span:nth-child(2),.tape-list div span:nth-child(3){text-align:right}
-.tape-list div span:nth-child(4){text-align:left;color:var(--dim2)}
-#b-tape .book-head{grid-template-columns:78px 88px 92px 1fr;column-gap:8px}
-.tape-list div span:nth-child(3){color:var(--dim2)}
+.tape-list div{display:grid;grid-template-columns:30px 74px 1fr 78px 86px;column-gap:7px;padding:0 8px;line-height:16px}
+.tape-list div span:nth-child(3),.tape-list div span:nth-child(4){text-align:right}
+.tape-list div span:nth-child(5){text-align:left;color:var(--dim2)}
+#b-tape .book-head{grid-template-columns:30px 74px 1fr 78px 86px;column-gap:7px}
+#b-tape .book-head span:nth-child(3),#b-tape .book-head span:nth-child(4){text-align:right}
+.tape-list div span:nth-child(4){color:var(--dim2)}
+/* the merged tape: a venue tag on every row, so no row can be read as a market-wide print */
+.tape-tag{font-size:8px;letter-spacing:.1em;color:var(--dim2)}
+.tape-tag.liq{color:var(--amber)}
+.tape-list .tape-liq{background:rgba(239,68,68,.07)}
+.tape-cov{font-size:8.5px;letter-spacing:.1em;color:var(--dim2);padding:2px 8px 3px;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tape-cov.bad{color:var(--down)}
 
 /* news */
 .news-item{display:grid;grid-template-columns:84px minmax(0,1fr);gap:8px;padding:5px 9px;border-bottom:1px solid #12171a;cursor:pointer}
