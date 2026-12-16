@@ -611,7 +611,13 @@ body.has-toasts .stage{padding-bottom:calc(var(--toast-h,0px) + 14px)}
      the alternative and a truncated header is the first thing a viewer notices. */
   #b-tape div span:nth-child(1),#b-tape .book-head span:nth-child(1){display:none}
   #b-tape div span:nth-child(5),#b-tape .book-head span:nth-child(5){display:none}
-  #b-tape div,#b-tape .book-head{grid-template-columns:64px 1fr 62px;column-gap:5px}
+  /* three columns sharing the width rather than hugging the edges: with price pinned at 64px and
+     notional at 62px, everything between them was dead space on the narrowest screen, so the row
+     read as two clumps instead of one line. Price left, size and notional right. */
+  #b-tape div,#b-tape .book-head{grid-template-columns:1fr 1fr 1fr;column-gap:6px}
+  #b-tape div span:nth-child(2),#b-tape .book-head span:nth-child(2){text-align:left}
+  #b-tape div span:nth-child(3),#b-tape .book-head span:nth-child(3),
+  #b-tape div span:nth-child(4),#b-tape .book-head span:nth-child(4){text-align:right}
   #b-tape div{font-size:9.5px}
   #b-tape div span{white-space:nowrap;overflow:hidden}
 }
