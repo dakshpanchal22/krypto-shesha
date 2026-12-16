@@ -1,8 +1,8 @@
 // Side-by-side comparison of two to four contracts, one column per symbol.
-import { subscribe, get } from '../core/feeds.js?v=135';
-import { panel } from '../ui/components.js?v=135';
-import { fmtPrice, fmtPct, fmtCompact, cls, esc } from '../core/util.js?v=135';
-import * as V from '../data/venues.js?v=135';
+import { subscribe, get } from '../core/feeds.js?v=136';
+import { panel } from '../ui/components.js?v=136';
+import { fmtPrice, fmtPct, fmtCompact, cls, esc } from '../core/util.js?v=136';
+import * as V from '../data/venues.js?v=136';
 
 const WINDOWS=[['24h','24h'],['7d','7d'],['30d','30d']];
 
@@ -78,7 +78,7 @@ export default {
         <thead>${head}</thead>
         <tbody>
           ${row('24h',r=>fmtPct(r.chg),r=>cls(r.chg))}
-          ${row('Window',r=>{const n=net(r); return isFinite(n)?fmtPct(n):'—';},r=>cls(net(r)))}
+          ${row(`Window (${win})`,r=>{const n=net(r); return isFinite(n)?fmtPct(n):'—';},r=>cls(net(r)))}
           ${row('Spark',r=>sparkline(sparks.get(r.sym)))}
           ${row('24h low – high',r=>isFinite(r.low)&&isFinite(r.high)?`${fmtPrice(r.low)} – ${fmtPrice(r.high)}`:'—',null,true)}
           ${row('Funding / period',r=>isFinite(r.rate)?r.rate.toFixed(4)+'%'+`<span class="iv">${isFinite(r.ivl)?r.ivl:8}h</span>`:'—',r=>cls(r.rate))}

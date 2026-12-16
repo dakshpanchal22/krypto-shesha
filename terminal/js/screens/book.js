@@ -1,7 +1,7 @@
-import { subscribe } from '../core/feeds.js?v=135';
-import { panel, kv } from '../ui/components.js?v=135';
-import { fmtPrice, fmtCompact, fmtSz, fmtSpread, cls, esc } from '../core/util.js?v=135';
-import * as V from '../data/venues.js?v=135';
+import { subscribe } from '../core/feeds.js?v=136';
+import { panel, kv } from '../ui/components.js?v=136';
+import { fmtPrice, fmtCompact, fmtSz, fmtSpread, cls, esc } from '../core/util.js?v=136';
+import * as V from '../data/venues.js?v=136';
 
 export default {
   id:'book', title:'ORDER BOOK & TAPE',
@@ -81,7 +81,7 @@ export default {
             ['Best ask',fmtPrice(bestAsk)],
             ['Spread',fmtSpread(bestBid,bestAsk)],
             ['Mid',fmtPrice(mid)],
-            ['30-tick drift',`<span class="${cls(move)}">${move>=0?'+':''}${move.toFixed(2)} USDT</span>`],
+            ['drift · last 30 book updates',`<span class="${cls(move)}">${move>=0?'+':''}${move.toFixed(2)} USDT</span>`],
             ['Trades seen',String(t.length)]
           ])}
           <div class="hint" style="margin-top:9px;line-height:1.7">Bars are cumulative notional from the spread outward, both sides scaled to the larger of the two. Book imbalance above is the precise comparison. The ladder trims to what fits.</div>`;

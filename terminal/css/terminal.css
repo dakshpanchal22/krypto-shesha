@@ -235,6 +235,8 @@ td.sym{color:var(--text);letter-spacing:.04em}
 table.corr{border-collapse:collapse;font-size:10px;width:100%;font-variant-numeric:tabular-nums}
 table.corr th,table.corr td{padding:1px 3px;text-align:right;white-space:nowrap}
 table.comp th,table.comp td{padding:3px 8px;white-space:nowrap;font-variant-numeric:tabular-nums}
+table.comp th:first-child,table.comp td:first-child{width:200px;min-width:200px}
+table.comp td:last-child,table.comp th:last-child{padding-right:18px}
 table.comp th.on{color:var(--amber);background:#1a1206}
 table.comp th.col{vertical-align:bottom;padding:6px 10px;border-bottom:1px solid var(--line2)}
 table.comp th.col .csym{font-size:10px;letter-spacing:.16em;color:var(--dim)}
