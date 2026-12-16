@@ -3,7 +3,8 @@ import { panel, tile, kv } from '../ui/components.js?v=144';
 import { createChart } from '../ui/chart.js?v=144';
 import { fmtPrice, fmtPct, fmtCompact, fmtNum, fmtSz, fmtSpread, cls, esc, pctChange } from '../core/util.js?v=144';
 import * as V from '../data/venues.js?v=144';
-import { support, priceOnlyHtml } from '../core/coverage.js?v=155';
+import { support, mountPriceOnly } from '../core/coverage.js?v=157';
+import { identify } from '../core/registry.js?v=157';
 
 export default {
   id:'des', title:'SECURITY DESCRIPTION',
@@ -27,9 +28,15 @@ export default {
     const chart=createChart(host.querySelector('#d-chart'));
 
     let spot=null;
+    /* CoinGecko's top-250 feed is keyed by TICKER, and a ticker is not an identity: on a shared ticker
+       those numbers belong to another coin. The registry resolves the coin by id, so the profile shows
+       numbers only for the coin the ticker actually belongs to, and says why when it does not. */
+    let cgShared=false, cgResolved=false;
+    identify(sym).then(a=>{ cgResolved=true; cgShared=!!(a&&a.shared&&!a.leader); paint(); }).catch(()=>{});
     const paint=()=>{
       if(!spot) return;
-      const cg=(get('cgtop')||new Map()).get(sym)||{};
+      const cgRaw=(get('cgtop')||new Map()).get(sym)||{};
+      const cg=cgShared?{}:cgRaw;
       const f=(get('funding')||new Map()).get(sym);
       const oi=(get('oi')||new Map()).get(sym);
       head.innerHTML=`<div class="tiles" style="grid-template-columns:repeat(4,1fr)">
@@ -42,7 +49,7 @@ export default {
           .map(([m,d,id])=>`<button class="chip" data-screen="${id}">${m} <i>${d}</i></button>`).join('')}
           <span class="hint kb" style="align-self:center;margin-left:4px">ENTER on a chip opens it for ${esc(sym)}</span></div>`;
       head.querySelectorAll('.chip').forEach(b=>b.onclick=()=>ctx.nav(b.dataset.screen,{sym}));
-      facts.innerHTML=kv([
+      facts.innerHTML=(cgShared?`<div class="hint" style="line-height:1.6;margin-bottom:6px"><span class="flat">TICKER SHARED</span> — ${esc(sym)} is used by more than one coin, so CoinGecko's rank, market cap and supply are not shown here rather than risk showing another coin's.</div>`:'')+kv([
         ['Rank',cg.rank?`#${cg.rank}`:'—'],
         ['Market cap',cg.mcap?'$'+fmtCompact(cg.mcap):'—'],
         ['Fully diluted',cg.fdv?'$'+fmtCompact(cg.fdv):'—'],
@@ -98,7 +105,7 @@ export default {
       if(c.canChart||!c.known) return;
       priceOnly=true; live=false;
       try{ clearInterval(t1); clearInterval(t2); }catch(e){}
-      host.innerHTML=priceOnlyHtml(sym,c);
+      mountPriceOnly(host,ctx,sym,c);
       ctx.meta(`${sym} · no OKX pair · price only`);
     }).catch(()=>{});
     async function pullDepth(){
