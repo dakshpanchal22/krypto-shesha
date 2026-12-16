@@ -6,6 +6,7 @@ import * as V from './data/venues.js?v=144';
 import { list as watchList } from './core/watchlist.js?v=144';
 import { ask } from './core/assist.js?v=148';
 import { build as buildRegistry } from './core/registry.js?v=157';
+import { link as syncLink, decode as syncDecode, apply as syncApply, takeFromUrl as syncTakeFromUrl } from './core/sync.js?v=166';
 
 const SCREENS={
   help:'./screens/help.js', mkt:'./screens/mkt.js', des:'./screens/des.js', gp:'./screens/gp.js',
@@ -158,12 +159,17 @@ setInterval(()=>{
 fkeysEl.innerHTML=FKEYS.map(([k,n,id])=>`<button class="fk" data-id="${id}"><span class="k">${k}</span><span class="n">${n}</span></button>`).join('');
 fkeysEl.querySelectorAll('.fk').forEach(b=>b.onclick=()=>screenForActive(b.dataset.id));
 
+/* a link that carries the whole workspace state is applied before anything reads it, and it only
+   ever touches localStorage and the URL, so it cannot throw into the render path */
+const SYNC_IN=(()=>{ try{ return syncTakeFromUrl(); }catch(e){ return null; } })();
+
 /* ---------- commands ---------- */
 function parseCommand(raw){
   const parts=String(raw||'').trim().toUpperCase().split(/\s+/).filter(Boolean);
   if(!parts.length) return null;
   if(parts[parts.length-1]==='GO') parts.pop();
   if(!parts.length) return null;
+  if(parts[0]==='SYNC') return {sync:parts.slice(1)};
   if(['ALERT','ALRT'].includes(parts[0])&&parts.length>1) return {alertRule:parts.slice(1).join(' ')};
   if(['ADD','DEL','REMOVE','RM'].includes(parts[0])) return {action:parts[0], sym:normalizeSymbol(parts[1]||'')};
   if(['WS','LAYOUT','GRID','PANEL'].includes(parts[0])){
@@ -244,6 +250,27 @@ async function resolveWatch(tok){
   }
   return {none:true};
 }
+/* SYNC carries the watchlist, the alert rules, the saved screens and the workspace to another device
+   in the link itself, because there is no server to sync through. It is a transfer, not live sync, and
+   the message says which one it is. */
+function syncCmd(args){
+  const a=(args||[]).map(x=>String(x).toUpperCase());
+  if(a[0]==='APPLY'){
+    const code=(args||[])[1];
+    if(!code){ setMeta('SYNC APPLY needs the code from the other device'); return; }
+    const r=syncApply(syncDecode(code));
+    if(!r.ok){ setMeta('that code is not a state code from this terminal — nothing changed'); return; }
+    setMeta(`state imported · ${r.watch} tracked · ${r.alerts} alert rules · ${r.screens} saved screens · reloading`);
+    setTimeout(()=>location.reload(),900);
+    return;
+  }
+  const L=syncLink();
+  let copied=false;
+  try{ navigator.clipboard.writeText(L); copied=true; }catch(e){}
+  if(copied) setMeta(`link copied · open it on the other device and the same watchlist, alert rules, saved screens and workspace load there · ${L.length} characters · this is a transfer, not live sync`);
+  else setMeta(`open this on the other device · ${L}`);
+}
+
 async function watchModify(action,sym){
   const tok=String(sym||'').trim();
   if(!tok) return;
@@ -370,6 +397,7 @@ function setPanelCmd(i,raw){
     setMeta(`fired ${fired} test alerts · they go through the same toast path as a real one`);
     return;
   }
+  if(parsed.sync){ syncCmd(parsed.sync); return; }
   if(parsed.alertRule){ const r=alertAdd(parsed.alertRule); setMeta(r?`alert set · ${r.label}`:'could not read that rule'); return; }
   if(parsed.action){ watchModify(parsed.action,parsed.sym); paintRail(); return; }
   if(parsed.layout){ setLayout(parsed.layout); return; }
@@ -467,6 +495,7 @@ function run(raw){
     return;
   }
   if(/^ASK\b/i.test(raw||'')){ askOpen(String(raw).replace(/^ask\s*/i,'')); return; }
+  if(parsed.sync){ syncCmd(parsed.sync); return; }
   if(parsed.alertRule){ const r=alertAdd(parsed.alertRule); setMeta(r?`alert set · ${r.label}`:'could not read that rule'); return; }
   if(parsed.action){ watchModify(parsed.action,parsed.sym); return; }
   const cmd=(raw||'').trim().toUpperCase();
@@ -802,6 +831,9 @@ function suggest(){
         push({cmd:`COMP ${s}`,desc:'COMPARE WITH A SECOND CONTRACT',cmdHtml:`COMP ${hl(s,t1)}`});
     } else if(['WS','LAYOUT','GRID','PANEL'].includes(t0)){
       for(const l of LAYOUTS) if(!t1||l.startsWith(t1)) push({cmd:`WS ${l}`,desc:`${l}-PANEL WORKSPACE`,arg:'1/2/4/6'});
+    } else if(t0==='SYNC'){
+      push({cmd:'SYNC',desc:'COPY WATCHLIST + WORKSPACE TO ANOTHER DEVICE AS A LINK',cmdHtml:`${hl('SYNC',t0)}`});
+      push({cmd:'SYNC APPLY',desc:'PASTE A CODE FROM THE OTHER DEVICE',cmdHtml:`${hl('SYNC',t0)} APPLY`});
     } else if(['ADD','DEL','REMOVE','RM'].includes(t0)){
       const all=spotSymsAll();
       const seen=new Set();
@@ -1075,4 +1107,7 @@ else if(stored&&stored.cmds&&stored.cmds.length){
   applyState({layout:LAYOUTS.includes(String(stored.layout))?String(stored.layout):'1',cmds:stored.cmds});
 } else applyState({layout:'1',cmds:['MKT']});
 save(); writeHash();
+if(SYNC_IN&&SYNC_IN.ok){
+  setTimeout(()=>setMeta(`workspace imported from a link · ${SYNC_IN.watch} tracked · ${SYNC_IN.alerts} alert rules · ${SYNC_IN.screens} saved screens`),400);
+}
 window.KS={state,setPanelCmd,setLayout,run};
