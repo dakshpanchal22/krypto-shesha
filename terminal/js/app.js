@@ -12,7 +12,7 @@ import { watch as watchBuild } from './core/build.js?v=183';
 
 const SCREENS={
   help:'./screens/help.js', mkt:'./screens/mkt.js', des:'./screens/des.js', gp:'./screens/gp.js',
-  book:'./screens/book.js?v=187', deriv:'./screens/deriv.js', opt:'./screens/opt.js', news:'./screens/news.js',
+  book:'./screens/book.js?v=189', deriv:'./screens/deriv.js', opt:'./screens/opt.js', news:'./screens/news.js',
   scrn:'./screens/scrn.js', watch:'./screens/watch.js?v=165', defi:'./screens/defi.js', macro:'./screens/macro.js',
   flow:'./screens/flow.js?v=168', alerts:'./screens/alerts.js', comp:'./screens/comp.js', status:'./screens/status.js',
   reg:'./screens/reg.js'
@@ -49,7 +49,7 @@ const PRESET_ALIASES={GAINERS:'gain',GAINER:'gain',GAIN:'gain',WINNERS:'gain',LO
   VOLUME:'vol',VOL:'vol',MOSTTRADED:'vol',OI:'oi',OPENINT:'oi',OPENINTEREST:'oi',BASIS:'basis',
   'FUND+':'fundp',FUNDP:'fundp','FUNDING+':'fundp','FUND-':'fundn',FUNDN:'fundn','FUNDING-':'fundn',ALL:'all'};
 const PRESET_MNEM={gain:'GAINERS',lose:'LOSERS',vol:'VOL',oi:'OI',basis:'BASIS',fundp:'FUND+',fundn:'FUND-',all:'ALL'};
-const DEFAULTS=['MKT','BTC GP','BOOK ETH','NEWS','BTC DERIV','BTC OPT'];
+const DEFAULTS=['MKT','PRINTS BTC','BOOK ETH','NEWS','BTC DERIV','BTC OPT'];
 const VERSION=new URL(import.meta.url).searchParams.get('v')||'1';
 
 const $=s=>document.querySelector(s);
@@ -179,6 +179,10 @@ function parseCommand(raw){
     return {layout:LAYOUTS.includes(n)?n:'1'};
   }
   if(PRESET_ALIASES[parts[0]]&&parts[0]!=='ALL') return {screen:'scrn', preset:PRESET_ALIASES[parts[0]]};
+  /* PRINTS is the tape on its own, so the panel that carries the liquidation strip can hold a cell
+     instead of needing a four-panel layout to be visible. A phone shows one cell by default, and a
+     panel you cannot address by name is a panel you cannot reach on a phone. */
+  if(['PRINTS','TAPE','TAPES'].includes(parts[0])) return {screen:'book', sym:parts[1]?normalizeSymbol(parts[1]):undefined, preset:'tape'};
   const COMP=['COMP','COMPARE','CMP','VS'];
   if(COMP.includes(parts[0])){
     const list=parts.slice(1).map(p=>normalizeSymbol(p)).filter(Boolean).slice(0,4);
@@ -355,7 +359,9 @@ function setActive(i){
 function buildTabs(){
   tabsEl.innerHTML=state.panels.map((p,i)=>{
     const q=parseCommand(p.cmd)||{screen:'mkt'};
-    const label=(MNEM[q.screen]||'MKT')+(q.sym?' '+q.sym:'')+(q.preset&&PRESET_MNEM[q.preset]?' '+PRESET_MNEM[q.preset]:'');
+    /* a cell that is the tape alone is named for what it shows: "PRINTS BTC", not "BOOK BTC TAPE".
+       The tab is the only thing a reader has to go on when choosing a cell on a phone. */
+    const label=(q.screen==='book'&&q.preset==='tape')?'PRINTS'+(q.sym?' '+q.sym:''):(MNEM[q.screen]||'MKT')+(q.sym?' '+q.sym:'')+(q.preset&&PRESET_MNEM[q.preset]?' '+PRESET_MNEM[q.preset]:'');
     return `<button data-i="${i}" class="${i===state.active?'on':''}">${i+1} ${esc(label)}</button>`;
   }).join('');
   tabsEl.querySelectorAll('button').forEach(b=>b.onclick=()=>setActive(+b.dataset.i));
