@@ -68,6 +68,15 @@ export default {
         inner:'<div class="dv-stats" id="b-vst"></div><div class="tbl-scroll" id="b-vtbl" style="flex:1 1 auto;min-height:0"><div class="empty">reading three books…</div></div>'})
     ].join('');
     host.querySelectorAll('.panel').forEach((p,i)=>{ p.classList.add([0].includes(i)?'p-main':'p-extra'); p.style.gridArea=['bk','tape','stats','vd'][i]; });
+    /* PRINTS BTC: the tape panel holds the cell on its own. The other three stay mounted and keep
+       updating, they are only hidden, so a preset cannot break the paint paths that expect them and
+       switching the cell back to BOOK needs no remount. */
+    if(String(ctx.params.preset||'').toLowerCase()==='tape'){
+      host.style.gridTemplateColumns='1fr';
+      host.style.gridTemplateRows='1fr';
+      host.style.gridTemplateAreas='"tape"';
+      host.querySelectorAll('.panel').forEach((p,i)=>{ if(i!==1) p.style.display='none'; });
+    }
     const bookEl=host.querySelector('#b-book'), tapeEl=host.querySelector('#b-tape'), statsEl=host.querySelector('#b-stats');
     const vSt=host.querySelector('#b-vst'), vTbl=host.querySelector('#b-vtbl');
     let vToken=0;
