@@ -1,8 +1,8 @@
-import { subscribe, get } from '../core/feeds.js?v=126';
-import { panel, tile, makeTable } from '../ui/components.js?v=126';
-import { createSeries } from '../ui/series.js?v=126';
-import { okxFundingHistory, okxCandles } from '../data/venues.js?v=126';
-import { fmtPrice, fmtPct, fmtCompact, cls, esc } from '../core/util.js?v=126';
+import { subscribe, get } from '../core/feeds.js?v=127';
+import { panel, tile, makeTable } from '../ui/components.js?v=127';
+import { createSeries } from '../ui/series.js?v=127';
+import { okxFundingHistory, okxCandles } from '../data/venues.js?v=127';
+import { fmtPrice, fmtPct, fmtCompact, cls, esc } from '../core/util.js?v=127';
 
 const CORR=['BTC','ETH','SOL','XRP','DOGE','BNB'];
 const histCache=new Map();   // symbol -> {fund, basis, at}
@@ -30,7 +30,7 @@ export default {
     host.style.gridTemplateAreas='"tbl fnd" "corr bas"';
     host.innerHTML=[
       panel({title:'USDT PERPETUALS · FUNDING · OPEN INTEREST',src:'okx · bitget',srcShort:'',inner:'<div class="tbl-scroll" id="dv-tbl"><div class="empty">loading perps…</div></div>'}),
-      panel({cls:'dv-panel',title:`${sym} FUNDING HISTORY · 8H PRINTS`,src:'okx funding-rate-history',srcShort:'OKX funding',
+      panel({cls:'dv-panel',title:`${sym} FUNDING HISTORY · PRINTS`,src:'okx funding-rate-history',srcShort:'OKX funding',
         inner:'<div class="dv-stats" id="dv-fst"></div><div class="dv-chart" id="dv-fch"></div>'}),
       panel({cls:'dv-panel',title:'CROSS-ASSET CORRELATION · 1H RETURNS',src:'okx spot · 72h',srcShort:'OKX spot',
         inner:'<div class="dv-stats" id="dv-cst"></div><div class="corr-wrap" id="dv-corr"><div class="empty">computing…</div></div>'}),
@@ -62,7 +62,7 @@ export default {
         return {
           sym:s.sym, last:s.last, chg:s.chg, vol:s.vol,
           oi:oi.get(s.sym)||0, rate,
-          ann:isFinite(rate)?rate*3*365:NaN,
+          ann:isFinite(rate)?rate*(24/(f&&isFinite(f.ivl)&&f.ivl>0?f.ivl:8))*365:NaN,
           next:f?f.next:0,
           basis:sp?((s.last/sp.last-1)*100):NaN
         };
@@ -71,7 +71,7 @@ export default {
         {k:'sym',label:'Contract',align:'left',fmt:r=>esc(r.sym)+'<span class="q">&nbsp;PERP</span>'},
         {k:'last',label:'Last',fmt:r=>fmtPrice(r.last)},
         {k:'chg',label:'24h %',fmt:r=>fmtPct(r.chg),cls:r=>cls(r.chg)},
-        {k:'rate',label:'Funding 8h',fmt:r=>isFinite(r.rate)?r.rate.toFixed(4)+'%':'—',cls:r=>cls(r.rate)},
+        {k:'rate',label:'Funding /period',fmt:r=>isFinite(r.rate)?r.rate.toFixed(4)+'%'+`<span class="iv">${isFinite(r.ivl)?r.ivl:8}h</span>`:'—',cls:r=>cls(r.rate)},
         {k:'ann',label:'Ann.',fmt:r=>isFinite(r.ann)?r.ann.toFixed(1)+'%':'—',cls:r=>cls(r.ann),mob:false},
         {k:'next',label:'Next',fmt:r=>r.next?new Date(r.next).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'—',mob:false},
         {k:'oi',label:'Open interest',fmt:r=>'$'+fmtCompact(r.oi),mob:false},
@@ -92,13 +92,23 @@ export default {
         if(my!==token||!rows.length) return;
         const pts=rows.map(r=>({t:r.t,v:r.rate*100}));
         fCh.setData(pts);
-        const now=pts[pts.length-1].v;
-        const week=pts.slice(-21), month=pts;
+        // the print spacing is the contract's settlement period, not always 8h: read it off the prints
+        const gaps=[]; for(let i=1;i<pts.length;i++) gaps.push((pts[i].t-pts[i-1].t)/3600000);
+        gaps.sort((a,b)=>a-b);
+        const ivl=gaps.length?Math.round(gaps[Math.floor(gaps.length/2)]):8;
+        const last=pts[pts.length-1];
+        const now=last.v, nowT=last.t;
+        const day=86400000;
+        const week=pts.filter(p=>p.t>=nowT-7*day), month=pts.filter(p=>p.t>=nowT-30*day);
         const avg=a=>a.reduce((s,p)=>s+p.v,0)/a.length;
         const cum=month.reduce((s,p)=>s+p.v,0);
+        const spanD=month.length?Math.round((nowT-month[0].t)/day):0;
+        const hd=host.querySelectorAll('.panel')[1].querySelector('.panel-hd span');
+        if(hd) hd.textContent=`${sym} FUNDING HISTORY · ${ivl}H PRINTS`;
         fSt.innerHTML=stat('now',now.toFixed(4)+'%',cls(now))+
-          stat('7d avg',avg(week).toFixed(4)+'%',cls(avg(week)))+
-          stat('30d cum',(cum>=0?'+':'')+cum.toFixed(3)+'%',cls(cum))+
+          stat('period',ivl+'h')+
+          stat('7d avg',week.length?avg(week).toFixed(4)+'%':'—',week.length?cls(avg(week)):'')+
+          stat(`${spanD}d cum`,(cum>=0?'+':'')+cum.toFixed(3)+'%',cls(cum))+
           stat('prints',String(pts.length))+
           stat('cost to hold a long',(cum>=0?'paid ':'earned ')+Math.abs(cum).toFixed(3)+'%');
       }catch(e){ fSt.innerHTML=stat('funding history','unavailable'); }
@@ -159,7 +169,7 @@ export default {
       if(!next||next===sym) return;
       sym=next; token++;
       const ps2=[...host.querySelectorAll('.panel')];
-      ps2[1].querySelector('.panel-hd span').textContent=`${sym} FUNDING HISTORY · 8H PRINTS`;
+      ps2[1].querySelector('.panel-hd span').textContent=`${sym} FUNDING HISTORY · PRINTS`;
       ps2[3].querySelector('.panel-hd span').textContent=`${sym} BASIS · PERP vs SPOT`;
       fSt.innerHTML=stat('loading','…'); bSt.innerHTML=stat('loading','…');
       loadFunding(); loadBasis();

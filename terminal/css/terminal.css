@@ -199,6 +199,7 @@ tbody tr.grp td{background:#0c1114;color:var(--amber);font-size:8.5px;letter-spa
 tbody tr.grp:hover td{background:#0c1114}
 td.sym{color:var(--text);letter-spacing:.04em}
 .q{color:var(--dim2);font-size:9.5px;margin-left:3px}
+.iv{color:var(--dim2);font-size:9.5px;margin-left:3px;letter-spacing:.02em}
 .tagx{display:inline-block;color:var(--amber);border:1px solid #3a2a10;padding:0 3px;margin-left:7px;
   font-size:8px;letter-spacing:.08em;line-height:1.5;vertical-align:1px}
 .tbl-scroll{overflow:auto;height:100%}
@@ -352,6 +353,7 @@ kbd{background:#141a1e;border:1px solid var(--line2);border-bottom-width:2px;pad
   .ask-r{grid-template-columns:112px 1fr;font-size:11px}
   .tbl-scroll{overflow-x:auto}
   #s-tbl .q{display:none}
+  #s-tbl .iv{font-size:8px;margin-left:2px}
   #s-tbl th,#s-tbl td{padding:1px 3px;font-size:9.5px}
   .panel{min-height:240px}
   .sbar{display:none}

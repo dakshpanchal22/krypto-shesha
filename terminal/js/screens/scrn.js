@@ -1,6 +1,6 @@
-import { subscribe, get } from '../core/feeds.js?v=126';
-import { panel, makeTable, toast } from '../ui/components.js?v=126';
-import { fmtPrice, fmtPct, fmtCompact, cls, esc, lsGet, lsSet } from '../core/util.js?v=126';
+import { subscribe, get } from '../core/feeds.js?v=127';
+import { panel, makeTable, toast } from '../ui/components.js?v=127';
+import { fmtPrice, fmtPct, fmtCompact, cls, esc, lsGet, lsSet } from '../core/util.js?v=127';
 
 const SAVED='ks.screens';
 const PRESETS=[
@@ -74,7 +74,7 @@ export default {
       {k:'last',label:'Last',fmt:r=>fmtPrice(r.last)},
       {k:'chg',label:'24h %',fmt:r=>fmtPct(r.chg),cls:r=>cls(r.chg)},
       {k:'vol',label:'Quote Vol',fmt:r=>'$'+fmtCompact(r.vol)},
-      {k:'rate',label:'Funding 8h',fmt:r=>isFinite(r.rate)?r.rate.toFixed(4)+'%':'—',cls:r=>cls(r.rate)},
+      {k:'rate',label:'Funding /period',fmt:r=>isFinite(r.rate)?r.rate.toFixed(4)+'%'+`<span class="iv">${isFinite(r.ivl)?r.ivl:8}h</span>`:'—',cls:r=>cls(r.rate)},
       {k:'ann',label:'Ann.',fmt:r=>isFinite(r.ann)?r.ann.toFixed(0)+'%':'—',cls:r=>cls(r.ann),mob:false},
       {k:'oi',label:'Open interest',fmt:r=>r.oi?'$'+fmtCompact(r.oi):'—',mob:false},
       {k:'basis',label:'Basis',fmt:r=>isFinite(r.basis)?r.basis.toFixed(3)+'%':'—',cls:r=>cls(r.basis),mob:false},
@@ -94,7 +94,7 @@ export default {
           last:sp?sp.last:(sw?sw.last:NaN),
           chg:sp?sp.chg:(sw?sw.chg:NaN),
           vol:(sp?sp.vol:0)+(sw?sw.vol:0),
-          rate, ann:isFinite(rate)?rate*3*365:NaN,
+          rate, ivl:f&&isFinite(f.ivl)&&f.ivl>0?f.ivl:8, ann:isFinite(rate)?rate*(24/(f&&isFinite(f.ivl)&&f.ivl>0?f.ivl:8))*365:NaN,
           oi:oi.get(s)||0,
           basis:(sp&&sw)?(sw.last/sp.last-1)*100:NaN,
           range:(sp&&sp.low>0)?((sp.high-sp.low)/sp.low*100):NaN

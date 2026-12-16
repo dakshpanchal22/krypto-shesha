@@ -1,8 +1,8 @@
-import { subscribe, get } from '../core/feeds.js?v=126';
-import { panel, tile, kv } from '../ui/components.js?v=126';
-import { createChart } from '../ui/chart.js?v=126';
-import { fmtPrice, fmtPct, fmtCompact, fmtNum, fmtSz, fmtSpread, cls, esc, pctChange } from '../core/util.js?v=126';
-import * as V from '../data/venues.js?v=126';
+import { subscribe, get } from '../core/feeds.js?v=127';
+import { panel, tile, kv } from '../ui/components.js?v=127';
+import { createChart } from '../ui/chart.js?v=127';
+import { fmtPrice, fmtPct, fmtCompact, fmtNum, fmtSz, fmtSpread, cls, esc, pctChange } from '../core/util.js?v=127';
+import * as V from '../data/venues.js?v=127';
 
 export default {
   id:'des', title:'SECURITY DESCRIPTION',
@@ -50,7 +50,7 @@ export default {
         ['ATH',cg.ath?'$'+fmtPrice(cg.ath):'—'],
         ['From ATH',cg.athChg!=null?`<span class="${cls(cg.athChg)}">${cg.athChg.toFixed(1)}%</span>`:'—'],
         ['7d',cg.chg7!=null?`<span class="${cls(cg.chg7)}">${fmtPct(cg.chg7)}</span>`:'—'],
-        ['Funding (8h)',f?`<span class="${cls(f.rate)}">${(f.rate*100).toFixed(4)}%</span>`:'—'],
+        [`Funding (${f&&f.ivl?f.ivl:8}h)`,f?`<span class="${cls(f.rate)}">${(f.rate*100).toFixed(4)}%</span>`:'—'],
         ['Next funding',f&&f.next?new Date(f.next).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'—'],
         ['Open interest',oi?'$'+fmtCompact(oi):'—'],
         ['Basis (perp−spot)',spot?(()=>{const sw=(get('swaps')||[]).find(s=>s.sym===sym);return sw?`<span class="${cls(sw.last-spot.last)}">${((sw.last/spot.last-1)*100).toFixed(3)}%</span>`:'—';})():'—']

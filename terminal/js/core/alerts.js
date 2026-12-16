@@ -1,7 +1,7 @@
 // Local alerts: rules live in the browser, the engine runs while the tab is open.
-import { get } from './feeds.js?v=126';
-import * as V from '../data/venues.js?v=126';
-import { lsGet, lsSet, fmtPrice, fmtCompact, esc } from './util.js?v=126';
+import { get } from './feeds.js?v=127';
+import * as V from '../data/venues.js?v=127';
+import { lsGet, lsSet, fmtPrice, fmtCompact, esc } from './util.js?v=127';
 
 const RULES='ks.alerts', LOG='ks.alertlog', SKEY='ks.alertstate.';
 /* rule state lives in localStorage, one key per rule, so a reload or a second tab cannot
@@ -56,7 +56,7 @@ export function ruleShort(r){
   const g=v=>Number(v).toLocaleString('en-US',{maximumFractionDigits:6});
   switch(r.kind){
     case 'price':     return {cond:r.op==='>'?'price above':'price below',level:fmtPrice(r.level),unit:''};
-    case 'fundlevel': return {cond:r.op==='>'?'funding above':'funding below',level:f(r.level)+'%',unit:'per 8h'};
+    case 'fundlevel': return {cond:r.op==='>'?'funding above':'funding below',level:f(r.level)+'%',unit:'per settlement'};
     case 'funding':   return {cond:'funding flips sign',level:'',unit:''};
     case 'oi':        return {cond:'open interest '+(r.pct>0?'up':'down'),level:g(Math.abs(r.pct))+'%',unit:'since set'};
     case 'basis':     return {cond:r.op==='abs'?'basis reaches':'basis '+(r.op==='>'?'above':'below'),level:(r.op==='abs'?'\u00b1':'')+g(r.level)+'%',unit:'perp vs spot'};
@@ -146,7 +146,7 @@ export function parseRule(text){
   const num=t=>{ const n=parseFloat(String(t||'').replace(/[^0-9.\-]/g,'')); return isFinite(n)?n:NaN; };
   if(['FUNDING','FUND','FUNDINGFLIP'].includes(head)){
     const op=opOf(rest[1]), lvl=num(rest[2]);
-    if(op&&isFinite(lvl)) return {kind:'fundlevel',sym,op,level:lvl,label:`${sym} funding ${op==='>'?'above':'below'} ${lvl}% per 8h`};
+    if(op&&isFinite(lvl)) return {kind:'fundlevel',sym,op,level:lvl,label:`${sym} funding ${op==='>'?'above':'below'} ${lvl}% per settlement`};
     return {kind:'funding',sym,label:`${sym} funding flips sign`};
   }
   if(['OI','OPENINT','OPEN-INTEREST'].includes(head)){

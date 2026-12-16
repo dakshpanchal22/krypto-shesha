@@ -1,10 +1,10 @@
 // KRYPTO SHESHA terminal shell: workspaces, command line, function keys, tape, clocks.
-import { subscribe, get, health, errorOf, healthList } from './core/feeds.js?v=126';
-import { start as startAlerts, addRule as alertAdd, testToasts as alertTest } from './core/alerts.js?v=126';
-import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=126';
-import * as V from './data/venues.js?v=126';
-import { list as watchList } from './core/watchlist.js?v=126';
-import { ask } from './core/assist.js?v=126';
+import { subscribe, get, health, errorOf, healthList } from './core/feeds.js?v=127';
+import { start as startAlerts, addRule as alertAdd, testToasts as alertTest } from './core/alerts.js?v=127';
+import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=127';
+import * as V from './data/venues.js?v=127';
+import { list as watchList } from './core/watchlist.js?v=127';
+import { ask } from './core/assist.js?v=127';
 
 const SCREENS={
   help:'./screens/help.js', mkt:'./screens/mkt.js', des:'./screens/des.js', gp:'./screens/gp.js',
@@ -437,7 +437,7 @@ function paintQuote(){
     cell('LAST',ref?fmtPrice(ref.last):'-'),
     cell('24H',ref?fmtPct(ref.chg):'-',ref?cls(ref.chg):''),
     cell('<span class="hide-m">1M CANDLE</span><span class="qs-m">1M CNDL</span>',isFinite(q1m)?fmtPct(q1m,3):'-',isFinite(q1m)?cls(q1m):''),
-    cell('<span class="hide-m">FUND 8H</span><span class="qs-m">FUND</span>',isFinite(rate)?rate.toFixed(4)+'%':'-',isFinite(rate)?cls(rate):''),
+    cell(`<span class="hide-m">FUND ${f&&isFinite(f.ivl)&&f.ivl>0?f.ivl:8}H</span><span class="qs-m">FUND</span>`,isFinite(rate)?rate.toFixed(4)+'%':'-',isFinite(rate)?cls(rate):''),
     `<span class="hide-m">${cell('SPREAD',isFinite(spread)?spread.toFixed(1)+' bp':'-')}</span>`,
     `<span class="hide-m">${cell('VENUE',swap?'OKX PERP':'OKX SPOT')}</span>`
   ].join('');
@@ -619,7 +619,7 @@ const RULE_TPL=[
   {suf:'> 100000',t:'price crosses above a level'},
   {suf:'< 80000',t:'price crosses below a level'},
   {suf:'FUNDING',t:'funding rate flips sign'},
-  {suf:'FUNDING > 0.05',t:'funding above a percent per 8h'},
+  {suf:'FUNDING > 0.05',t:'funding above a percent per settlement'},
   {suf:'OI 5',t:'open interest moves 5%'},
   {suf:'BASIS 0.15',t:'perp basis reaches a band'},
   {suf:'MOVE 5',t:'24h move reaches 5%'},
@@ -786,7 +786,7 @@ askEl.id='ask'; askEl.hidden=true;
 askEl.innerHTML=`<div class="ask-box">
   <div class="ask-hd"><span>ASK THE TERMINAL</span><span>answers from the live data on this screen</span></div>
   <form id="ask-form" autocomplete="off">
-    <input id="ask-in" placeholder="what is BTC doing   ·   top gainers   ·   who pays the most funding   ·   is the market green" spellcheck="false" aria-label="ask a question"/>
+    <input id="ask-in" spellcheck="false" aria-label="ask a question"/>
     <button class="go" type="submit">ASK</button>
   </form>
   <div id="ask-out"></div>
@@ -806,8 +806,16 @@ function askRun(q){
   askRender(a);
   return a;
 }
+function askSetHint(){
+  // the example line has to fit the field it sits in, so shorten it on narrow screens
+  askIn.placeholder = innerWidth<560
+    ? 'what is BTC doing  ·  top gainers'
+    : 'what is BTC doing   ·   top gainers   ·   who pays the most funding   ·   is the market green';
+}
+addEventListener('resize',()=>{ if(!askEl.hidden) askSetHint(); });
 function askOpen(seed){
   askEl.hidden=false;
+  askSetHint();
   askIn.value=seed||'';
   if(seed) askRun(seed); else { askOut.innerHTML=''; askNote.textContent=''; }
   askIn.focus(); askIn.select();

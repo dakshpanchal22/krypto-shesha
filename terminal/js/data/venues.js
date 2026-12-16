@@ -1,7 +1,7 @@
 // Adapters: every function returns normalized plain objects. All endpoints are public
 // and CORS-enabled, so the terminal talks to exchanges straight from the browser.
-import { getJSON } from '../core/net.js?v=126';
-import { normalizeSymbol } from '../core/util.js?v=126';
+import { getJSON } from '../core/net.js?v=127';
+import { normalizeSymbol } from '../core/util.js?v=127';
 
 const OKX='https://www.okx.com';
 const GATE='https://api.gateio.ws/api/v4';
@@ -98,7 +98,8 @@ export async function okxFunding(inst){
   const d=await getJSON(`${OKX}/api/v5/public/funding-rate?instId=${inst}`,{ttl:60000});
   const r=(d.data||[])[0];
   if(!r) return null;
-  return {rate:+r.fundingRate, next:+r.nextFundingTime, premium:+(r.premium||0), venue:'OKX'};
+  const gap=(+r.nextFundingTime-+r.fundingTime)/3600000;
+  return {rate:+r.fundingRate, next:+r.nextFundingTime, premium:+(r.premium||0), venue:'OKX', ivl:gap>0?Math.round(gap):8};
 }
 
 /* ---------- other venues: cross-check ---------- */
@@ -123,7 +124,7 @@ export async function bitgetTicker(sym){
 export async function bitgetFundingAll(){
   const d=await getJSON(`${BITGET}/mix/market/current-fund-rate?productType=USDT-FUTURES`,{ttl:60000});
   const m=new Map();
-  for(const r of d.data||[]) m.set(r.symbol.replace(/USDT$/,''),{rate:+r.fundingRate, next:+r.nextUpdate, venue:'Bitget'});
+  for(const r of d.data||[]) m.set(r.symbol.replace(/USDT$/,''),{rate:+r.fundingRate, next:+r.nextUpdate, venue:'Bitget', ivl:+(r.fundingRateInterval||8)});
   return m;
 }
 export async function coinbaseTicker(sym){

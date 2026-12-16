@@ -1,8 +1,8 @@
 // ASK: plain-English questions answered from the feeds already loaded on this screen.
 // No model call, no network request, nothing leaves the page. Every number printed here is
 // read from the same live feed object the panels draw from, and the answer names that source.
-import { get, lastUpdate } from './feeds.js?v=126';
-import { fmtPrice, fmtPct, fmtCompact, fmtSpread } from './util.js?v=126';
+import { get, lastUpdate } from './feeds.js?v=127';
+import { fmtPrice, fmtPct, fmtCompact, fmtSpread } from './util.js?v=127';
 
 const NAMES={
   bitcoin:'BTC',btc:'BTC',ethereum:'ETH',ether:'ETH',eth:'ETH',solana:'SOL',sol:'SOL',ripple:'XRP',xrp:'XRP',
@@ -120,11 +120,12 @@ export function ask(question){
     if(!withF.length) return {title:'FUNDING',text:'The funding feed has not returned yet, so there is no honest funding number to give.',rows:[],note:feedNote(['funding']),intent:'funding'};
     const sorted=[...withF].sort((a,b)=>b.rate-a.rate);
     const top=sorted.slice(0,4), bottom=sorted.slice(-3).reverse();
-    const ann=r=>(r.rate*3*365*100);
+    const ivlOf=r=>(num(r.ivl)&&r.ivl>0?r.ivl:8);
+    const ann=r=>(r.rate*(24/ivlOf(r))*365*100);
     return {title:'FUNDING · WHO PAYS',
-      text:`${top[0].sym} carries the highest funding at ${(top[0].rate*100).toFixed(4)}% per 8h (${ann(top[0]).toFixed(0)}% a year, longs pay shorts). ${bottom[0].sym} is the most negative at ${(bottom[0].rate*100).toFixed(4)}% (${ann(bottom[0]).toFixed(0)}% a year, shorts pay longs). Across ${withF.length} contracts with a funding print, ${sorted.filter(r=>r.rate>0).length} are positive.`,
-      rows:[...top.map(r=>row(r.sym,`${(r.rate*100).toFixed(4)}% · ${ann(r).toFixed(0)}%/yr`,r.rate>0?'up':'down')),
-            ...bottom.filter(r=>!top.includes(r)).map(r=>row(r.sym,`${(r.rate*100).toFixed(4)}% · ${ann(r).toFixed(0)}%/yr`,r.rate>0?'up':'down'))],
+      text:`${top[0].sym} carries the highest funding at ${(top[0].rate*100).toFixed(4)}% per ${ivlOf(top[0])}h (${ann(top[0]).toFixed(0)}% a year, longs pay shorts). ${bottom[0].sym} is the most negative at ${(bottom[0].rate*100).toFixed(4)}% per ${ivlOf(bottom[0])}h (${ann(bottom[0]).toFixed(0)}% a year, shorts pay longs). Each rate is per that contract's own settlement, which runs every ${[...new Set(withF.map(ivlOf))].sort((a,b)=>a-b).join('/')}h across the ${withF.length} contracts with a print; ${sorted.filter(r=>r.rate>0).length} are positive.`,
+      rows:[...top.map(r=>row(r.sym,`${(r.rate*100).toFixed(4)}%/${ivlOf(r)}h · ${ann(r).toFixed(0)}%/yr`,r.rate>0?'up':'down')),
+            ...bottom.filter(r=>!top.includes(r)).map(r=>row(r.sym,`${(r.rate*100).toFixed(4)}%/${ivlOf(r)}h · ${ann(r).toFixed(0)}%/yr`,r.rate>0?'up':'down'))],
       note:feedNote(['funding','spot']),intent:'funding'};
   }
 
@@ -179,7 +180,7 @@ export function ask(question){
   if(one){
     const r=by(one);
     const extras=[];
-    if(num(r.rate)) extras.push(`funding ${(r.rate*100).toFixed(4)}% per 8h`);
+    if(num(r.rate)) extras.push(`funding ${(r.rate*100).toFixed(4)}% per ${num(r.ivl)&&r.ivl>0?r.ivl:8}h`);
     if(num(r.oi)) extras.push(`$${fmtCompact(r.oi)} open interest`);
     if(num(r.bid)&&num(r.ask)) extras.push(`spread ${fmtSpread(r.bid,r.ask)}`);
     return {title:`${r.sym}`,
@@ -187,7 +188,7 @@ export function ask(question){
       rows:[row('last',px(r)),row('24h',fmtPct(r.chg),r.chg>=0?'up':'down'),
             row('24h high',num(r.high)?fmtPrice(r.high):'—'),row('24h low',num(r.low)?fmtPrice(r.low):'—'),
             row('quote volume',`$${fmtCompact(r.vol||0)}`),
-            ...(num(r.rate)?[row('funding',`${(r.rate*100).toFixed(4)}% / 8h`,r.rate>=0?'up':'down')]:[]),
+            ...(num(r.rate)?[row('funding',`${(r.rate*100).toFixed(4)}% / ${num(r.ivl)&&r.ivl>0?r.ivl:8}h`,r.rate>=0?'up':'down')]:[]),
             ...(num(r.oi)?[row('open interest',`$${fmtCompact(r.oi)}`)]:[])],
       note:feedNote(['spot','swaps','funding','oi']),intent:'quote'};
   }

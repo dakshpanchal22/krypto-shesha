@@ -1,8 +1,8 @@
 // Side-by-side comparison of two to four contracts, one column per symbol.
-import { subscribe, get } from '../core/feeds.js?v=126';
-import { panel } from '../ui/components.js?v=126';
-import { fmtPrice, fmtPct, fmtCompact, cls, esc } from '../core/util.js?v=126';
-import * as V from '../data/venues.js?v=126';
+import { subscribe, get } from '../core/feeds.js?v=127';
+import { panel } from '../ui/components.js?v=127';
+import { fmtPrice, fmtPct, fmtCompact, cls, esc } from '../core/util.js?v=127';
+import * as V from '../data/venues.js?v=127';
 
 const WINDOWS=[['24h','24h'],['7d','7d'],['30d','30d']];
 
@@ -81,7 +81,7 @@ export default {
           ${row('Window',r=>{const n=net(r); return isFinite(n)?fmtPct(n):'—';},r=>cls(net(r)))}
           ${row('Spark',r=>sparkline(sparks.get(r.sym)))}
           ${row('24h low – high',r=>isFinite(r.low)&&isFinite(r.high)?`${fmtPrice(r.low)} – ${fmtPrice(r.high)}`:'—',null,true)}
-          ${row('Funding 8h',r=>isFinite(r.rate)?r.rate.toFixed(4)+'%':'—',r=>cls(r.rate))}
+          ${row('Funding /period',r=>isFinite(r.rate)?r.rate.toFixed(4)+'%'+`<span class="iv">${isFinite(r.ivl)?r.ivl:8}h</span>`:'—',r=>cls(r.rate))}
           ${row('Open interest',r=>r.oi?'$'+fmtCompact(r.oi):'—')}
           ${row('Basis',r=>isFinite(r.basis)?r.basis.toFixed(3)+'%':'—',r=>cls(r.basis))}
           ${row('Spread',r=>isFinite(r.spread)?r.spread.toFixed(1)+' bp':'—')}
