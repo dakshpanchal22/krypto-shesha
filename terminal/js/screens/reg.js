@@ -43,7 +43,7 @@ export default {
       const spotMap=new Map(spot.map(x=>[x.sym,x]));
       rows=list.map(a=>{
         const live=spotMap.get(a.sym);
-        const a2=(a.price==null&&live&&live.last)?{...a,price:live.last,chg:(a.chg==null?live.chg:a.chg),fromFeed:true}:a;
+        const a2=(a.price==null&&live&&live.last&&!a.shared)?{...a,price:live.last,chg:(a.chg==null?live.chg:a.chg),fromFeed:true}:a;
         return paintRow(a2);
       });
       function paintRow(a){
