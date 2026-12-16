@@ -804,17 +804,27 @@ function suggest(){
       for(const l of LAYOUTS) if(!t1||l.startsWith(t1)) push({cmd:`WS ${l}`,desc:`${l}-PANEL WORKSPACE`,arg:'1/2/4/6'});
     } else if(['ADD','DEL','REMOVE','RM'].includes(t0)){
       const all=spotSymsAll();
-      for(const s of all.filter(s=>s===t1))
-        push({cmd:`${t0} ${s}`,desc:'EXACT TICKER ON OKX',cmdHtml:`${t0} ${hl(s,t1)}`});
+      const seen=new Set();
+      if(all.includes(t1)){
+        push({cmd:`${t0} ${t1}`,desc:'EXACT TICKER ON OKX — LIVE NOW',cmdHtml:`${t0} ${hl(t1,t1)}`});
+        seen.add(t1);
+      }
       if(regIndex){
-        const seen=new Set([t1]);
-        for(const a of registryHits(t1).slice(0,4)){
+        /* Enter runs the highlighted row, so the top row has to be the safest one: the coin whose
+           ticker is exactly what was typed. Prefix neighbours are a different coin and say so. */
+        for(const a of (regIndex.bySym.get(t1)||[])){
           if(seen.has(a.sym)) continue;
           seen.add(a.sym);
-          push({cmd:`${t0} ${a.sym}`,desc:`${a.name}${a.rank?' #'+a.rank:''}${a.okx?'':' · PRICE ONLY'}`,cmdHtml:`${t0} ${hl(a.sym,t1)}`});
+          push({cmd:`${t0} ${a.sym}`,desc:`${a.name}${a.rank?' #'+a.rank:''} · TICKER ${a.sym}${a.okx?'':' · PRICE ONLY'}${a.shared?' · SHARED TICKER':''}`,cmdHtml:`${t0} ${hl(a.sym,t1)}`});
+        }
+        for(const a of registryHits(t1)){
+          if(seen.has(a.sym)) continue;
+          seen.add(a.sym);
+          if(seen.size>5) break;
+          push({cmd:`${t0} ${a.sym}`,desc:`${a.name}${a.rank?' #'+a.rank:''} · DIFFERENT COIN, NAME STARTS WITH ${t1}${a.okx?'':' · PRICE ONLY'}`,cmdHtml:`${t0} ${hl(a.sym,t1)}`});
         }
       }
-      for(const s of all.filter(s=>s.startsWith(t1)&&s!==t1).slice(0,4))
+      for(const s of all.filter(s=>s.startsWith(t1)&&s!==t1).slice(0,3))
         push({cmd:`${t0} ${s}`,desc:'OKX PREFIX MATCH — CHECK THE NAME',cmdHtml:`${t0} ${hl(s,t1)}`});
     } else {
       const f0=FNS.find(f=>f.m===t0)||(ALIASES[t0]?FNS.find(f=>f.id===ALIASES[t0]):null);
