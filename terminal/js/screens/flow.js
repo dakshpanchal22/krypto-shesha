@@ -1,7 +1,7 @@
-import { subscribe } from '../core/feeds.js?v=130';
-import { panel, tile, kv } from '../ui/components.js?v=130';
-import { fmtPrice, fmtCompact, cls, esc, hhmmss } from '../core/util.js?v=130';
-import * as V from '../data/venues.js?v=130';
+import { subscribe } from '../core/feeds.js?v=131';
+import { panel, tile, kv } from '../ui/components.js?v=131';
+import { fmtPrice, fmtCompact, cls, esc, hhmmss } from '../core/util.js?v=131';
+import * as V from '../data/venues.js?v=131';
 
 const BUCKETS=26;
 
@@ -60,12 +60,13 @@ export default {
         return `<tr class="${imb?'':''}">
           <td class="num" style="color:var(--dim)">${fmtPrice(r.px)}</td>
           <td style="width:26%"><div class="bar" style="height:9px"><i style="left:auto;right:50%;width:${(r.sell/max*50).toFixed(1)}%;background:var(--down)"></i></div></td>
-          <td class="num down" style="width:13%">${r.sell?fmtCompact(r.sell):''}</td>
-          <td class="num ${cls(d)}" style="width:14%;font-weight:${imb?700:400}">${d>0?'+':''}${fmtCompact(d)}</td>
-          <td class="num up" style="width:13%">${r.buy?fmtCompact(r.buy):''}</td>
+          <td class="num down" style="width:13%">${r.sell?'$'+fmtCompact(r.sell):''}</td>
+          <td class="num ${cls(d)}" style="width:14%;font-weight:${imb?700:400}">${d>0?'+':''}$${fmtCompact(Math.abs(d))}</td>
+          <td class="num up" style="width:13%">${r.buy?'$'+fmtCompact(r.buy):''}</td>
           <td style="width:26%"><div class="bar" style="height:9px"><i style="width:${(r.buy/max*50).toFixed(1)}%;background:var(--up)"></i></div></td></tr>`;
       }).join('');
-      fpEl.innerHTML=`<table><thead><tr><th style="text-align:right">Price</th><th>Sell</th><th></th><th>Delta</th><th></th><th>Buy</th></tr></thead><tbody>${body}</tbody></table>`;
+      fpEl.innerHTML=`<table><thead><tr><th style="text-align:right">Price</th><th colspan="2">Sell</th><th>Delta</th><th colspan="2">Buy</th></tr></thead><tbody>${body}</tbody></table>`
+        +`<div class="hint" style="padding:6px 9px">${rows.length} equal price bins spanning the last 500 prints · notional in USDT</div>`;
     }
     function paintDelta(){
       const series=deltaSeries(trades);
