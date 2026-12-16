@@ -53,6 +53,32 @@ function depthStats(b){
   return {venue:b.venue,bb,ba,mid,spreadBp:(ba-bb)/mid*1e4,bidN,askN,imb:(bidN+askN)>0?bidN/(bidN+askN)*100:NaN,levels:bids.length+asks.length};
 }
 
+/* ---------- one liquidation strip, one source ----------
+   The prints panel keeps the newest liquidations in its footer, and the ladder cell has no prints
+   panel at all, so on a phone the fact that anything was liquidated was invisible unless the reader
+   opened a different cell. This is that same strip, built here once and rendered into both footers
+   from the same array in the same pass, so the ladder cell, the prints cell and the desktop footer
+   cannot disagree: one window, one sort, one set of entries. A second implementation reading the
+   same feed would agree today and drift later, which is the failure this file already fixed once
+   between the counter and the strip. */
+const LIQ_WINDOW_MS=300000;
+function liqStripHTML(liqs,liqErr,limit){
+  const liqNow=Date.now();
+  const lastN=liqs.filter(l=>l.ts>=liqNow-LIQ_WINDOW_MS)
+    .map(l=>({l,age:Math.max(0,Math.round((liqNow-l.ts)/1000))}))
+    .sort((a,b)=>a.age-b.age)
+    .slice(0,limit||3)
+    .map(x=>x.l);
+  const item=l=>'<span class="'+(l.side==='long'?'down':'up')+'">'+(l.side==='long'?'LONG':'SHORT')+'</span> '+
+    fmtPrice(l.px)+' <span class="amber">$'+fmtCompact(l.notional)+'</span> '+
+    '<span class="hint">'+Math.max(0,Math.round((Date.now()-l.ts)/1000))+'s</span>';
+  return liqErr
+    ? '<span class="down">GATE LIQUIDATIONS NOT ANSWERING · '+esc(liqErr)+'</span>'
+    : lastN.length
+      ? '<b class="amber">GATE LIQS</b> · '+lastN.map(item).join(' · ')
+      : '<b class="amber">GATE LIQS</b> · NONE IN THE LAST 80 GATE PUBLISHED';
+}
+
 export default {
   id:'book', title:'ORDER BOOK & TAPE',
   mount(host,ctx){
@@ -61,7 +87,7 @@ export default {
     host.style.gridTemplateRows='1fr 1fr 0.8fr';
     host.style.gridTemplateAreas='"bk tape" "bk stats" "vd vd"';
     host.innerHTML=[
-      panel({title:`${sym}-USDT · DEPTH`,src:'okx level2',inner:'<div class="book" id="b-book"><div class="empty">loading…</div></div>'}),
+      panel({title:`${sym}-USDT · DEPTH`,src:'okx level2',foot:'<span id="b-lfoot"></span>',inner:'<div class="book" id="b-book"><div class="empty">loading…</div></div>'}),
       panel({title:'PRINTS · LAST 10S',src:'okx prints · gate liqs',foot:'<span id="b-tfoot"></span>',inner:'<div class="tape-cov" id="b-tcov"></div><div class="tape-list" id="b-tape"></div>'}),
       panel({title:'MICROSTRUCTURE',src:'computed from the book',inner:'<div class="pad" id="b-stats"></div>'}),
       panel({title:`${sym}-USDT · DEPTH ACROSS VENUES`,src:'okx · gate · bitget',srcShort:'3 venues',
@@ -84,6 +110,11 @@ export default {
       });
     }
     const bookEl=host.querySelector('#b-book'), tapeEl=host.querySelector('#b-tape'), statsEl=host.querySelector('#b-stats');
+    /* The ladder carries the liquidation strip only when it is the whole workspace. In a multi-cell
+       layout the prints panel is on screen with the same strip, and two copies of one line invite a
+       reader to compare them; in the single cell there is no prints panel, so the line is the only
+       sign liquidations exist and it earns its place above the F-key bar. */
+    const singleCell=document.querySelectorAll('.cell').length===1;
     const vSt=host.querySelector('#b-vst'), vTbl=host.querySelector('#b-vtbl');
     let vToken=0;
     let prevMid=null, midHistory=[];
@@ -195,21 +226,11 @@ export default {
            The counter counts liquidations inside LIQ_WINDOW_MS, so the strip draws from that same
            window: it must never name an event the counter would not count. And it is newest first,
            because a reader scanning the strip wants the most recent thing without comparing ages. */
-        const LIQ_WINDOW_MS=300000;
-        const liqNow=Date.now();
-        const lastN=liqs.filter(l=>l.ts>=liqNow-LIQ_WINDOW_MS)
-          .map(l=>({l,age:Math.max(0,Math.round((liqNow-l.ts)/1000))}))
-          .sort((a,b)=>a.age-b.age)
-          .slice(0,3)
-          .map(x=>x.l);
-        const liqItem=l=>'<span class="'+(l.side==='long'?'down':'up')+'">'+(l.side==='long'?'LONG':'SHORT')+'</span> '+
-          fmtPrice(l.px)+' <span class="amber">$'+fmtCompact(l.notional)+'</span> '+
-          '<span class="hint">'+Math.max(0,Math.round((Date.now()-l.ts)/1000))+'s</span>';
-        footEl.innerHTML=alarm+(liqErr
-          ? '<span class="down">GATE LIQUIDATIONS NOT ANSWERING · '+esc(liqErr)+'</span>'
-          : lastN.length
-            ? '<b class="amber">GATE LIQS</b> · '+lastN.map(liqItem).join(' · ')
-            : '<b class="amber">GATE LIQS</b> · NONE IN THE LAST 80 GATE PUBLISHED');
+        footEl.innerHTML=alarm+liqStripHTML(liqs,liqErr);
+        /* the same array, the same pass, the same window and sort: the ladder cell and the prints
+           cell can only ever print the same liquidations, because they are the same call. */
+        const lfootEl=singleCell?host.querySelector('#b-lfoot'):null;
+        if(lfootEl) lfootEl.innerHTML=liqStripHTML(liqs,liqErr);
       }
       // the panel names its sources and the age of each feed
       const srcEl=host.querySelectorAll('.panel')[1]?.querySelector('.src');
