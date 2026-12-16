@@ -71,6 +71,8 @@ a{color:var(--teal);text-decoration:none}
 #ask{position:fixed;inset:0;background:rgba(3,5,6,.78);display:flex;align-items:flex-start;justify-content:center;z-index:210;padding-top:9vh}
 #ask[hidden]{display:none}
 .ask-box{width:min(760px,94vw);background:#0b0f12;border:1px solid var(--line2);box-shadow:0 26px 70px #000d;display:flex;flex-direction:column;max-height:78vh}
+.ask-btn{flex:0 0 auto;background:#161c21;color:var(--amber);border:1px solid var(--line2);border-left:0;font-family:inherit;font-weight:700;letter-spacing:.14em;font-size:10px;padding:0 12px;cursor:pointer}
+.ask-btn:hover{background:#1e262c;color:#ffc14d}
 .ask-hd{display:flex;justify-content:space-between;gap:10px;padding:5px 12px;font-size:9px;letter-spacing:.2em;color:var(--dim2);border-bottom:1px solid var(--line)}
 .ask-hd span:first-child{color:var(--amber)}
 #ask-form{display:flex;border-bottom:1px solid var(--line2)}

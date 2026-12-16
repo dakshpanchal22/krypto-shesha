@@ -7,7 +7,7 @@
 <link rel="icon" type="image/svg+xml" href="../assets/serpent.svg"/>
 <link rel="alternate icon" href="../assets/favicon.ico" sizes="16x16 32x32 48x48"/>
 <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png"/>
-<link rel="stylesheet" href="css/terminal.css?v=122"/>
+<link rel="stylesheet" href="css/terminal.css?v=123"/>
 </head>
 <body>
 <div id="boot" class="boot">
@@ -26,6 +26,7 @@
       <input id="cmd" name="cmd" spellcheck="false" autocapitalize="characters" autocomplete="off"
              placeholder="/ to search everything   &middot;   BTC GP   &middot;   MKT   &middot;   F1-F12" aria-label="command line"/>
       <button class="go" type="submit">GO</button>
+      <button class="ask-btn" type="button" id="ask-btn" title="ask a plain-English question about what is on screen (Ctrl+K)">ASK</button>
       <div class="sug" id="sug" hidden></div>
     </form>
     <div class="clocks"><span id="clk-ist" title="India Standard Time">--:--:-- IST</span><span id="clk-utc" title="UTC">--:--:-- UTC</span></div>
@@ -55,6 +56,6 @@
   window.addEventListener('error',e=>{const s=document.getElementById('boot-status');if(s)s.textContent='STARTUP ERROR · '+(e.message||'unknown');});
   window.addEventListener('unhandledrejection',e=>{const s=document.getElementById('boot-status');if(s)s.textContent='STARTUP ERROR · '+((e.reason&&(e.reason.message||e.reason))||'unknown');});
 </script>
-<script type="module" src="js/app.js?v=122"></script>
+<script type="module" src="js/app.js?v=123"></script>
 </body>
 </html>
