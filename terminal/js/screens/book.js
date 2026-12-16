@@ -205,10 +205,13 @@ export default {
       const bidCum=bids.map(r=>{ cb+=r.sz*r.px; return cb; });
       const maxCum=Math.max(ca,cb)||1;
       const row=(px,sz,cum,max,side)=>`<div class="book-row ${side}"><span class="depth" style="width:${Math.min(100,cum/max*100).toFixed(1)}%"></span>`+
-        `<span class="${side==='bid'?'up':'down'}">${fmtPrice(px)}</span><span>${sz6(sz)}</span><span>${cum3(cum)}</span></div>`;
+        `<span class="${side==='bid'?'up':'down'}">${fmtPrice(px)}</span><span>${sz6(sz)}</span><span>$${cum3(cum)}</span></div>`;
       const askRows=asks.map((r,i)=>row(r.px,r.sz,askCum[i],maxCum,'ask')).reverse().join('');
       const bidRows=bids.map((r,i)=>row(r.px,r.sz,bidCum[i],maxCum,'bid')).join('');
-      bookEl.innerHTML=`<div class="book-head"><span>PRICE</span><span>SIZE</span><span>CUM</span></div>
+      /* CUM is cumulative notional in USDT, not a size: it runs away from the mid, and the dollar
+         sign travels with the number rather than living in a header the eye skips, because 127K
+         beside a BTC size column reads as 127,000 BTC. */
+      bookEl.innerHTML=`<div class="book-head"><span>PRICE</span><span>SIZE</span><span>CUM $</span></div>
         <div class="book-asks">${askRows}</div>
         <div class="book-mid"><span class="amber">${fmtPrice(mid)}</span><span class="hint">spread ${fmtSpread(bestBid,bestAsk)}</span></div>
         <div class="book-bids">${bidRows}</div>`;
