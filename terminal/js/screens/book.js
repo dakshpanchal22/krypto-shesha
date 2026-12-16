@@ -62,7 +62,7 @@ export default {
     host.style.gridTemplateAreas='"bk tape" "bk stats" "vd vd"';
     host.innerHTML=[
       panel({title:`${sym}-USDT · DEPTH`,src:'okx level2',inner:'<div class="book" id="b-book"><div class="empty">loading…</div></div>'}),
-      panel({title:'MERGED TAPE',src:'okx prints · gate liqs',inner:'<div class="tape-cov" id="b-tcov"></div><div class="tape-list" id="b-tape"></div>'}),
+      panel({title:'MERGED TAPE',src:'okx prints · gate liqs',inner:'<div class="tape-cov" id="b-tcov"></div><div class="tape-list" id="b-tape"></div><div id="b-tfoot" style="flex:0 0 auto;font-size:9.5px;letter-spacing:.06em;padding:3px 8px;border-top:1px solid var(--line);color:var(--dim2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>'}),
       panel({title:'MICROSTRUCTURE',src:'computed from the book',inner:'<div class="pad" id="b-stats"></div>'}),
       panel({title:`${sym}-USDT · DEPTH ACROSS VENUES`,src:'okx · gate · bitget',srcShort:'3 venues',
         inner:'<div class="dv-stats" id="b-vst"></div><div class="tbl-scroll" id="b-vtbl" style="flex:1 1 auto;min-height:0"><div class="empty">reading three books…</div></div>'})
@@ -124,6 +124,20 @@ export default {
         covEl.textContent=both
           ? 'BOTH FEEDS DOWN · ROWS BELOW ARE THE LAST RECEIVED'
           : (printErr?'OKX PRINTS DOWN':'OKX PRINTS')+' · '+(liqErr?'GATE LIQS DOWN':'GATE LIQS')+' · TRADE-TIME MERGE · '+recent+' GATE LIQ IN 5M';
+      }
+      // a liquidation lands up to ~16s behind the print feed, so on trade-time order it sits below
+      // every print since and is off screen on a phone. This footer keeps the newest one visible as
+      // a fact about the feed, not as a tape row, so the trade-time order above is never disturbed.
+      const footEl=host.querySelector('#b-tfoot');
+      if(footEl){
+        const last=liqs.length?liqs.reduce((a,b)=>b.ts>a.ts?b:a):null;
+        footEl.innerHTML=liqErr
+          ? '<span class="down">GATE LIQUIDATIONS NOT ANSWERING · '+esc(liqErr)+'</span>'
+          : last
+            ? 'NEWEST GATE LIQ <b class="amber">'+esc(last.sym)+' '+fmtPrice(last.px)+'</b> · '+
+              (last.side==='long'?'<span class="down">LONG $'+fmtCompact(last.notional)+'</span>':'<span class="up">SHORT $'+fmtCompact(last.notional)+'</span>')+
+              ' · '+Math.max(0,Math.round((Date.now()-last.ts)/1000))+'s ago'
+            : 'NO GATE LIQUIDATION FOR '+esc(sym)+' IN THE LAST 80 GATE PUBLISHED';
       }
       // the panel names its sources and the age of each feed
       const srcEl=host.querySelectorAll('.panel')[1]?.querySelector('.src');
