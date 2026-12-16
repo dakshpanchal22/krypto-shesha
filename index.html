@@ -2,60 +2,83 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
-<title>KRYPTO SHESHA &middot; Terminal</title>
-<link rel="icon" type="image/svg+xml" href="../assets/serpent.svg"/>
-<link rel="alternate icon" href="../assets/favicon.ico" sizes="16x16 32x32 48x48"/>
-<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png"/>
-<link rel="stylesheet" href="css/terminal.css?v=191"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>KRYPTO SHESHA — A digital assets terminal</title>
+<meta name="description" content="KRYPTO SHESHA is a Bloomberg-style terminal for crypto: multi-panel workspaces, a command line, live market data. It never places an order."/>
+<link rel="icon" type="image/svg+xml" href="assets/serpent.svg"/>
+<link rel="alternate icon" href="assets/favicon.ico" sizes="16x16 32x32 48x48"/>
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png"/>
+<meta property="og:type" content="website"/>
+<meta property="og:title" content="KRYPTO SHESHA — a digital assets terminal"/>
+<meta property="og:description" content="Multi-panel workspaces, a command line, live market data from OKX, Gate, Bitget, Coinbase, Kraken and Deribit. Read-only by design."/>
+<meta property="og:image" content="https://dakshpanchal22.github.io/krypto-shesha/assets/og.png"/>
+<meta property="og:image:width" content="1200"/>
+<meta property="og:image:height" content="630"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:image" content="https://dakshpanchal22.github.io/krypto-shesha/assets/og.png"/>
+<style>
+  :root{--bg:#08090a;--amber:#ff9f1a;--teal:#2ee6c8;--text:#e2e8ec;--dim:#8a949b;--line:#1b2126;
+    --mono:ui-monospace,"SF Mono","JetBrains Mono","Cascadia Mono",Menlo,Consolas,monospace}
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{background:var(--bg);color:var(--text);font-family:var(--mono);overflow-x:hidden;
+    background-image:radial-gradient(900px 500px at 78% 8%,rgba(255,159,26,.10),transparent 60%),
+      radial-gradient(700px 400px at 8% 90%,rgba(46,230,200,.07),transparent 60%),
+      linear-gradient(#0a0b0d,#08090a 40%,#060708);}
+  .hero{min-height:100vh;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);align-items:center;
+    gap:clamp(20px,4vw,64px);padding:clamp(16px,3vw,40px);max-width:1680px;margin:0 auto}
+  .mark{width:clamp(74px,9vw,132px);height:auto;filter:drop-shadow(0 0 60px rgba(255,159,26,.35))}
+  h1{font-size:clamp(38px,6.6vw,96px);line-height:.86;letter-spacing:-.02em;margin:14px 0 10px;font-weight:800}
+  h1 span{color:var(--amber);display:block}
+  .tag{color:var(--teal);letter-spacing:.42em;font-size:clamp(10px,1.4vw,15px);text-transform:uppercase}
+  .lede{color:#a8b2b9;font-size:clamp(12px,1.15vw,15px);line-height:1.65;max-width:38ch;margin:16px 0 22px}
+  .lede b{color:var(--text);font-weight:600}
+  .cta{display:inline-flex;align-items:center;gap:14px;background:var(--amber);color:#08090a;text-decoration:none;
+    font-weight:800;letter-spacing:.1em;padding:clamp(12px,1.3vw,17px) clamp(22px,2.2vw,34px);font-size:clamp(12px,1.2vw,15px);
+    border:1px solid var(--amber);box-shadow:0 18px 50px -18px rgba(255,159,26,.75)}
+  .cta:hover{background:#ffb545;transform:translateY(-1px)}
+  .note{margin-top:14px;color:#5f686f;font-size:clamp(9px,1vw,11px);letter-spacing:.22em;text-transform:uppercase}
+  .frame{position:relative;border:1px solid var(--line);background:#050607;aspect-ratio:16/10;overflow:hidden;
+    box-shadow:0 40px 120px -40px rgba(0,0,0,.9),0 0 0 1px rgba(255,159,26,.08)}
+  .frame iframe{position:absolute;top:0;left:0;width:150%;height:150%;border:0;transform:scale(.6667);transform-origin:top left;pointer-events:none}
+  .frame::after{content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(115deg,rgba(8,9,10,.92) 0%,rgba(8,9,10,.25) 34%,rgba(8,9,10,0) 60%,rgba(8,9,10,.35) 100%)}
+  .frame .cap{position:absolute;left:0;bottom:0;right:0;display:flex;justify-content:space-between;padding:6px 9px;
+    font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--amber);background:linear-gradient(transparent,rgba(5,6,7,.95))}
+  .frame .cap .live{color:var(--teal)}
+  .facts{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);
+    border:1px solid var(--line);margin-top:clamp(14px,2vw,26px)}
+  .fact{background:#0a0c0e;padding:clamp(12px,1.6vw,22px)}
+  .fact b{display:block;color:var(--amber);font-size:clamp(10px,1vw,12px);letter-spacing:.2em;margin-bottom:8px}
+  .fact span{color:#8b959c;font-size:clamp(10px,1vw,12px);line-height:1.6}
+  @media(max-width:900px){
+    .hero{grid-template-columns:1fr;min-height:auto;padding-top:44px}
+    .frame{display:none}
+    .facts{grid-template-columns:1fr}
+    h1{font-size:clamp(46px,15vw,80px)}
+  }
+</style>
 </head>
 <body>
-<div id="boot" class="boot">
-  <img class="boot-logo" src="../assets/mark-brand.svg" alt=""/>
-  <div class="boot-name"><b>KRYPTO</b> SHESHA</div>
-  <div class="boot-line"><span id="boot-status">CONNECTING TO MARKET DATA</span><span class="boot-dots"></span></div>
-  <div class="boot-skip">click or press any key to skip</div>
-</div>
-
-<div id="app" class="app" hidden>
-  <header class="hd">
-    <a class="brand" href="../index.html" title="Home"><img src="../assets/mark.svg" alt=""/><span><b>KRYPTO</b> SHESHA</span></a>
-    <div class="hd-state"><span class="led" id="led"></span><span id="feed-state">CONNECTING</span></div>
-    <form class="cmd" id="cmd-form" autocomplete="off">
-      <span class="cmd-caret">&gt;</span>
-      <input id="cmd" name="cmd" spellcheck="false" autocapitalize="characters" autocomplete="off"
-             placeholder="/ to search everything   &middot;   BTC GP   &middot;   MKT   &middot;   F1-F12" aria-label="command line"/>
-      <button class="go" type="submit">GO</button>
-      <button class="ask-btn" type="button" id="ask-btn" title="ask a plain-English question about what is on screen (Ctrl+K)">ASK</button>
-      <div class="sug" id="sug" hidden></div>
-    </form>
-    <div class="clocks"><span id="clk-ist" title="India Standard Time">--:--:-- IST</span><span id="clk-utc" title="UTC">--:--:-- UTC</span></div>
-  </header>
-  <div class="tape" id="tape-wrap"><div class="tape-track" id="tape"></div></div>
-  <div class="qstrip" id="qstrip" aria-label="active contract quote" hidden></div>
-  <div class="rail" id="rail" aria-label="recent and watched contracts" hidden></div>
-  <div class="warn" id="warn" role="status" hidden></div>
-  <div class="scr-hd">
-    <span class="scr-title" id="scr-title">MARKETS</span>
-    <span class="scr-meta" id="scr-meta"></span>
-    <button id="m-panels" class="m-panels" hidden></button>
-    <span class="lay" id="lay" aria-label="layout"></span>
+<div class="hero">
+  <div>
+    <img class="mark" src="assets/mark-brand.svg" alt="Krypto Shesha"/>
+    <h1>KRYPTO<span>SHESHA</span></h1>
+    <div class="tag">A digital assets terminal</div>
+    <p class="lede">Bloomberg's power is the screen you build yourself. <b>Workspaces</b> put markets, a chart, the book and the wires side by side.
+      Type <b>BTC GP</b> in any panel. Press <b>F4</b> to change it. <b>WS 4</b> gives you four.</p>
+    <a class="cta" href="terminal/">ENTER TERMINAL <span aria-hidden="true">&rarr;</span></a>
+    <div class="note">co-powered by Shesha Fintech and AI &middot; it never places an order</div>
   </div>
-  <main id="stage" class="stage">
-    <div class="celltabs" id="celltabs"></div>
-    <div class="ws" id="ws" data-layout="1"></div>
-  </main>
-  <div class="sbar" id="sbar" aria-label="feed status">
-    <span class="s-clock" id="s-clock">--:--:--</span>
-    <span class="s-feeds" id="s-feeds"></span>
-    <span class="s-note" id="s-note"></span>
+  <div class="frame" aria-hidden="true">
+    <iframe src="terminal/#w/4/MKT/BTC+GP/BOOK+ETH/NEWS" title="live terminal" tabindex="-1" loading="lazy"></iframe>
+    <div class="cap"><span>live terminal &middot; four panels</span><span class="live">&#9679; read-only</span></div>
   </div>
-  <nav class="fkeys" id="fkeys" aria-label="function keys"></nav>
+  <div class="facts">
+    <div class="fact"><b>LIVE DATA</b><span>Spot and perp prices from OKX, Gate, Bitget, Coinbase, Kraken. Options from Deribit. TVL from DefiLlama. Every number is a real API call.</span></div>
+    <div class="fact"><b>COMPOSE A SCREEN</b><span>One panel or six, each with its own command line and function. The layout is saved and comes back on reload.</span></div>
+    <div class="fact"><b>RESEARCH ONLY</b><span>Read-only by design. No wallet, no keys, no orders. Nothing here can move money.</span></div>
+  </div>
 </div>
-<script>
-  window.addEventListener('error',e=>{const s=document.getElementById('boot-status');if(s)s.textContent='STARTUP ERROR · '+(e.message||'unknown');});
-  window.addEventListener('unhandledrejection',e=>{const s=document.getElementById('boot-status');if(s)s.textContent='STARTUP ERROR · '+((e.reason&&(e.reason.message||e.reason))||'unknown');});
-</script>
-<script type="module" src="js/app.js?v=191"></script>
 </body>
 </html>
