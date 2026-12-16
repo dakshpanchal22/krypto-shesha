@@ -2,6 +2,7 @@ import { subscribe } from '../core/feeds.js?v=144';
 import { panel, tile, kv } from '../ui/components.js?v=144';
 import { fmtPrice, fmtCompact, cls, esc, hhmmss } from '../core/util.js?v=144';
 import * as V from '../data/venues.js?v=144';
+import { support, mountPriceOnly } from '../core/coverage.js?v=158';
 
 const BUCKETS=26;
 
@@ -48,6 +49,8 @@ export default {
     host.querySelectorAll('.panel').forEach((p,i)=>{ p.classList.add(i===0?'p-main':'p-extra'); p.style.gridArea=['fp','d','liq'][i]; });
     const fpEl=host.querySelector('#f-fp'), dEl=host.querySelector('#f-delta'), liqEl=host.querySelector('#f-liq');
     let trades=[], liqs=[], liqErr='';
+    /* the same shared rule as the book: no venue pair, no tape, no footprint, no liquidations */
+    let priceOnly=false;
 
     function paintFp(){
       const rows=footprint(trades);
@@ -103,13 +106,22 @@ export default {
           <span>${hhmmss(l.ts)}</span></div>`).join('')||`<div class="empty${liqErr?' err':''}">${liqErr||'no liquidations in the window'}</div>`}`;
     }
     async function pull(){
+      if(priceOnly) return;
       try{ trades=await V.okxTradesAll(inst,500); paintFp(); paintDelta(); paintLiq(); }catch(e){ fpEl.innerHTML='<div class="empty err">tape unavailable</div>'; }
     }
     async function pullLiq(){
+      if(priceOnly) return;
       try{ liqs=await V.gateLiquidations(80); liqErr=''; paintLiq(); }catch(e){ liqErr='liquidations unavailable'; paintLiq(); }
     }
     pull(); pullLiq();
     const t1=setInterval(pull,4000), t2=setInterval(pullLiq,20000);
+    support(sym).then(c=>{
+      if(c.canChart||!c.known) return;
+      priceOnly=true;
+      try{ clearInterval(t1); clearInterval(t2); }catch(e){}
+      mountPriceOnly(host,ctx,sym,c);
+      ctx.meta(`${sym} · no OKX pair · price only`);
+    }).catch(()=>{});
     ctx.meta(`FLOW ${sym} · 500 prints · 4s refresh`);
     return {destroy(){ clearInterval(t1); clearInterval(t2); }};
   }
