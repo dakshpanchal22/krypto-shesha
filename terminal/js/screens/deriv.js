@@ -1,8 +1,8 @@
-import { subscribe, get } from '../core/feeds.js?v=127';
-import { panel, tile, makeTable } from '../ui/components.js?v=127';
-import { createSeries } from '../ui/series.js?v=127';
-import { okxFundingHistory, okxCandles } from '../data/venues.js?v=127';
-import { fmtPrice, fmtPct, fmtCompact, cls, esc } from '../core/util.js?v=127';
+import { subscribe, get } from '../core/feeds.js?v=128';
+import { panel, tile, makeTable } from '../ui/components.js?v=128';
+import { createSeries } from '../ui/series.js?v=128';
+import { okxFundingHistory, okxCandles } from '../data/venues.js?v=128';
+import { fmtPrice, fmtPct, fmtCompact, cls, esc } from '../core/util.js?v=128';
 
 const CORR=['BTC','ETH','SOL','XRP','DOGE','BNB'];
 const histCache=new Map();   // symbol -> {fund, basis, at}
@@ -71,7 +71,7 @@ export default {
         {k:'sym',label:'Contract',align:'left',fmt:r=>esc(r.sym)+'<span class="q">&nbsp;PERP</span>'},
         {k:'last',label:'Last',fmt:r=>fmtPrice(r.last)},
         {k:'chg',label:'24h %',fmt:r=>fmtPct(r.chg),cls:r=>cls(r.chg)},
-        {k:'rate',label:'Funding /period',fmt:r=>isFinite(r.rate)?r.rate.toFixed(4)+'%'+`<span class="iv">${isFinite(r.ivl)?r.ivl:8}h</span>`:'—',cls:r=>cls(r.rate)},
+        {k:'rate',label:'Funding',fmt:r=>isFinite(r.rate)?r.rate.toFixed(4)+'%'+`<span class="iv">${isFinite(r.ivl)?r.ivl:8}h</span>`:'—',cls:r=>cls(r.rate)},
         {k:'ann',label:'Ann.',fmt:r=>isFinite(r.ann)?r.ann.toFixed(1)+'%':'—',cls:r=>cls(r.ann),mob:false},
         {k:'next',label:'Next',fmt:r=>r.next?new Date(r.next).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'—',mob:false},
         {k:'oi',label:'Open interest',fmt:r=>'$'+fmtCompact(r.oi),mob:false},
