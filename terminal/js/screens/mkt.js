@@ -3,6 +3,14 @@ import { panel, tile, makeTable } from '../ui/components.js?v=144';
 import { fmtPrice, fmtPct, cls, fmtCompact, esc } from '../core/util.js?v=144';
 import * as V from '../data/venues.js?v=144';
 
+/* one honest line: which venue, what it said, and that we are trying again.
+   Built from the error object itself so this panel works whichever build of the fetch layer is cached. */
+function why(e){
+  const h=String((e&&e.host)||'').replace(/^www\./,'').toUpperCase();
+  const w=(e&&e.status)?('HTTP '+e.status):((e&&e.reason)||'NO ANSWER');
+  return (h?h+' · ':'')+w;
+}
+
 const SPARK_TTL=300000, sparkCache=new Map(), sparkBusy=new Set();
 function sparkData(sym){ const e=sparkCache.get(sym); return e&&Date.now()-e.at<SPARK_TTL?e.v:null; }
 function sparkCell(sym){
@@ -18,8 +26,8 @@ function sparkCell(sym){
 async function ensureSparks(syms){
   let added=false;
   const need=syms.filter(s=>!sparkData(s)&&!sparkBusy.has(s));
-  for(let i=0;i<need.length;i+=4){
-    const chunk=need.slice(i,i+4);
+  for(let i=0;i<need.length;i+=2){
+    const chunk=need.slice(i,i+2);
     chunk.forEach(s=>sparkBusy.add(s));
     await Promise.all(chunk.map(async s=>{
       try{ const rows=await V.okxCandles(`${s}-USDT`,'1h',24); sparkCache.set(s,{at:Date.now(),v:(rows||[]).map(c=>c.c)}); added=true; }
@@ -46,8 +54,16 @@ export default {
     const all=host.querySelector('#m-all'), mov=host.querySelector('#m-mov'), breadth=host.querySelector('#m-breadth');
     const mountAt={sparkAt:0};
     let tableAll, tableMov;
-    const off=subscribe('spot',rawRows=>{
-      if(!rawRows) return;
+    const off=subscribe('spot',(rawRows,meta)=>{
+      if(!rawRows){
+        /* nothing to draw and we know why: name the venue and say we are retrying, never a bare spinner */
+        if(meta&&meta.error){
+          tableAll=null; tableMov=null;
+          const line=`<div class="empty err">${esc(why(meta.error))} NOT ANSWERING · RETRYING</div>`;
+          all.innerHTML=line; mov.innerHTML=line; breadth.innerHTML=line;
+        }
+        return;
+      }
       /* breadth and the volume table are crypto only: OKX lists tokenised equities and gold beside it */
       /* stablecoin-to-stablecoin pairs are mint and redeem flow, not market activity */
       const STABLE=new Set(['USDC','USDT','DAI','TUSD','USDD','FDUSD','PYUSD','USDE','USDP','GUSD','LUSD','RLUSD','USDG','USD0','EURT','EURS','EURC','AEUR']);

@@ -4,6 +4,14 @@ import { createChart } from '../ui/chart.js?v=144';
 import { fmtPrice, fmtPct, fmtCompact, cls, esc, pctChange } from '../core/util.js?v=144';
 import * as V from '../data/venues.js?v=144';
 
+/* one honest line: which venue, what it said, and that we are trying again.
+   Built from the error object itself so this panel works whichever build of the fetch layer is cached. */
+function why(e){
+  const h=String((e&&e.host)||'').replace(/^www\./,'').toUpperCase();
+  const w=(e&&e.status)?('HTTP '+e.status):((e&&e.reason)||'NO ANSWER');
+  return (h?h+' · ':'')+w;
+}
+
 const TFS=[['1m','1m'],['5m','5m'],['15m','15m'],['1h','1h'],['4h','4h'],['1d','1d']];
 const TFWORD={'1m':'1 MIN','5m':'5 MIN','15m':'15 MIN','1h':'1 HOUR','4h':'4 HOUR','1d':'1 DAY'};
 
@@ -22,7 +30,7 @@ export default {
     ].join('');
     host.querySelectorAll('.panel').forEach((p,i)=>{ p.classList.add([0,1].includes(i)?'p-main':'p-extra'); p.style.gridArea=['tf','chart','rail'][i]; });
     const tfHost=host.querySelector('#g-tf'), rail=host.querySelector('#g-rail');
-    const chart=createChart(host.querySelector('#g-chart'));
+    let chart=createChart(host.querySelector('#g-chart'));
     let candles=[];
 
     function paintTf(){
@@ -30,13 +38,24 @@ export default {
         <span class="hint kb" style="margin-left:10px">SPACE or [ ] cycles timeframe · ← → walk the bars · ESC leaves the cursor</span></div>`;
       tfHost.querySelectorAll('button').forEach(b=>b.onclick=()=>{ tf=b.dataset.tf; paintTf(); load(); });
     }
+    let retryT=null, fails=0, broken=false;
     async function load(){
+      clearTimeout(retryT);
       try{
         candles=await V.okxCandles(inst,tf,300);
+        if(broken){ /* the error line replaced the canvas, so build the chart again before drawing */
+          chart.destroy(); chart=createChart(host.querySelector('#g-chart')); broken=false;
+        }
         chart.setData(candles);
         paintRail();
+        fails=0;
         host.querySelector('.p-tf .panel-hd span').textContent=`${sym}-USDT · ${tf}`;
-      }catch(e){ host.querySelector('#g-chart').innerHTML='<div class="empty err">candles unavailable</div>'; }
+      }catch(e){
+        fails=Math.min(fails+1,5);
+        const box=host.querySelector('#g-chart');
+        if(box){ box.innerHTML=`<div class="empty err">${esc(why(e))} NOT ANSWERING · RETRYING</div>`; broken=true; }
+        retryT=setTimeout(load,Math.round(Math.min(120000,8000*Math.pow(2,fails-1))*(0.85+Math.random()*0.3)));
+      }
     }
     function paintRail(){
       const spot=(get('spot')||[]).find(r=>r.sym===sym);
@@ -71,7 +90,7 @@ export default {
     paintTf(); load();
     const off=subscribe('spot',()=>paintRail());
     ctx.meta(`GP ${sym} · ${tf} · ${candles.length||300} bars from OKX`);
-    return {destroy(){ off(); chart.destroy(); },
+    return {destroy(){ off(); clearTimeout(retryT); chart.destroy(); },
       onKey(e){
         if(['ArrowLeft','ArrowRight','Home','End','Escape'].includes(e.key)){
           const n=candles.length;

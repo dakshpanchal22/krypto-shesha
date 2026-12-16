@@ -3,6 +3,14 @@ import { panel, kv } from '../ui/components.js?v=144';
 import { fmtPrice, fmtCompact, fmtSz, fmtSpread, cls, esc } from '../core/util.js?v=144';
 import * as V from '../data/venues.js?v=144';
 
+/* one honest line: which venue, what it said, and that we are trying again.
+   Built from the error object itself so this panel works whichever build of the fetch layer is cached. */
+function why(e){
+  const h=String((e&&e.host)||'').replace(/^www\./,'').toUpperCase();
+  const w=(e&&e.status)?('HTTP '+e.status):((e&&e.reason)||'NO ANSWER');
+  return (h?h+' · ':'')+w;
+}
+
 export default {
   id:'book', title:'ORDER BOOK & TAPE',
   mount(host,ctx){
@@ -19,7 +27,9 @@ export default {
     const bookEl=host.querySelector('#b-book'), tapeEl=host.querySelector('#b-tape'), statsEl=host.querySelector('#b-stats');
     let prevMid=null, midHistory=[];
 
+    let fails=0, pauseUntil=0;
     async function pull(){
+      if(Date.now()<pauseUntil) return;
       try{
         const [b,t]=await Promise.all([V.okxBook(inst,40),V.okxTrades(inst,40)]);
         const bids=b.bids.slice(0,30), asks=b.asks.slice(0,30);
@@ -85,7 +95,15 @@ export default {
             ['Trades seen',String(t.length)]
           ])}
           <div class="hint" style="margin-top:9px;line-height:1.7">Bars are cumulative notional from the spread outward, both sides scaled to the larger of the two. Book imbalance above is the precise comparison. The ladder trims to what fits.</div>`;
-      }catch(e){ bookEl.innerHTML='<div class="empty err">book unavailable</div>'; }
+        fails=0;
+      }catch(e){
+        /* a venue that is refusing or stalling us is asked again on a widening interval, not every 1.5s */
+        fails=Math.min(fails+1,5);
+        pauseUntil=Date.now()+Math.min(60000,4000*Math.pow(2,fails-1))*(0.85+Math.random()*0.3);
+        bookEl.innerHTML=`<div class="empty err">${esc(why(e))} NOT ANSWERING · RETRYING</div>`;
+        if(tapeEl) tapeEl.innerHTML='';
+        if(statsEl) statsEl.innerHTML='';
+      }
     }
     pull();
     const timer=setInterval(pull,1500);
