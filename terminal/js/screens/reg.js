@@ -1,6 +1,7 @@
 import { panel, makeTable } from '../ui/components.js?v=144';
+import { get, lastUpdate } from '../core/feeds.js?v=144';
 import { fmtPrice, fmtPct, fmtCompact, cls, esc } from '../core/util.js?v=144';
-import { build, search, top, coverage } from '../core/registry.js?v=151';
+import { build, search, top, coverage } from '../core/registry.js?v=153';
 
 const AGE=ms=>{ if(!ms) return '—'; const s=Math.round((Date.now()-ms)/1000);
   return s<90?`${s}s`:`${Math.round(s/60)}m`; };
@@ -35,10 +36,22 @@ export default {
     };
 
     function paint(list,label){
+      /* a LIVE row must carry a number. When CoinGecko's priced set does not reach an asset but an
+         OKX pair exists, the terminal already holds that price on its own spot feed: use it, and the
+         panel's own feed age is what the reader sees for freshness. */
+      const spot=get('spot')||[];
+      const spotMap=new Map(spot.map(x=>[x.sym,x]));
       rows=list.map(a=>{
-        const cov=coverage(a);
-        return {...a,rankSort:a.rank||1e9,depth:cov.priceOnly?'PRICE ONLY':'LIVE',depthCls:cov.priceOnly?'flat':'up',venues:cov.venues.join(' ')||'—'};
+        const live=spotMap.get(a.sym);
+        const a2=(a.price==null&&live&&live.last)?{...a,price:live.last,chg:(a.chg==null?live.chg:a.chg),fromFeed:true}:a;
+        return paintRow(a2);
       });
+      function paintRow(a){
+        const cov=coverage(a);
+        const label=cov.shared?'TICKER SHARED':(cov.priceOnly?'PRICE ONLY':'LIVE');
+        return {...a,rankSort:a.rank||1e9,depth:label,depthCls:cov.shared?'dim':(cov.priceOnly?'flat':'up'),
+          venues:cov.shared?'ticker belongs to another coin':(cov.venues.join(' ')||'—')};
+      }
       const cols=[
         {k:'rank',label:'#',fmt:r=>r.rank?String(r.rank):'—',mob:false},
         {k:'sym',label:'Ticker',align:'left',fmt:r=>`<b>${esc(r.sym)}</b>`},
