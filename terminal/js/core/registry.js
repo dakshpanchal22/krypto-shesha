@@ -10,7 +10,7 @@ import { getJSON } from './net.js?v=144';
 import { lsGet, lsSet } from './util.js?v=144';
 
 const CG='https://api.coingecko.com/api/v3';
-const KEYS={list:'ks.reg.list.v1',markets:'ks.reg.markets.v1',venues:'ks.reg.venues.v1'};
+const KEYS={list:'ks.reg.list.v1',markets:'ks.reg.markets.v2',venues:'ks.reg.venues.v1'};
 const LIST_TTL=24*3600*1000;
 const MK_TTL=3*3600*1000;
 const VEN_TTL=6*3600*1000;
@@ -32,14 +32,14 @@ export async function loadList(){
 export async function loadMarkets(onProgress){
   const rec=lsGet(KEYS.markets,null);
   if(fresh(rec,MK_TTL)) return rec;
-  const rows=[];                 // [SYMBOL, price, mcap, rank, chg24]
+  const rows=[];                 // [coin id, SYMBOL, price, mcap, rank, chg24]
   let pages=0, failed=0;
   for(let p=1;p<=PAGES;p++){
     try{
       const d=await getJSON(`${CG}/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250&page=${p}`,{ttl:3*3600*1000,timeout:25000});
       if(!Array.isArray(d)||!d.length) break;
       for(const r of d){
-        rows.push([String(r.symbol||'').toUpperCase(), r.current_price, r.market_cap, r.market_cap_rank, r.price_change_percentage_24h]);
+        rows.push([r.id, String(r.symbol||'').toUpperCase(), r.current_price, r.market_cap, r.market_cap_rank, r.price_change_percentage_24h]);
       }
       pages++;
       if(onProgress) onProgress(pages,PAGES);
@@ -88,8 +88,10 @@ export async function build(onProgress){
   const list=listR.status==='fulfilled'?listR.value:null;
   const mk=mkR.status==='fulfilled'?mkR.value:null;
   const ven=venR.status==='fulfilled'?venR.value:null;
-  const priceBy=new Map();
-  if(mk) for(const r of mk.rows) priceBy.set(r[0],{price:r[1],mcap:r[2],rank:r[3],chg:r[4]});
+  /* keyed by coin id. A ticker is not an identity: 20 different tokens use "BTC", and joining on the
+     ticker handed every one of them bitcoin's price, market cap and rank. */
+  const priceById=new Map();
+  if(mk) for(const r of mk.rows) priceById.set(r[0],{sym:r[1],price:r[2],mcap:r[3],rank:r[4],chg:r[5]});
   const okx=new Set(ven?ven.okx:[]), gate=new Set(ven?ven.gate:[]), bit=new Set(ven?ven.bitget:[]);
   const bySym=new Map();
   const add=(sym,entry)=>{
@@ -101,14 +103,15 @@ export async function build(onProgress){
   if(list){
     for(const [id,sym,name] of list.rows){
       const S=sym.toUpperCase();
-      const p=priceBy.get(S);
+      const p=priceById.get(id);
       add(S,{id,sym:S,name:name||id,price:p?p.price:null,mcap:p?p.mcap:null,rank:p?p.rank:null,chg:p?p.chg:null,
         okx:okx.has(S),gate:gate.has(S),bitget:bit.has(S)});
     }
   }else if(mk){
     for(const r of mk.rows){
-      add(r[0],{id:null,sym:r[0],name:r[0],price:r[1],mcap:r[2],rank:r[3],chg:r[4],
-        okx:okx.has(r[0]),gate:gate.has(r[0]),bitget:bit.has(r[0])});
+      const S=r[1]||'';
+      add(S,{id:r[0],sym:S,name:S,price:r[2],mcap:r[3],rank:r[4],chg:r[5],
+        okx:okx.has(S),gate:gate.has(S),bitget:bit.has(S)});
     }
   }
   /* when a ticker is shared, the market-cap leader has to be first: it is the one a trader means */
