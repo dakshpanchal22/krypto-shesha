@@ -1,8 +1,8 @@
-import { subscribe, get } from '../core/feeds.js?v=128';
-import { panel, tile, makeTable } from '../ui/components.js?v=128';
-import { createSeries } from '../ui/series.js?v=128';
-import { okxFundingHistory, okxCandles } from '../data/venues.js?v=128';
-import { fmtPrice, fmtPct, fmtCompact, cls, esc } from '../core/util.js?v=128';
+import { subscribe, get } from '../core/feeds.js?v=129';
+import { panel, tile, makeTable } from '../ui/components.js?v=129';
+import { createSeries } from '../ui/series.js?v=129';
+import { okxFundingHistory, okxCandles } from '../data/venues.js?v=129';
+import { fmtPrice, fmtPct, fmtCompact, cls, esc } from '../core/util.js?v=129';
 
 const CORR=['BTC','ETH','SOL','XRP','DOGE','BNB'];
 const histCache=new Map();   // symbol -> {fund, basis, at}
@@ -61,7 +61,7 @@ export default {
         const rate=f?f.rate*100:NaN;
         return {
           sym:s.sym, last:s.last, chg:s.chg, vol:s.vol,
-          oi:oi.get(s.sym)||0, rate,
+          oi:oi.get(s.sym)||0, rate, ivl:f&&isFinite(f.ivl)&&f.ivl>0?f.ivl:8,
           ann:isFinite(rate)?rate*(24/(f&&isFinite(f.ivl)&&f.ivl>0?f.ivl:8))*365:NaN,
           next:f?f.next:0,
           basis:sp?((s.last/sp.last-1)*100):NaN

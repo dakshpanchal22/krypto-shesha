@@ -1,8 +1,8 @@
 // Side-by-side comparison of two to four contracts, one column per symbol.
-import { subscribe, get } from '../core/feeds.js?v=128';
-import { panel } from '../ui/components.js?v=128';
-import { fmtPrice, fmtPct, fmtCompact, cls, esc } from '../core/util.js?v=128';
-import * as V from '../data/venues.js?v=128';
+import { subscribe, get } from '../core/feeds.js?v=129';
+import { panel } from '../ui/components.js?v=129';
+import { fmtPrice, fmtPct, fmtCompact, cls, esc } from '../core/util.js?v=129';
+import * as V from '../data/venues.js?v=129';
 
 const WINDOWS=[['24h','24h'],['7d','7d'],['30d','30d']];
 
@@ -37,7 +37,7 @@ export default {
           chg:ref?ref.chg:NaN,
           high:sp?sp.high:(sw?NaN:NaN),
           low:sp?sp.low:NaN,
-          rate:f&&isFinite(f.rate)?f.rate*100:NaN,
+          rate:f&&isFinite(f.rate)?f.rate*100:NaN, ivl:f&&isFinite(f.ivl)&&f.ivl>0?f.ivl:8,
           oi:oi.get(s),
           basis:sp&&sw&&sp.last?(sw.last/sp.last-1)*100:NaN,
           spread:mid?(sp.ask-sp.bid)/mid*10000:NaN,

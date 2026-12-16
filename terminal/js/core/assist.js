@@ -1,8 +1,8 @@
 // ASK: plain-English questions answered from the feeds already loaded on this screen.
 // No model call, no network request, nothing leaves the page. Every number printed here is
 // read from the same live feed object the panels draw from, and the answer names that source.
-import { get, lastUpdate } from './feeds.js?v=128';
-import { fmtPrice, fmtPct, fmtCompact, fmtSpread } from './util.js?v=128';
+import { get, lastUpdate } from './feeds.js?v=129';
+import { fmtPrice, fmtPct, fmtCompact, fmtSpread } from './util.js?v=129';
 
 const NAMES={
   bitcoin:'BTC',btc:'BTC',ethereum:'ETH',ether:'ETH',eth:'ETH',solana:'SOL',sol:'SOL',ripple:'XRP',xrp:'XRP',
@@ -31,7 +31,7 @@ export function universe(){
     if(!num(cur.last)){ cur.last=r.last; cur.chg=r.chg; }
     m.set(r.sym,cur);
   }
-  for(const [s,v] of fund){ const cur=m.get(s); if(cur&&v&&num(v.rate)) cur.rate=v.rate; }
+  for(const [s,v] of fund){ const cur=m.get(s); if(cur&&v&&num(v.rate)){ cur.rate=v.rate; cur.ivl=num(v.ivl)&&v.ivl>0?v.ivl:8; } }
   for(const [s,v] of oi){ const cur=m.get(s); if(cur&&num(v)) cur.oi=v; }
   return [...m.values()].filter(r=>num(r.last)&&r.last>0);
 }
