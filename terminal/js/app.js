@@ -423,8 +423,19 @@ function setPanelCmd(i,raw){
   if(input) input.value=p.cmd;
   buildTabs(); mountPanel(i); save(); writeHash(); headTitle(); paintBodyScreen(); paintQuote();
 }
-function setLayout(l){
+/* Tapping 1 then 2 then 4 then 6 quickly used to leave panels with empty bodies and a table bleeding
+   across cells: each tap tore the workspace down and rebuilt it while the previous build's async
+   mounts were still running. Collapsing a burst of taps into one render removes the race at its
+   source instead of teaching every panel to defend against a torn-down parent. 140ms is under the
+   threshold where a tap feels dropped. */
+let layoutTimer=null;
+function setLayout(l, immediate){
   if(!LAYOUTS.includes(l)) l='1';
+  if(!immediate){
+    clearTimeout(layoutTimer);
+    layoutTimer=setTimeout(()=>setLayout(l,true),140);
+    return;
+  }
   const n=+l;
   while(state.panels.length>n) state.panels.pop();
   while(state.panels.length<n) state.panels.push({cmd:DEFAULTS[state.panels.length]||'MKT'});
