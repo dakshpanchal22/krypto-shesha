@@ -27,8 +27,11 @@ function banner(text){
     el.type = 'button';
     el.setAttribute('role', 'button');
     el.setAttribute('aria-label', 'A newer build is deployed. Activate to load it.');
-    el.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:34px;z-index:9999;' +
-      'background:#1a1206;border:1px solid var(--amber);color:var(--amber);font:11px/1.4 inherit;' +
+    // Styling is inline and literal, never a class and never a CSS variable: this banner reports a
+    // stale page, so it has to work inside one, and a stale page also loads a stale stylesheet.
+    // A rule that never applies looks exactly like a banner that never fires.
+    el.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:34px;z-index:2147483000;' +
+      'background:#1a1206;border:1px solid #ff9f1a;color:#ff9f1a;font:11px/1.4 inherit;' +
       'letter-spacing:.08em;padding:8px 14px;cursor:pointer;white-space:nowrap;' +
       'font-family:inherit;text-transform:uppercase;border-radius:0';
     el.addEventListener('click', () => location.reload());
