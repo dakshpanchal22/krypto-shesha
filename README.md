@@ -70,4 +70,8 @@ python3 -m http.server 8080
 - Options are Deribit only (the deepest crypto options book).
 - Every domain, its source, its limit and the file behind it is listed in COVERAGE.md, which is the
   backlog this build works down.
+- **A slow venue is named, never hidden.** Every request carries a per-venue concurrency cap, a 20s
+  timeout, backoff with jitter and honours Retry-After; a feed that fails is retried on a widening
+  interval instead of at full speed. A panel with no data prints which venue is not answering and
+  that it is retrying, because an empty panel with a spinner cannot be told apart from a dead feed.
 - Nothing here is investment advice and nothing here can place an order.
