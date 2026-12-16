@@ -1,6 +1,6 @@
-import { subscribe, get } from '../core/feeds.js?v=141';
-import { panel, makeTable, toast } from '../ui/components.js?v=141';
-import { fmtPrice, fmtPct, fmtCompact, cls, esc, lsGet, lsSet } from '../core/util.js?v=141';
+import { subscribe, get } from '../core/feeds.js?v=142';
+import { panel, makeTable, toast } from '../ui/components.js?v=142';
+import { fmtPrice, fmtPct, fmtCompact, cls, esc, lsGet, lsSet } from '../core/util.js?v=142';
 
 const SAVED='ks.screens';
 const PRESETS=[
@@ -97,7 +97,7 @@ export default {
           rate, ivl:f&&isFinite(f.ivl)&&f.ivl>0?f.ivl:8, ann:isFinite(rate)?rate*(24/(f&&isFinite(f.ivl)&&f.ivl>0?f.ivl:8))*365:NaN,
           oi:oi.get(s)||0,
           basis:(sp&&sw)?(sw.last/sp.last-1)*100:NaN,
-          range:(sp&&sp.low>0)?((sp.high-sp.low)/sp.low*100):NaN
+          range:sp&&sp.low>0?((sp.high-sp.low)/sp.low*100):(sw&&sw.low>0?((sw.high-sw.low)/sw.low*100):NaN)
         });
       }
       return out;
