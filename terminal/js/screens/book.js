@@ -62,7 +62,7 @@ export default {
     host.style.gridTemplateAreas='"bk tape" "bk stats" "vd vd"';
     host.innerHTML=[
       panel({title:`${sym}-USDT · DEPTH`,src:'okx level2',inner:'<div class="book" id="b-book"><div class="empty">loading…</div></div>'}),
-      panel({title:'MERGED TAPE · LAST 10S',src:'okx prints · gate liqs',foot:'<span id="b-tfoot"></span>',inner:'<div class="tape-cov" id="b-tcov"></div><div class="tape-list" id="b-tape"></div>'}),
+      panel({title:'PRINTS · LAST 10S',src:'okx prints · gate liqs',foot:'<span id="b-tfoot"></span>',inner:'<div class="tape-cov" id="b-tcov"></div><div class="tape-list" id="b-tape"></div>'}),
       panel({title:'MICROSTRUCTURE',src:'computed from the book',inner:'<div class="pad" id="b-stats"></div>'}),
       panel({title:`${sym}-USDT · DEPTH ACROSS VENUES`,src:'okx · gate · bitget',srcShort:'3 venues',
         inner:'<div class="dv-stats" id="b-vst"></div><div class="tbl-scroll" id="b-vtbl" style="flex:1 1 auto;min-height:0"><div class="empty">reading three books…</div></div>'})
@@ -158,7 +158,7 @@ export default {
         covEl.className='tape-cov'+(printErr||liqErr?' bad':'');
         covEl.textContent=both
           ? 'BOTH FEEDS DOWN · ROWS BELOW ARE THE LAST RECEIVED'
-          : (printErr?'OKX PRINTS DOWN':'OKX PRINTS')+' · '+(liqErr?'GATE LIQS DOWN':'GATE LIQS')+' · TRADE-TIME MERGE · '+recent+' GATE LIQ IN 5M';
+          : (printErr?'OKX PRINTS DOWN':'OKX PRINTS')+' · '+(liqErr?'GATE LIQS DOWN':'GATE LIQS')+' · '+recent+' GATE LIQ IN 5M';
       }
       // a liquidation lands up to ~16s behind the print feed, so on trade-time order it sits below
       // every print since and is off screen on a phone. This footer keeps the newest one visible as
@@ -167,13 +167,23 @@ export default {
       if(footEl){
         const last=liqs.length?liqs.reduce((a,b)=>b.ts>a.ts?b:a):null;
         const alarm=dropped?'<b class="down">GUARD DROPPED '+dropped+' ROW'+(dropped>1?'S':'')+' · </b>':'';
-        footEl.innerHTML=alarm+liqErr
+        /* WHY THE LIQUIDATIONS ARE A STRIP AND NOT TAPE ROWS. Gate's feed lags the prints by 12 to 16
+           seconds and the tape window is 10, so a liquidation that has just arrived carries a trade
+           time already older than the window: it can never appear inside it, by construction, no
+           matter how the rows are merged. The merge was right about the data and wrong about the
+           latency. So the panel claims prints, which is what it can honestly show, and the forced
+           exits get their own always-visible strip where a 16s lag is an age, not a filter.
+           A reader can scan a list of four; a footer carrying one was a summary pretending to be a
+           list, and a row that cannot survive the window was a list pretending to be a summary. */
+        const lastN=liqs.slice().sort((a,b)=>b.ts-a.ts).slice(0,4);
+        const liqItem=l=>'<span class="'+(l.side==='long'?'down':'up')+'">'+(l.side==='long'?'LONG':'SHORT')+'</span> '+
+          fmtPrice(l.px)+' <span class="amber">$'+fmtCompact(l.notional)+'</span> '+
+          '<span class="hint">'+Math.max(0,Math.round((Date.now()-l.ts)/1000))+'s</span>';
+        footEl.innerHTML=alarm+(liqErr
           ? '<span class="down">GATE LIQUIDATIONS NOT ANSWERING · '+esc(liqErr)+'</span>'
-          : last
-            ? 'NEWEST GATE LIQ <b class="amber">'+esc(last.sym)+' '+fmtPrice(last.px)+'</b> · '+
-              (last.side==='long'?'<span class="down">LONG $'+fmtCompact(last.notional)+'</span>':'<span class="up">SHORT $'+fmtCompact(last.notional)+'</span>')+
-              ' · '+Math.max(0,Math.round((Date.now()-last.ts)/1000))+'s ago'
-            : 'NO GATE LIQUIDATION FOR '+esc(sym)+' IN THE LAST 80 GATE PUBLISHED';
+          : lastN.length
+            ? '<b class="amber">GATE LIQS</b> · '+lastN.map(liqItem).join(' · ')
+            : '<b class="amber">GATE LIQS</b> · NONE IN THE LAST 80 GATE PUBLISHED');
       }
       // the panel names its sources and the age of each feed
       const srcEl=host.querySelectorAll('.panel')[1]?.querySelector('.src');
