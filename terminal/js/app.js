@@ -8,11 +8,11 @@ import { ask } from './core/assist.js?v=148';
 import { build as buildRegistry } from './core/registry.js?v=157';
 import { link as syncLink, decode as syncDecode, apply as syncApply, takeFromUrl as syncTakeFromUrl } from './core/sync.js?v=166';
 import { toast } from './ui/components.js?v=144';
-import { watch as watchBuild } from './core/build.js?v=182';
+import { watch as watchBuild } from './core/build.js?v=183';
 
 const SCREENS={
   help:'./screens/help.js', mkt:'./screens/mkt.js', des:'./screens/des.js', gp:'./screens/gp.js',
-  book:'./screens/book.js?v=180', deriv:'./screens/deriv.js', opt:'./screens/opt.js', news:'./screens/news.js',
+  book:'./screens/book.js?v=183', deriv:'./screens/deriv.js', opt:'./screens/opt.js', news:'./screens/news.js',
   scrn:'./screens/scrn.js', watch:'./screens/watch.js?v=165', defi:'./screens/defi.js', macro:'./screens/macro.js',
   flow:'./screens/flow.js?v=168', alerts:'./screens/alerts.js', comp:'./screens/comp.js', status:'./screens/status.js',
   reg:'./screens/reg.js'
