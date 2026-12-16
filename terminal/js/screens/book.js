@@ -175,7 +175,18 @@ export default {
            exits get their own always-visible strip where a 16s lag is an age, not a filter.
            A reader can scan a list of four; a footer carrying one was a summary pretending to be a
            list, and a row that cannot survive the window was a list pretending to be a summary. */
-        const lastN=liqs.slice().sort((a,b)=>b.ts-a.ts).slice(0,4);
+        /* Two rules, and they are the same rule the tape guard applies: when two numbers describe
+           the same thing on one screen they come from one source or they will eventually disagree.
+           The counter counts liquidations inside LIQ_WINDOW_MS, so the strip draws from that same
+           window: it must never name an event the counter would not count. And it is newest first,
+           because a reader scanning the strip wants the most recent thing without comparing ages. */
+        const LIQ_WINDOW_MS=300000;
+        const liqNow=Date.now();
+        const lastN=liqs.filter(l=>l.ts>=liqNow-LIQ_WINDOW_MS)
+          .map(l=>({l,age:Math.max(0,Math.round((liqNow-l.ts)/1000))}))
+          .sort((a,b)=>a.age-b.age)
+          .slice(0,3)
+          .map(x=>x.l);
         const liqItem=l=>'<span class="'+(l.side==='long'?'down':'up')+'">'+(l.side==='long'?'LONG':'SHORT')+'</span> '+
           fmtPrice(l.px)+' <span class="amber">$'+fmtCompact(l.notional)+'</span> '+
           '<span class="hint">'+Math.max(0,Math.round((Date.now()-l.ts)/1000))+'s</span>';
