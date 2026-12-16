@@ -3,6 +3,7 @@ import { panel, kv } from '../ui/components.js?v=144';
 import { getJSON } from '../core/net.js?v=144';
 import { fmtPrice, fmtCompact, fmtSz, fmtSpread, cls, esc } from '../core/util.js?v=144';
 import * as V from '../data/venues.js?v=144';
+import { support, mountPriceOnly } from '../core/coverage.js?v=158';
 
 function why(e){
   /* only the venue and an HTTP status ever reach the screen. A raw fetch error string reads to a
@@ -71,10 +72,13 @@ export default {
     const vSt=host.querySelector('#b-vst'), vTbl=host.querySelector('#b-vtbl');
     let vToken=0;
     let prevMid=null, midHistory=[];
+    /* the shared coverage rule, asked here too: a symbol with no venue pair gets the price-only
+       panel instead of three grids waiting on a pair that does not exist */
+    let priceOnly=false;
 
     let fails=0, pauseUntil=0;
     async function pull(){
-      if(Date.now()<pauseUntil) return;
+      if(priceOnly||Date.now()<pauseUntil) return;
       try{
         const [b,t]=await Promise.all([V.okxBook(inst,40),V.okxTrades(inst,40)]);
         const bids=b.bids.slice(0,30), asks=b.asks.slice(0,30);
@@ -155,6 +159,7 @@ export default {
        three public books per cycle is well inside every venue's limit, and the ladder's own
        refresh is already the hot loop; this one only needs to be right, not instant. */
     async function pullVenues(){
+      if(priceOnly) return;
       const my=++vToken;
       const names=['okx','gate','bitget'];
       const raw=await Promise.all(names.map(async n=>{
@@ -203,6 +208,13 @@ export default {
     pull(); pullVenues();
     const timer=setInterval(pull,1500);
     const vTimer=setInterval(pullVenues,6000);
+    support(sym).then(c=>{
+      if(c.canBook||!c.known) return;
+      priceOnly=true;
+      try{ clearInterval(timer); clearInterval(vTimer); }catch(e){}
+      mountPriceOnly(host,ctx,sym,c);
+      ctx.meta(`${sym} · no OKX pair · price only`);
+    }).catch(()=>{});
     ctx.meta(`BOOK ${sym} · refreshing every 1.5s`);
     return {destroy(){ clearInterval(timer); clearInterval(vTimer); }};
   }
