@@ -1,7 +1,7 @@
 // Adapters: every function returns normalized plain objects. All endpoints are public
 // and CORS-enabled, so the terminal talks to exchanges straight from the browser.
-import { getJSON } from '../core/net.js?v=129';
-import { normalizeSymbol } from '../core/util.js?v=129';
+import { getJSON } from '../core/net.js?v=130';
+import { normalizeSymbol } from '../core/util.js?v=130';
 
 const OKX='https://www.okx.com';
 const GATE='https://api.gateio.ws/api/v4';
@@ -164,6 +164,9 @@ export async function gateLiquidations(limit=80){
     getJSON(`${GATE}/futures/usdt/liq_orders?limit=${limit}`,{ttl:20000}),
     gateMultipliers().catch(()=>({}))
   ]);
+  // without the contract multipliers a liquidation size means nothing, so report the feed as
+  // unavailable rather than filter every row out and show "no liquidations"
+  if(!Object.keys(m).length) throw new Error('gate contract multipliers unavailable');
   return (Array.isArray(d)?d:[]).map(r=>{
     const sym=(r.contract||'').replace('_USDT','');
     const mult=m[sym]||0;

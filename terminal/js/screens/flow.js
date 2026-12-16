@@ -1,7 +1,7 @@
-import { subscribe } from '../core/feeds.js?v=129';
-import { panel, tile, kv } from '../ui/components.js?v=129';
-import { fmtPrice, fmtCompact, cls, esc, hhmmss } from '../core/util.js?v=129';
-import * as V from '../data/venues.js?v=129';
+import { subscribe } from '../core/feeds.js?v=130';
+import { panel, tile, kv } from '../ui/components.js?v=130';
+import { fmtPrice, fmtCompact, cls, esc, hhmmss } from '../core/util.js?v=130';
+import * as V from '../data/venues.js?v=130';
 
 const BUCKETS=26;
 
@@ -41,13 +41,13 @@ export default {
     host.style.gridTemplateRows='1fr 1fr';
     host.style.gridTemplateAreas='"fp d" "fp liq"';
     host.innerHTML=[
-      panel({title:`${sym}-USDT · FOOTPRINT (LAST 500 PRINTS)`,src:'okx tape',inner:'<div class="tbl-scroll" id="f-fp"><div class="empty">reading the tape…</div></div>'}),
+      panel({title:`${sym}-USDT · VOLUME AT PRICE (LAST 500 PRINTS)`,src:'okx tape',inner:'<div class="tbl-scroll" id="f-fp"><div class="empty">reading the tape…</div></div>'}),
       panel({title:'CUMULATIVE DELTA',src:'buy − sell, 5s buckets',inner:'<div class="pad" id="f-delta"></div>'}),
       panel({title:'BIG PRINTS & LIQUIDATIONS',src:'okx tape · gate liquidations',inner:'<div id="f-liq"></div>'})
     ].join('');
     host.querySelectorAll('.panel').forEach((p,i)=>{ p.classList.add(i===0?'p-main':'p-extra'); p.style.gridArea=['fp','d','liq'][i]; });
     const fpEl=host.querySelector('#f-fp'), dEl=host.querySelector('#f-delta'), liqEl=host.querySelector('#f-liq');
-    let trades=[], liqs=[];
+    let trades=[], liqs=[], liqErr='';
 
     function paintFp(){
       const rows=footprint(trades);
@@ -99,13 +99,13 @@ export default {
         <div class="panel-hd" style="border-top:1px solid var(--line)"><span>LIQUIDATIONS${mine.length?' · '+esc(sym):' · ALL PERPS'}</span><span class="src">gate</span></div>
         ${tape.map(l=>`<div class="book-row"><span class="dim">${esc(l.sym)} · ${fmtPrice(l.px)}</span>
           <span class="${l.side==='long'?'down':'up'}">${l.side==='long'?'LONG':'SHORT'} $${fmtCompact(l.notional)}</span>
-          <span>${hhmmss(l.ts)}</span></div>`).join('')||'<div class="empty">no liquidations in the window</div>'}`;
+          <span>${hhmmss(l.ts)}</span></div>`).join('')||`<div class="empty${liqErr?' err':''}">${liqErr||'no liquidations in the window'}</div>`}`;
     }
     async function pull(){
       try{ trades=await V.okxTradesAll(inst,500); paintFp(); paintDelta(); paintLiq(); }catch(e){ fpEl.innerHTML='<div class="empty err">tape unavailable</div>'; }
     }
     async function pullLiq(){
-      try{ liqs=await V.gateLiquidations(80); paintLiq(); }catch(e){}
+      try{ liqs=await V.gateLiquidations(80); liqErr=''; paintLiq(); }catch(e){ liqErr='liquidations unavailable'; paintLiq(); }
     }
     pull(); pullLiq();
     const t1=setInterval(pull,4000), t2=setInterval(pullLiq,20000);

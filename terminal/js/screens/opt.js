@@ -1,6 +1,6 @@
-import { panel, tile, kv } from '../ui/components.js?v=129';
-import { fmtPrice, fmtCompact, cls, esc, dteLabel } from '../core/util.js?v=129';
-import * as V from '../data/venues.js?v=129';
+import { panel, tile, kv } from '../ui/components.js?v=130';
+import { fmtPrice, fmtCompact, cls, esc, dteLabel } from '../core/util.js?v=130';
+import * as V from '../data/venues.js?v=130';
 
 export default {
   id:'opt', title:'OPTIONS — DERIBIT',
@@ -37,7 +37,7 @@ export default {
       };
       head.innerHTML=`<div class="tiles" style="grid-template-columns:repeat(4,1fr)">
           ${tile('Index',`$${fmtPrice(index)}`,cur+' spot index')}
-          ${tile('Total OI',fmtCompact(totalOi),rows.length+' contracts')}
+          ${tile('Total OI',fmtCompact(totalOi),'contracts · all expiries')}
           ${tile('Expiries',String(byExp.size),'listed')}
           ${tile('ATM IV front',(()=>{const e=exps[0];const a=e?atmIv(e[1]):null;return a?a.iv.toFixed(1)+'%':'—';})(),'nearest expiry')}
         </div>`;
@@ -68,7 +68,7 @@ export default {
             <td style="width:34%"><div class="bar"><i style="width:${Math.min(100,oi/Math.max(...byStrike.values())*100).toFixed(0)}%"></i></div></td></tr>`;
         }).join('');
       strikes.innerHTML=`<table><thead><tr><th>Strike</th><th>vs index</th><th>OI</th><th style="width:34%"></th></tr></thead><tbody>${srows}</tbody></table>`;
-      ctx.meta(`${cur} options · ${rows.length} contracts · index $${fmtPrice(index)}`);
+      ctx.meta(`${cur} options · ${rows.length} instruments · index $${fmtPrice(index)}`);
     }).catch(e=>{ head.innerHTML='<div class="empty err">deribit options unavailable</div>'; });
     ctx.meta(`${cur} options · deribit`);
     return {destroy(){}};
