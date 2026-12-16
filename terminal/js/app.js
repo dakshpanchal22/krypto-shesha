@@ -5,6 +5,7 @@ import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './cor
 import * as V from './data/venues.js?v=144';
 import { list as watchList } from './core/watchlist.js?v=144';
 import { ask } from './core/assist.js?v=148';
+import { build as buildRegistry } from './core/registry.js?v=157';
 
 const SCREENS={
   help:'./screens/help.js', mkt:'./screens/mkt.js', des:'./screens/des.js', gp:'./screens/gp.js',
@@ -71,6 +72,9 @@ setTimeout(()=>{ if(bootEl&&!bootEl.classList.contains('gone')){ bootStatus.text
 ['click','keydown'].forEach(ev=>document.addEventListener(ev,()=>{ if(bootEl&&!bootEl.classList.contains('gone')) finishBoot(); },{once:true}));
 
 try{ startAlerts(); }catch(e){ console.warn('alerts engine',e); }
+/* the registry is cached for hours; loading it once here lets the command line resolve a typed name
+   to a coin without a network round trip at the moment the user presses enter */
+registryIndex().then(i=>{ if(i) console.info('registry ready ·',i.total,'assets'); }).catch(()=>{});
 
 /* ---------- clocks + tape + health ---------- */
 function tickClock(){
@@ -190,15 +194,78 @@ function cmdFor(screen,params){
   if(SYM_SCREENS.includes(screen)&&params&&params.sym) return `${params.sym} ${m}`;
   return m;
 }
-function watchModify(action,sym){
-  if(!sym) return;
+/* ---------- resolving a typed symbol to an asset ----------
+   A ticker is not an identity. "XMR" is a prefix of an OKX instrument called XMRVLUSDT, and the old
+   ADD took the first prefix match, so asking to watch Monero silently watched a different token.
+   The order is now: an exact ticker that the venue lists, then an exact ticker the registry knows,
+   then a unique name match. Anything ambiguous returns the choices and adds nothing, because a guess
+   that acts is worse than a question. */
+let regIndex=null, regLoading=null;
+function registryIndex(){
+  if(regIndex) return Promise.resolve(regIndex);
+  if(!regLoading) regLoading=buildRegistry().then(i=>{ regIndex=i; return i; }).catch(()=>null);
+  return regLoading;
+}
+function spotSymsAll(){
+  const spot=get('spot')||[], swaps=get('swaps')||[];
+  return [...new Set([...spot.map(r=>r.sym),...swaps.map(r=>r.sym)])];
+}
+function registryHits(tok){
+  if(!regIndex||!tok) return [];
+  const T=tok.toUpperCase();
+  const hits=[];
+  for(const [sym,list] of regIndex.bySym){
+    for(const a of list){
+      const n=String(a.name||'').toUpperCase();
+      if(sym.startsWith(T)||n.startsWith(T)) hits.push(a);
+    }
+  }
+  hits.sort((a,b)=>(a.rank==null?1e9:a.rank)-(b.rank==null?1e9:b.rank));
+  return hits;
+}
+async function resolveWatch(tok){
+  const S=normalizeSymbol(tok);
+  if(!S) return {none:true};
+  const live=spotSymsAll();
+  if(live.includes(S)) return {sym:S,how:'an OKX pair, live now'};
+  const idx=await registryIndex();
+  if(idx){
+    const exact=idx.bySym.get(S)||[];
+    if(exact.length===1) return {sym:S,how:exact[0].name+(exact[0].okx?'':' · price only, no OKX pair')};
+    if(exact.length>1) return {ambiguous:exact.slice(0,5),ticker:S};
+    const byName=[];
+    for(const list of idx.bySym.values()) for(const a of list){
+      if(String(a.name||'').toUpperCase()===S) byName.push(a);
+    }
+    if(byName.length===1) return {sym:byName[0].sym,how:'matched by name · '+byName[0].name};
+    if(byName.length>1) return {ambiguous:byName.slice(0,5),ticker:S};
+  }
+  return {none:true};
+}
+async function watchModify(action,sym){
+  const tok=String(sym||'').trim();
+  if(!tok) return;
   let list=lsGet('ks.watch',['BTC','ETH','SOL','XRP','DOGE','BNB']);
   if(!Array.isArray(list)) list=[];
-  if(action==='ADD'){ if(!list.includes(sym)) list.push(sym); }
-  else list=list.filter(s=>s!==sym);
+  if(action!=='ADD'){
+    const S=normalizeSymbol(tok);
+    list=list.filter(s=>s!==S);
+    lsSet('ks.watch',list);
+    window.dispatchEvent(new Event('watch-change'));
+    setMeta(`${S} removed from watchlist · ${list.length} tracked`);
+    return;
+  }
+  const r=await resolveWatch(tok);
+  if(r.ambiguous){
+    setMeta(`${r.ticker} is ${r.ambiguous.length}${r.ambiguous.length===5?'+':''} different coins — pick one: `+
+      r.ambiguous.map(a=>`${a.sym} ${a.name}${a.rank?' #'+a.rank:''}`).join(' · '));
+    return;
+  }
+  if(r.none){ setMeta(`no asset called ${tok} in the registry or on OKX — nothing added`); return; }
+  if(!list.includes(r.sym)) list.push(r.sym);
   lsSet('ks.watch',list);
   window.dispatchEvent(new Event('watch-change'));
-  setMeta(`${sym} ${action==='ADD'?'added to':'removed from'} watchlist · ${list.length} tracked`);
+  setMeta(`${r.sym} added · ${r.how} · ${list.length} tracked`);
 }
 
 /* ---------- workspace ---------- */
@@ -734,8 +801,19 @@ function suggest(){
     } else if(['WS','LAYOUT','GRID','PANEL'].includes(t0)){
       for(const l of LAYOUTS) if(!t1||l.startsWith(t1)) push({cmd:`WS ${l}`,desc:`${l}-PANEL WORKSPACE`,arg:'1/2/4/6'});
     } else if(['ADD','DEL','REMOVE','RM'].includes(t0)){
-      for(const s of spotSyms().filter(s=>s.startsWith(t1)).slice(0,6))
-        push({cmd:`${t0} ${s}`,desc:'WATCHLIST',cmdHtml:`${t0} ${hl(s,t1)}`});
+      const all=spotSymsAll();
+      for(const s of all.filter(s=>s===t1))
+        push({cmd:`${t0} ${s}`,desc:'EXACT TICKER ON OKX',cmdHtml:`${t0} ${hl(s,t1)}`});
+      if(regIndex){
+        const seen=new Set([t1]);
+        for(const a of registryHits(t1).slice(0,4)){
+          if(seen.has(a.sym)) continue;
+          seen.add(a.sym);
+          push({cmd:`${t0} ${a.sym}`,desc:`${a.name}${a.rank?' #'+a.rank:''}${a.okx?'':' · PRICE ONLY'}`,cmdHtml:`${t0} ${hl(a.sym,t1)}`});
+        }
+      }
+      for(const s of all.filter(s=>s.startsWith(t1)&&s!==t1).slice(0,4))
+        push({cmd:`${t0} ${s}`,desc:'OKX PREFIX MATCH — CHECK THE NAME',cmdHtml:`${t0} ${hl(s,t1)}`});
     } else {
       const f0=FNS.find(f=>f.m===t0)||(ALIASES[t0]?FNS.find(f=>f.id===ALIASES[t0]):null);
       if(f0&&f0.arg==='SYM'){
