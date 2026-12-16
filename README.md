@@ -59,8 +59,15 @@ python3 -m http.server 8080
 
 ## Honest limits
 
-- Spot depth and the tape come from OKX only; other venues are used for price comparison.
-- Funding comes from Bitget's USDT-futures list, open interest from OKX swaps, so the two columns
-  are not always the same contract universe.
+- The depth ladder is OKX's book. The DEPTH ACROSS VENUES panel under it adds OKX, Gate and Bitget,
+  each measured within 1% of its own mid, with the cross-venue top of book. Coinbase and Kraken are
+  left out of that comparison because they quote USD, not USDT.
+- The time and sales tape is OKX prints only. There is no consolidated tape across venues yet.
+- Funding is read from three venues on the DERIVATIVES screen (OKX, Gate, Bitget), each in its own
+  unit and its own settlement interval, normalised to bp per 8h before they are compared. The
+  perps table's Funding column is Bitget's print; open interest is OKX's, so the two columns are
+  not always the same contract universe.
 - Options are Deribit only (the deepest crypto options book).
+- Every domain, its source, its limit and the file behind it is listed in COVERAGE.md, which is the
+  backlog this build works down.
 - Nothing here is investment advice and nothing here can place an order.
