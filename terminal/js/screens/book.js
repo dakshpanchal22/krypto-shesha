@@ -75,7 +75,13 @@ export default {
       host.style.gridTemplateColumns='1fr';
       host.style.gridTemplateRows='1fr';
       host.style.gridTemplateAreas='"tape"';
-      host.querySelectorAll('.panel').forEach((p,i)=>{ if(i!==1) p.style.display='none'; });
+      /* the phone layout shows only the panel carrying .p-main, so the tape has to become the main
+         panel for this preset, not merely the only visible one: hiding the others left an empty cell. */
+      host.querySelectorAll('.panel').forEach((p,i)=>{
+        if(i!==1) p.style.display='none';
+        p.classList.toggle('p-main', i===1);
+        p.classList.toggle('p-extra', i!==1);
+      });
     }
     const bookEl=host.querySelector('#b-book'), tapeEl=host.querySelector('#b-tape'), statsEl=host.querySelector('#b-stats');
     const vSt=host.querySelector('#b-vst'), vTbl=host.querySelector('#b-vtbl');
