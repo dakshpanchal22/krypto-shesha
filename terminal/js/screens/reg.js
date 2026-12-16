@@ -37,7 +37,7 @@ export default {
     function paint(list,label){
       rows=list.map(a=>{
         const cov=coverage(a);
-        return {...a,depth:cov.priceOnly?'PRICE ONLY':'LIVE',depthCls:cov.priceOnly?'flat':'up',venues:cov.venues.join(' ')||'—'};
+        return {...a,rankSort:a.rank||1e9,depth:cov.priceOnly?'PRICE ONLY':'LIVE',depthCls:cov.priceOnly?'flat':'up',venues:cov.venues.join(' ')||'—'};
       });
       const cols=[
         {k:'rank',label:'#',fmt:r=>r.rank?String(r.rank):'—',mob:false},
@@ -49,7 +49,7 @@ export default {
         {k:'venues',label:'Venues',fmt:r=>r.venues,mob:false},
         {k:'depth',label:'Coverage',fmt:r=>r.depth,cls:r=>r.depthCls}
       ];
-      if(!table) table=makeTable(tblEl,{cols,rows,sortKey:'rank',sortDir:1,rowKey:r=>r.sym+(r.id||''),onSelect:pick});
+      if(!table) table=makeTable(tblEl,{cols,rows,sortKey:'rankSort',sortDir:1,rowKey:r=>r.sym+(r.id||''),onSelect:pick});
       else table.setRows(rows);
       cntEl.textContent=`${rows.length} shown${label?' · '+label:''}`;
     }
