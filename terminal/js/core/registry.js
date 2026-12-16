@@ -153,6 +153,19 @@ export function coverage(a){
   };
 }
 
+/* Resolve one ticker to the coin it belongs to, through the same index the ASSETS screen uses.
+   Returns null when the registry has never been built and cannot be built now, so a caller can
+   choose to show nothing rather than something plausible. */
+export async function identify(sym){
+  const S=String(sym||'').toUpperCase();
+  if(!S) return null;
+  let index=null;
+  try{ index=await build(); }catch(e){ return null; }
+  const arr=index.bySym.get(S);
+  if(!arr||!arr.length) return null;
+  return arr[0];
+}
+
 export function search(index,q,limit=60){
   const Q=String(q||'').trim().toUpperCase();
   if(!Q) return [];
