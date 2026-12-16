@@ -10,6 +10,57 @@ This file is the backlog. Work down the partial rows before adding new surfaces.
 
 Legend: `covered` · `partial` · `not built`
 
+## State: what lives in your browser, and how it moves
+
+The terminal has no server, so anything it remembers lives in this browser's local storage. That is
+fine until the same terminal has to look the same on a laptop, a phone and a projector, so the list
+below is the register of what is *yours* and what is a *cache*. `SYNC` carries only the first kind.
+
+| Key | What it is | Carried by `SYNC` | Why |
+| --- | --- | --- | --- |
+| `ks.watch` | the watchlist | yes | it is the screen the demo depends on being identical everywhere |
+| `ks.alerts` | alert rules | yes | a rule is a decision the user made, not a fact about this browser |
+| `ks.screens` | saved screens | yes | same |
+| `ks.ws` | workspace layout and the command in each panel | yes | the projector should open on the same layout as the laptop |
+| `ks.alertlog` | alerts that fired here | no | a record of this browser's session, not a setting |
+| `ks.alertstate.<rule>` | per-rule last-fired state | no | carrying it could suppress a fire on the other device or repeat one |
+| `ks.hist`, `ks.recent` | command history, recent symbols | no | convenience, and it would grow the link without changing what the screen shows |
+| `ks.reg.list`, `ks.reg.markets.v2`, `ks.reg.venues.v1` | CoinGecko coin list, price snapshot, venue instrument lists | no | they rebuild from the public source on their own and would make the link enormous |
+
+The rule for anything added later: if it changes what a screen shows and only the user could have set
+it, it is state and belongs in the map in `core/sync.js`; if it can be rebuilt from a public source,
+it is a cache and stays behind.
+
+## Worked example: an asset the venues do not list, end to end
+
+XMR (Monero) is the case that produced most of the rules in this file, because it is in CoinGecko's
+list, priced, ranked 15, and listed on no OKX USDT pair. Following it through the terminal:
+
+1. **`ADD XMR`** resolves exactly, or not at all. An exact OKX ticker wins; otherwise the registry's
+   coin whose ticker is exactly `XMR` wins (Monero, rank 15, no OKX pair); otherwise a unique name
+   match. Prefix neighbours are offered but labelled `DIFFERENT COIN` or `OKX PREFIX MATCH`, and an
+   ambiguous ticker returns the choices and adds nothing. The status line names the coin it resolved
+   to, because the old code silently took `XMRVLUSDT` for `XMR`. (`app.js` `resolveWatch`)
+2. **The WATCH row** takes its verdict from the registry, not from a guess: `PRICE ONLY`, with the
+   price only when CoinGecko actually has one for that coin id. (`screens/watch.js`, `core/registry.js` `coverage()`)
+3. **`XMR DES`** asks `core/coverage.js` `support('XMR')` before it draws anything. Two witnesses:
+   the venue instrument lists the registry holds, and the live spot feed. Either one saying yes is a
+   yes, so a cold cache cannot blank a panel; both saying no is a no.
+4. **What the screen does with a no:** it mounts the price-only panel instead of an empty grid, which
+   is indistinguishable from a slow feed. Three facts, stated plainly: venue pairs read (0), listed on
+   (no venue this terminal reads), chart and book (NOT AVAILABLE). Two buttons, ASSETS and MARKETS,
+   because the useful next move is the registry or the wider market, not an empty chart.
+5. **What is still shown, and where it comes from:** price, market cap and rank from CoinGecko's
+   snapshot joined on the coin id, never on the ticker, with the age of the snapshot. The header strip
+   reads `NO OKX PAIR` rather than `OKX SPOT`, and the funding line names the venue that printed it.
+6. **What is refused:** no candles, no ladder, no depth table, no imbalance, no spread. The rule is
+   one function in one file so a panel added later inherits it rather than having to remember it.
+
+Honest gap, and the reason it is written down: the shared rule is enforced where a screen draws
+structure from the coverage check, which today is DES and GP. Opening `BOOK` or `FLOW` directly on a
+symbol the venues do not list still asks the venue for that pair and shows its error or empty state
+rather than the price-only panel. The fix is the same call in those two screens, not a new rule.
+
 ## Prices and venues
 
 | Status | Domain | Source | Limit | File |
@@ -31,6 +82,7 @@ Legend: `covered` · `partial` · `not built`
 | partial | Liquidations | Gate `/futures/usdt/liq_orders` | Gate only, and only prints Gate publishes; not a market-wide liquidation count | `data/venues.js` `gateLiquidations()` |
 | not built | Consolidated tape across venues | — | would need a merged, clock-aligned print stream with a venue tag per print | — |
 | not built | Book imbalance history | — | the panel shows the current snapshot only | — |
+| partial | Price-only assets opened straight on BOOK or FLOW | venue request for a pair that does not exist | those two screens do not yet ask `core/coverage.js` first, so they show the venue's empty or error state instead of the price-only panel; DES and GP do ask | `screens/book.js`, `screens/flow.js` |
 
 ## Derivatives
 
