@@ -1,7 +1,7 @@
 // Adapters: every function returns normalized plain objects. All endpoints are public
 // and CORS-enabled, so the terminal talks to exchanges straight from the browser.
-import { getJSON } from '../core/net.js?v=137';
-import { normalizeSymbol } from '../core/util.js?v=137';
+import { getJSON } from '../core/net.js?v=138';
+import { normalizeSymbol } from '../core/util.js?v=138';
 
 const OKX='https://www.okx.com';
 const GATE='https://api.gateio.ws/api/v4';
@@ -29,9 +29,13 @@ export async function okxCategories(){
   return m;
 }
 export async function okxSpot(){
-  const d=await getJSON(OKX+'/api/v5/market/tickers?instType=SPOT',{ttl:5000});
-  let cats=new Map();
-  try{ cats=await okxCategories(); }catch(e){}
+  // the asset-class tag and the tickers are independent: awaiting them one after the other made the
+  // first paint wait on 385KB of tickers and then 1.9MB of instrument lists, which overran the
+  // 9s "slow feed" check on a cold load. Both now start together.
+  const [d,cats]=await Promise.all([
+    getJSON(OKX+'/api/v5/market/tickers?instType=SPOT',{ttl:5000}),
+    okxCategories().catch(()=>new Map())
+  ]);
   const out=[];
   for(const r of d.data||[]){
     if(!r.instId.endsWith('-USDT')) continue;
@@ -68,9 +72,10 @@ export async function okxTrades(inst,limit=50){
   return (d.data||[]).map(r=>({px:+r.px,sz:+r.sz,side:r.side,ts:+r.ts}));
 }
 export async function okxSwaps(){
-  let cats=new Map();
-  try{ cats=await okxCategories(); }catch(e){}
-  const d=await getJSON(OKX+'/api/v5/market/tickers?instType=SWAP',{ttl:20000});
+  const [d,cats]=await Promise.all([
+    getJSON(OKX+'/api/v5/market/tickers?instType=SWAP',{ttl:20000}),
+    okxCategories().catch(()=>new Map())
+  ]);
   const out=[];
   for(const r of d.data||[]){
     if(!r.instId.endsWith('-USDT-SWAP')) continue;
