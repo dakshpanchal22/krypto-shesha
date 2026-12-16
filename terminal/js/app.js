@@ -200,7 +200,9 @@ function cmdFor(screen,params){
    The order is now: an exact ticker that the venue lists, then an exact ticker the registry knows,
    then a unique name match. Anything ambiguous returns the choices and adds nothing, because a guess
    that acts is worse than a question. */
-let regIndex=null, regLoading=null;
+/* var, not let: the warm-up call below runs at module top, before this line, and a let here put it in
+   the temporal dead zone and killed the whole app on load. */
+var regIndex=null, regLoading=null;
 function registryIndex(){
   if(regIndex) return Promise.resolve(regIndex);
   if(!regLoading) regLoading=buildRegistry().then(i=>{ regIndex=i; return i; }).catch(()=>null);
