@@ -439,9 +439,12 @@ function paintQuote(){
     cell('LAST',ref?fmtPrice(ref.last):'-'),
     cell('24H',ref?fmtPct(ref.chg):'-',ref?cls(ref.chg):''),
     cell('<span class="hide-m">1M CANDLE</span><span class="qs-m">1M CNDL</span>',isFinite(q1m)?fmtPct(q1m,3):'-',isFinite(q1m)?cls(q1m):''),
-    cell(`<span class="hide-m">FUND ${f&&isFinite(f.ivl)&&f.ivl>0?f.ivl:8}H</span><span class="qs-m">FUND</span>`,isFinite(rate)?rate.toFixed(4)+'%':'-',isFinite(rate)?cls(rate):''),
+    /* the funding feed is Bitget's print, and it can exist for a contract that has no OKX pair at all.
+       Saying "OKX SPOT" beside it, or showing the rate without saying whose it is, is the strip
+       claiming a venue this asset does not trade on. */
+    cell(`<span class="hide-m">FUND ${f&&isFinite(f.ivl)&&f.ivl>0?f.ivl:8}H${ref?'':' · BITGET'}</span><span class="qs-m">FUND</span>`,isFinite(rate)?rate.toFixed(4)+'%':'-',isFinite(rate)?cls(rate):''),
     `<span class="hide-m">${cell('SPREAD',isFinite(spread)?spread.toFixed(1)+' bp':'-')}</span>`,
-    `<span class="hide-m">${cell('VENUE',swap?'OKX PERP':'OKX SPOT')}</span>`
+    `<span class="hide-m">${cell('VENUE',spot?'OKX SPOT':(swap?'OKX PERP':'NO OKX PAIR'))}</span>`
   ].join('');
   const symBtn=qstripEl.querySelector('.qs-sym');
   if(symBtn) symBtn.onclick=()=>setPanelCmd(state.active,`${sym} DES`);
