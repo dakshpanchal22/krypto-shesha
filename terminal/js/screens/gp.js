@@ -3,7 +3,7 @@ import { panel, kv } from '../ui/components.js?v=144';
 import { createChart } from '../ui/chart.js?v=144';
 import { fmtPrice, fmtPct, fmtCompact, cls, esc, pctChange } from '../core/util.js?v=144';
 import * as V from '../data/venues.js?v=144';
-import { support, mountPriceOnly } from '../core/coverage.js?v=157';
+import { support, mountPriceOnly } from '../core/coverage.js?v=158';
 
 /* one honest line: which venue, what it said, and that we are trying again.
    Built from the error object itself so this panel works whichever build of the fetch layer is cached. */
