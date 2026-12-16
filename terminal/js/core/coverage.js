@@ -61,26 +61,32 @@ export function mountPriceOnly(host,ctx,sym,c){
 export function priceOnlyHtml(sym,c){
   const where=c.venues.length?c.venues.join(' and '):'no venue this terminal reads';
   const body=`
-    <div class="pad" style="line-height:1.7;max-width:900px;margin:0 auto;padding-top:18px">
-      <div class="tiles" style="grid-template-columns:repeat(3,1fr);margin-bottom:10px">
-        <div class="tile"><div class="lbl">Venue pairs read</div>
-          <div class="val" style="font-size:14px">${c.venues.length}</div>
-          <div class="sub">${c.venues.length?'OKX pair exists':'so there is nothing to chart'}</div></div>
-        <div class="tile"><div class="lbl">Listed on</div><div class="val" style="font-size:14px">${esc(where)}</div>
-          <div class="sub">${c.listed.okx?'OKX pair exists':'no OKX USDT pair'}</div></div>
-        <div class="tile"><div class="lbl">Chart and book</div><div class="val" style="font-size:14px">NOT AVAILABLE</div>
-          <div class="sub">nothing to draw, so nothing is drawn</div></div>
-      </div>
-      <div class="hint" style="line-height:1.75">
-        <b>${esc(sym)}</b> has no OKX USDT pair, and ${esc(NOTES.okx)}.
-        ${c.venues.length
-          ? `It trades on ${esc(where)}, so the price exists but this terminal cannot show its candles, its book or its depth without a venue feed it does not read.`
-          : `No venue this terminal reads lists a USDT pair for it, so all it has here is a price.`}
-        <br/>Open <b>ASSETS</b> in the command line to see the same asset with its coverage verdict, or
-        <b>MKT</b> for the pairs that do have venue data.
+    <div style="height:100%;display:flex;flex-direction:column;justify-content:center;align-items:stretch;padding:16px 18px">
+      <div style="max-width:880px;margin:0 auto;width:100%">
+        <div class="tiles" style="grid-template-columns:repeat(3,1fr);margin-bottom:12px">
+          <div class="tile"><div class="lbl">Venue pairs read</div>
+            <div class="val" style="font-size:15px">${c.venues.length}</div>
+            <div class="sub">${c.venues.length?'OKX pair exists':'so there is nothing to chart'}</div></div>
+          <div class="tile"><div class="lbl">Listed on</div><div class="val" style="font-size:15px">${esc(where)}</div>
+            <div class="sub">${c.listed.okx?'OKX pair exists':'no OKX USDT pair'}</div></div>
+          <div class="tile"><div class="lbl">Chart and book</div><div class="val" style="font-size:15px">NOT AVAILABLE</div>
+            <div class="sub">nothing to draw, so nothing is drawn</div></div>
+        </div>
+        <div class="hint" style="line-height:1.8;font-size:11px">
+          <b>${esc(sym)}</b> has no OKX USDT pair, and ${esc(NOTES.okx)}.
+          ${c.venues.length
+            ? `It trades on ${esc(where)}, so the price exists, but this terminal cannot show its candles, its book or its depth without a venue feed it does not read.`
+            : `No venue this terminal reads lists a USDT pair for it, so all it has here is a price.`}
+          Its price is in ASSETS, where CoinGecko's snapshot is joined to the coin id rather than to the
+          ticker, so the number there belongs to this asset and not to a neighbour with the same ticker.
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px">
+          <button class="chip" data-nav="reg" style="min-height:34px;padding:0 14px;display:inline-flex;align-items:center;gap:6px">ASSETS <i style="font-style:normal;color:var(--dim2)">every asset, with its coverage verdict</i></button>
+          <button class="chip" data-nav="mkt" style="min-height:34px;padding:0 14px;display:inline-flex;align-items:center;gap:6px">MARKETS <i style="font-style:normal;color:var(--dim2)">pairs that have venue data</i></button>
+        </div>
       </div>
     </div>`;
   return `<section class="panel p-main" style="grid-area:1/1/-1/-1">
     <div class="panel-hd"><span>${esc(sym)} · NO VENUE PAIR</span><span class="src">coverage rule</span></div>
-    <div class="panel-bd">${body}</div></section>`;
+    <div class="panel-bd" style="padding:0">${body}</div></section>`;
 }
