@@ -1,10 +1,10 @@
 // KRYPTO SHESHA terminal shell: workspaces, command line, function keys, tape, clocks.
-import { subscribe, get, health, errorOf, healthList } from './core/feeds.js?v=125';
-import { start as startAlerts, addRule as alertAdd, testToasts as alertTest } from './core/alerts.js?v=125';
-import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=125';
-import * as V from './data/venues.js?v=125';
-import { list as watchList } from './core/watchlist.js?v=125';
-import { ask } from './core/assist.js?v=125';
+import { subscribe, get, health, errorOf, healthList } from './core/feeds.js?v=126';
+import { start as startAlerts, addRule as alertAdd, testToasts as alertTest } from './core/alerts.js?v=126';
+import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=126';
+import * as V from './data/venues.js?v=126';
+import { list as watchList } from './core/watchlist.js?v=126';
+import { ask } from './core/assist.js?v=126';
 
 const SCREENS={
   help:'./screens/help.js', mkt:'./screens/mkt.js', des:'./screens/des.js', gp:'./screens/gp.js',
@@ -790,7 +790,7 @@ askEl.innerHTML=`<div class="ask-box">
     <button class="go" type="submit">ASK</button>
   </form>
   <div id="ask-out"></div>
-  <div class="ask-foot"><span>no model call · nothing leaves this page</span><span id="ask-note"></span><span>ESC CLOSE</span></div>
+  <div class="ask-foot"><span><span class="long">no model call · nothing leaves this page</span><span class="short">no model call</span></span><span id="ask-note"></span><span class="esc">ESC CLOSE</span></div>
 </div>`;
 document.body.appendChild(askEl);
 const askIn=askEl.querySelector('#ask-in'), askOut=askEl.querySelector('#ask-out'), askNote=askEl.querySelector('#ask-note');
