@@ -6,7 +6,7 @@
 // definition of "we can show this" in the whole app.
 import { get } from './feeds.js?v=144';
 import { loadVenues } from './registry.js?v=153';
-import { fmtCompact, esc } from './util.js?v=144';
+import { esc } from './util.js?v=144';
 
 const NOTES={
   okx:'candles and the order book in this terminal are OKX data, so a USDT pair on OKX is what makes them possible'
@@ -52,14 +52,13 @@ export async function support(sym){
    An empty grid is indistinguishable from a slow feed, so it is never drawn: the screen states what
    the asset is, what the terminal can see of it, and where it can be traded. */
 export function priceOnlyHtml(sym,c){
-  const cg=(get('cgtop')||new Map()).get(String(sym).toUpperCase())||null;
   const where=c.venues.length?c.venues.join(' and '):'no venue this terminal reads';
   const body=`
     <div class="pad" style="line-height:1.7">
       <div class="tiles" style="grid-template-columns:repeat(3,1fr);margin-bottom:10px">
-        <div class="tile"><div class="lbl">Rank / market cap</div>
-          <div class="val" style="font-size:14px">${cg&&cg.rank?'#'+cg.rank:'—'}</div>
-          <div class="sub">${cg&&cg.mcap?'$'+fmtCompact(cg.mcap)+' · CoinGecko':'no market data loaded for it'}</div></div>
+        <div class="tile"><div class="lbl">Venue pairs read</div>
+          <div class="val" style="font-size:14px">${c.venues.length}</div>
+          <div class="sub">${c.venues.length?'OKX pair exists':'so there is nothing to chart'}</div></div>
         <div class="tile"><div class="lbl">Listed on</div><div class="val" style="font-size:14px">${esc(where)}</div>
           <div class="sub">${c.listed.okx?'OKX pair exists':'no OKX USDT pair'}</div></div>
         <div class="tile"><div class="lbl">Chart and book</div><div class="val" style="font-size:14px">NOT AVAILABLE</div>
