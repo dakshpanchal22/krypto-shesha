@@ -99,12 +99,19 @@ export default {
        promise a span the panel cannot show. Ten seconds is what the rows actually cover. The footer
        carries the longer fact - the newest liquidation with its age - so the reach is still there. */
     const TAPE_WINDOW_MS=10000;
-    /* size in mBTC (thousandths of a coin), three decimals. Six decimals at 11px is a column nobody
-       can read: a careful reader who mistrusts it still misreads 0.001047 as 0.001846, and then has
-       no way to tell a right number from a wrong one. Scaled, the same trade reads 1.047 against
-       0.282 - three or four digits, always three decimals, so the column aligns and nothing is
-       rounded away that a reader needs. The exact size in BTC is in the row's tooltip. */
-    const sz4=v=>(v>0?(v*1000).toFixed(3):'\u2014');
+    /* One unit per quantity per screen, one precision convention: size is BTC at a fixed six decimals
+       here and in the ladder beside it, so a reader can compare a tape row with a ladder row without
+       converting. Six decimals is a microcoin, under five cents at this price, so nothing a reader
+       needs is rounded away. The exact size is in the row's tooltip. */
+    const sz6=v=>(v>0?v.toFixed(6):'\u2014');
+    /* cum is a different quantity: a running total in BTC that reaches five figures, where six
+       decimals would be noise. Three significant digits with a K suffix. */
+    const cum3=v=>{
+      const a=Math.abs(v);
+      if(a>=1e6) return (v/1e6).toPrecision(3)+'M';
+      if(a>=1e3) return (v/1e3).toPrecision(3)+'K';
+      return v.toPrecision(3);
+    };
     function renderTape(){
       const cutoff=Date.now()-TAPE_WINDOW_MS;
       const printsIn=prints.filter(t=>t.ts>=cutoff).map(t=>({ts:t.ts,venue:'OKX',liq:false,px:t.px,sz:t.sz,notional:t.px*t.sz,side:t.side,count:1}));
@@ -127,11 +134,11 @@ export default {
          dropped rows is not swallowed - it goes to the footer as an alarm. */
       const shown=rows.filter(r=>Math.abs(r.sz*r.px-r.notional)<=0.01+Math.abs(r.notional)*1e-9);
       dropped=rows.length-shown.length;
-      tapeEl.innerHTML=`<div class="book-head"><span>VENUE</span><span>PRICE</span><span>SIZE mBTC</span><span>NOTIONAL</span><span>TIME</span></div>`+
+      tapeEl.innerHTML=`<div class="book-head"><span>VENUE</span><span>PRICE</span><span>SIZE</span><span>NOTIONAL</span><span>TIME</span></div>`+
         shown.map(r=>`<div${r.liq?' class="tape-liq"':''} title="size ${r.sz.toPrecision(8)} · notional $${r.notional.toFixed(2)} · price ${r.px} · ${r.count} print${r.count>1?'s':''}">`+
           `<span class="tape-tag${r.liq?' liq':''}">${r.venue}</span>`+
           `<span class="${r.side==='buy'?'up':'down'}">${fmtPrice(r.px)}</span>`+
-          `<span>${sz4(r.sz)}${r.count>1?' <b class="dim">x'+r.count+'</b>':''}</span>`+
+          `<span>${sz6(r.sz)}${r.count>1?' <b class="dim">x'+r.count+'</b>':''}</span>`+
           `<span class="${r.liq?'down':''}">${r.liq?'LIQ ':''}${'$'+fmtCompact(r.notional)}</span>`+
           `<span>${hhmmss(r.ts)}</span></div>`).join('');
       // cut the tape on a row boundary so the panel edge never slices a print
@@ -198,7 +205,7 @@ export default {
       const bidCum=bids.map(r=>{ cb+=r.sz*r.px; return cb; });
       const maxCum=Math.max(ca,cb)||1;
       const row=(px,sz,cum,max,side)=>`<div class="book-row ${side}"><span class="depth" style="width:${Math.min(100,cum/max*100).toFixed(1)}%"></span>`+
-        `<span class="${side==='bid'?'up':'down'}">${fmtPrice(px)}</span><span>${fmtSz(sz)}</span><span>${fmtCompact(cum)}</span></div>`;
+        `<span class="${side==='bid'?'up':'down'}">${fmtPrice(px)}</span><span>${sz6(sz)}</span><span>${cum3(cum)}</span></div>`;
       const askRows=asks.map((r,i)=>row(r.px,r.sz,askCum[i],maxCum,'ask')).reverse().join('');
       const bidRows=bids.map((r,i)=>row(r.px,r.sz,bidCum[i],maxCum,'bid')).join('');
       bookEl.innerHTML=`<div class="book-head"><span>PRICE</span><span>SIZE</span><span>CUM</span></div>
