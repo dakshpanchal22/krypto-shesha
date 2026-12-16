@@ -8,8 +8,9 @@ import * as V from '../data/venues.js?v=144';
    Built from the error object itself so this panel works whichever build of the fetch layer is cached. */
 function why(e){
   const h=String((e&&e.host)||'').replace(/^www\./,'').toUpperCase();
-  const w=(e&&e.status)?('HTTP '+e.status):((e&&e.reason)||'NO ANSWER');
-  return (h?h+' · ':'')+w;
+  const r=(e&&e.reason)||'';
+  const w=(e&&e.status)?('HTTP '+e.status):(/failed to fetch|networkerror|load failed/i.test(r)?'NO ANSWER':(r||'NO ANSWER'));
+  return (h?h+' NOT ANSWERING':'NO ANSWER')+' · '+String(w).toUpperCase();
 }
 
 const TFS=[['1m','1m'],['5m','5m'],['15m','15m'],['1h','1h'],['4h','4h'],['1d','1d']];
@@ -53,7 +54,7 @@ export default {
       }catch(e){
         fails=Math.min(fails+1,5);
         const box=host.querySelector('#g-chart');
-        if(box){ box.innerHTML=`<div class="empty err">${esc(why(e))} NOT ANSWERING · RETRYING</div>`; broken=true; }
+        if(box){ box.innerHTML=`<div class="empty err">${esc(why(e))} · RETRYING</div>`; broken=true; }
         retryT=setTimeout(load,Math.round(Math.min(120000,8000*Math.pow(2,fails-1))*(0.85+Math.random()*0.3)));
       }
     }

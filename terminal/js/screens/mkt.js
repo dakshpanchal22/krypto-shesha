@@ -7,8 +7,9 @@ import * as V from '../data/venues.js?v=144';
    Built from the error object itself so this panel works whichever build of the fetch layer is cached. */
 function why(e){
   const h=String((e&&e.host)||'').replace(/^www\./,'').toUpperCase();
-  const w=(e&&e.status)?('HTTP '+e.status):((e&&e.reason)||'NO ANSWER');
-  return (h?h+' · ':'')+w;
+  const r=(e&&e.reason)||'';
+  const w=(e&&e.status)?('HTTP '+e.status):(/failed to fetch|networkerror|load failed/i.test(r)?'NO ANSWER':(r||'NO ANSWER'));
+  return (h?h+' NOT ANSWERING':'NO ANSWER')+' · '+String(w).toUpperCase();
 }
 
 const SPARK_TTL=300000, sparkCache=new Map(), sparkBusy=new Set();
@@ -59,7 +60,7 @@ export default {
         /* nothing to draw and we know why: name the venue and say we are retrying, never a bare spinner */
         if(meta&&meta.error){
           tableAll=null; tableMov=null;
-          const line=`<div class="empty err">${esc(why(meta.error))} NOT ANSWERING · RETRYING</div>`;
+          const line=`<div class="empty err">${esc(why(meta.error))} · RETRYING</div>`;
           all.innerHTML=line; mov.innerHTML=line; breadth.innerHTML=line;
         }
         return;

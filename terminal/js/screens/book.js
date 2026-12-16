@@ -7,8 +7,9 @@ import * as V from '../data/venues.js?v=144';
    Built from the error object itself so this panel works whichever build of the fetch layer is cached. */
 function why(e){
   const h=String((e&&e.host)||'').replace(/^www\./,'').toUpperCase();
-  const w=(e&&e.status)?('HTTP '+e.status):((e&&e.reason)||'NO ANSWER');
-  return (h?h+' · ':'')+w;
+  const r=(e&&e.reason)||'';
+  const w=(e&&e.status)?('HTTP '+e.status):(/failed to fetch|networkerror|load failed/i.test(r)?'NO ANSWER':(r||'NO ANSWER'));
+  return (h?h+' NOT ANSWERING':'NO ANSWER')+' · '+String(w).toUpperCase();
 }
 
 export default {
@@ -100,7 +101,7 @@ export default {
         /* a venue that is refusing or stalling us is asked again on a widening interval, not every 1.5s */
         fails=Math.min(fails+1,5);
         pauseUntil=Date.now()+Math.min(60000,4000*Math.pow(2,fails-1))*(0.85+Math.random()*0.3);
-        bookEl.innerHTML=`<div class="empty err">${esc(why(e))} NOT ANSWERING · RETRYING</div>`;
+        bookEl.innerHTML=`<div class="empty err">${esc(why(e))} · RETRYING</div>`;
         if(tapeEl) tapeEl.innerHTML='';
         if(statsEl) statsEl.innerHTML='';
       }
