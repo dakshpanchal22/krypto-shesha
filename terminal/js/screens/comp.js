@@ -1,8 +1,8 @@
 // Side-by-side comparison of two to four contracts, one column per symbol.
-import { subscribe, get } from '../core/feeds.js?v=134';
-import { panel } from '../ui/components.js?v=134';
-import { fmtPrice, fmtPct, fmtCompact, cls, esc } from '../core/util.js?v=134';
-import * as V from '../data/venues.js?v=134';
+import { subscribe, get } from '../core/feeds.js?v=135';
+import { panel } from '../ui/components.js?v=135';
+import { fmtPrice, fmtPct, fmtCompact, cls, esc } from '../core/util.js?v=135';
+import * as V from '../data/venues.js?v=135';
 
 const WINDOWS=[['24h','24h'],['7d','7d'],['30d','30d']];
 
@@ -96,9 +96,10 @@ export default {
       const map=new Map();
       await Promise.all(syms.map(async s=>{
         try{
-          const n=win==='24h'?24:win==='7d'?168:720;
-          const tf=win==='24h'?'1h':win==='7d'?'1h':'4h';
-          const rows=await V.okxCandles(`${s}-USDT`,tf,Math.min(n,300));
+          // the spark and the Window row both measure this series, so its length has to be the
+          // window: 24 x 1h, 168 x 1h, 180 x 4h. 300 4h candles is 50 days, not 30.
+          const cfg=win==='24h'?{tf:'1h',n:24}:win==='7d'?{tf:'1h',n:168}:{tf:'4h',n:180};
+          const rows=await V.okxCandles(`${s}-USDT`,cfg.tf,cfg.n);
           map.set(s,(rows||[]).map(c=>c.c));
         }catch(e){ map.set(s,[]); }
       }));
