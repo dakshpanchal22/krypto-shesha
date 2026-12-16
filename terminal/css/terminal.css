@@ -279,8 +279,8 @@ table.corr tbody tr:hover td{background:#12181d}
 /* the merged tape: a venue tag on every row, so no row can be read as a market-wide print */
 .tape-tag{font-size:8px;letter-spacing:.1em;color:var(--dim2)}
 .tape-tag.liq{color:var(--amber)}
-.tape-list .tape-liq{background:rgba(239,68,68,.07)}
-.tape-cov{font-size:8.5px;letter-spacing:.1em;color:var(--dim2);padding:2px 8px 3px;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tape-list .tape-liq{background:rgba(239,68,68,.07);box-shadow:inset 2px 0 0 var(--amber)}
+.tape-cov{font-size:8.5px;letter-spacing:.1em;color:var(--dim2);padding:2px 8px 3px;border-bottom:1px solid var(--line);line-height:1.4;white-space:normal}
 .tape-cov.bad{color:var(--down)}
 
 /* news */
