@@ -605,8 +605,13 @@ body.has-toasts .stage{padding-bottom:calc(var(--toast-h,0px) + 14px)}
   /* #b-tape IS the .tape-list element, so the selector is #b-tape div, not #b-tape .tape-list div */
   /* four columns on a phone: the timestamp is the one field a reader can live without for ten
      seconds of tape, and keeping five clipped the notional, which is the number that matters */
-  #b-tape div,#b-tape .book-head{grid-template-columns:22px 58px 1fr 56px;column-gap:4px}
+  /* The venue column is dropped at phone width rather than shortened. The amber left edge marks a
+     liquidation, the coverage line above the rows states that every unmarked row is OKX, so the
+     column repeats what the panel already says and spends the notional's room doing it. "VENU" was
+     the alternative and a truncated header is the first thing a viewer notices. */
+  #b-tape div span:nth-child(1),#b-tape .book-head span:nth-child(1){display:none}
+  #b-tape div span:nth-child(5),#b-tape .book-head span:nth-child(5){display:none}
+  #b-tape div,#b-tape .book-head{grid-template-columns:64px 1fr 62px;column-gap:5px}
   #b-tape div{font-size:9.5px}
   #b-tape div span{white-space:nowrap;overflow:hidden}
-  #b-tape div span:nth-child(5),#b-tape .book-head span:nth-child(5){display:none}
 }
