@@ -10,12 +10,13 @@ const SCREENS={
   help:'./screens/help.js', mkt:'./screens/mkt.js', des:'./screens/des.js', gp:'./screens/gp.js',
   book:'./screens/book.js', deriv:'./screens/deriv.js', opt:'./screens/opt.js', news:'./screens/news.js',
   scrn:'./screens/scrn.js', watch:'./screens/watch.js', defi:'./screens/defi.js', macro:'./screens/macro.js',
-  flow:'./screens/flow.js', alerts:'./screens/alerts.js', comp:'./screens/comp.js', status:'./screens/status.js'
+  flow:'./screens/flow.js', alerts:'./screens/alerts.js', comp:'./screens/comp.js', status:'./screens/status.js',
+  reg:'./screens/reg.js'
 };
 const TITLES={help:'HELP',mkt:'MARKETS',des:'SECURITY',gp:'GRAPH',book:'BOOK',deriv:'DERIVATIVES',
-  opt:'OPTIONS',news:'NEWS',scrn:'SCREENER',watch:'WATCHLIST',defi:'DEFI',macro:'MACRO',flow:'ORDER FLOW',alerts:'ALERTS',comp:'COMPARE',status:'FEED STATUS'};
+  opt:'OPTIONS',news:'NEWS',scrn:'SCREENER',watch:'WATCHLIST',defi:'DEFI',macro:'MACRO',flow:'ORDER FLOW',alerts:'ALERTS',comp:'COMPARE',status:'FEED STATUS',reg:'ASSETS'};
 const MNEM={help:'HELP',mkt:'MKT',des:'DES',gp:'GP',book:'BOOK',deriv:'DERIV',opt:'OPT',news:'NEWS',
-  scrn:'SCRN',watch:'WATCH',defi:'DEFI',macro:'MACRO',flow:'FLOW',alerts:'ALRT',comp:'COMP',status:'STATUS'};
+  scrn:'SCRN',watch:'WATCH',defi:'DEFI',macro:'MACRO',flow:'FLOW',alerts:'ALRT',comp:'COMP',status:'STATUS',reg:'ASSETS'};
 const SYM_SCREENS=['des','gp','book','opt','flow','deriv'];
 const FKEYS=[['F1','HELP','help'],['F2','MKT','mkt'],['F3','DES','des'],['F4','GP','gp'],['F5','BOOK','book'],
   ['F6','DERIV','deriv'],['F7','OPT','opt'],['F8','NEWS','news'],['F9','SCRN','scrn'],['F10','WATCH','watch'],
@@ -32,6 +33,7 @@ const ALIASES={
   SCRN:'scrn',SCREEN:'scrn',SCREENER:'scrn',SCR:'scrn',
   WATCH:'watch',W:'watch',LIST:'watch',WATCHLIST:'watch',
   DEFI:'defi',TVL:'defi',
+  ASSETS:'reg',REG:'reg',REGISTRY:'reg',COINS:'reg',COIN:'reg',ASSET:'reg',
   MACRO:'macro',SENT:'macro',SENTIMENT:'macro',GLOBAL:'macro',
   FLOW:'flow',OF:'flow',FOOTPRINT:'flow',TAPE:'flow',LIQ:'flow',
   ALERTS:'alerts',ALRT:'alerts',AL:'alerts',
@@ -595,6 +597,7 @@ const FNS=[
   {m:'WATCH',id:'watch',t:'WATCHLIST',arg:''},
   {m:'DEFI',id:'defi',t:'DEFI TVL',arg:''},
   {m:'MACRO',id:'macro',t:'MACRO / SENTIMENT',arg:''},
+  {m:'ASSETS',id:'reg',t:'ASSET REGISTRY · EVERY ASSET',arg:''},
   {m:'COMP',id:'comp',t:'COMPARE CONTRACTS',arg:'SYMS'},
   {m:'STATUS',id:'status',t:'FEED HEALTH',arg:''},
   {m:'ALRT',id:'alerts',t:'ALERTS + LOG',arg:'RULE'},
