@@ -69,7 +69,9 @@ export default {
          The keyboard hints are for a desktop and are hidden on a phone, where the header is all the
          room there is. */
       const srcEl=host.querySelector('.panel-hd .src');
-      if(srcEl) srcEl.textContent=`${syms.length} tracked · ${live} OKX pair${live===1?'':'s'}${priceOnly?` · ${priceOnly} price-only`:''}`;
+      if(srcEl) srcEl.textContent=(window.innerWidth<760)
+        ? `${syms.length} tracked · ${priceOnly?priceOnly+' price-only':'all on OKX'}`
+        : `${syms.length} tracked · ${live} OKX pair${live===1?'':'s'}${priceOnly?` · ${priceOnly} price-only`:''}`;
       hEl.innerHTML=`<span class="hide-m"><b class="amber">W</b> on any table row adds or removes it · <b class="amber">ADD SOL</b> / <b class="amber">DEL SOL</b> from the command line · ENTER opens the contract</span>`;
       if(!table) table=makeTable(tblHost,{cols,rows:rs,sortKey:null,empty:'watchlist empty — type ADD BTC',onSelect:r=>ctx.nav('des',{sym:r.sym})});
       else table.setRows(rs);
