@@ -54,7 +54,7 @@ export function errLine(name,e){
   const err=e||(s?s.err:null);
   if(!err) return '';
   const host=(err.host||'').replace(/^www\./,'').toUpperCase();
-  const why=err.status?('HTTP '+err.status):(err.reason||'NO ANSWER');
+  const why=err.status?('HTTP '+err.status):'NO ANSWER';
   const secs=s&&s.nextAt?Math.max(0,Math.ceil((s.nextAt-Date.now())/1000)):0;
   return `${host||'VENUE'} NOT ANSWERING · ${why}`+(secs?` · RETRY IN ${secs}S`:'');
 }
