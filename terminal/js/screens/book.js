@@ -99,9 +99,12 @@ export default {
        promise a span the panel cannot show. Ten seconds is what the rows actually cover. The footer
        carries the longer fact - the newest liquidation with its age - so the reach is still there. */
     const TAPE_WINDOW_MS=10000;
-    /* four significant digits, because six decimals at 11px is a column nobody can read: a reader
-       who mistrusts it still misreads it, and then cannot tell a right number from a wrong one. */
-    const sz4=v=>(v>0?v.toPrecision(4):'\u2014');
+    /* size in mBTC (thousandths of a coin), three decimals. Six decimals at 11px is a column nobody
+       can read: a careful reader who mistrusts it still misreads 0.001047 as 0.001846, and then has
+       no way to tell a right number from a wrong one. Scaled, the same trade reads 1.047 against
+       0.282 - three or four digits, always three decimals, so the column aligns and nothing is
+       rounded away that a reader needs. The exact size in BTC is in the row's tooltip. */
+    const sz4=v=>(v>0?(v*1000).toFixed(3):'\u2014');
     function renderTape(){
       const cutoff=Date.now()-TAPE_WINDOW_MS;
       const printsIn=prints.filter(t=>t.ts>=cutoff).map(t=>({ts:t.ts,venue:'OKX',liq:false,px:t.px,sz:t.sz,notional:t.px*t.sz,side:t.side,count:1}));
@@ -124,18 +127,11 @@ export default {
          dropped rows is not swallowed - it goes to the footer as an alarm. */
       const shown=rows.filter(r=>Math.abs(r.sz*r.px-r.notional)<=0.01+Math.abs(r.notional)*1e-9);
       dropped=rows.length-shown.length;
-      /* pad every size to the same number of decimals as the longest one on screen, so the decimal
-         points line up down the column. Four significant digits decide the value; the padding only
-         decides the shape, and padding is what stops a reader comparing digit groups that are not
-         the same magnitude. */
-      const szTxt=shown.map(r=>sz4(r.sz));
-      const maxDec=szTxt.reduce((m,x)=>{const p=x.split('.')[1];return Math.max(m,p?p.length:0);},0);
-      const pad=v=>{const k=v.indexOf('.');if(k<0)return v;const have=v.length-k-1;return have<maxDec?v+'0'.repeat(maxDec-have):v;};
-      tapeEl.innerHTML=`<div class="book-head"><span>VENUE</span><span>PRICE</span><span>SIZE</span><span>NOTIONAL</span><span>TIME</span></div>`+
-        shown.map((r,i)=>`<div${r.liq?' class="tape-liq"':''} title="size ${r.sz.toPrecision(8)} · notional $${r.notional.toFixed(2)} · price ${r.px} · ${r.count} print${r.count>1?'s':''}">`+
+      tapeEl.innerHTML=`<div class="book-head"><span>VENUE</span><span>PRICE</span><span>SIZE mBTC</span><span>NOTIONAL</span><span>TIME</span></div>`+
+        shown.map(r=>`<div${r.liq?' class="tape-liq"':''} title="size ${r.sz.toPrecision(8)} · notional $${r.notional.toFixed(2)} · price ${r.px} · ${r.count} print${r.count>1?'s':''}">`+
           `<span class="tape-tag${r.liq?' liq':''}">${r.venue}</span>`+
           `<span class="${r.side==='buy'?'up':'down'}">${fmtPrice(r.px)}</span>`+
-          `<span>${pad(szTxt[i])}${r.count>1?' <b class="dim">x'+r.count+'</b>':''}</span>`+
+          `<span>${sz4(r.sz)}${r.count>1?' <b class="dim">x'+r.count+'</b>':''}</span>`+
           `<span class="${r.liq?'down':''}">${r.liq?'LIQ ':''}${'$'+fmtCompact(r.notional)}</span>`+
           `<span>${hhmmss(r.ts)}</span></div>`).join('');
       // cut the tape on a row boundary so the panel edge never slices a print
