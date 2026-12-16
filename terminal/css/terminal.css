@@ -602,7 +602,8 @@ body.has-toasts .stage{padding-bottom:calc(var(--toast-h,0px) + 14px)}
 /* phone: the merged tape's five columns at 390 must never wrap a row onto two lines.
    A wrapped row reads as two prints, which is the one thing this panel cannot afford. */
 @media(max-width:820px){
-  #b-tape .tape-list div,#b-tape .book-head{grid-template-columns:22px 60px 1fr 54px 56px;column-gap:5px}
-  #b-tape .tape-list div{font-size:9.5px}
-  #b-tape .tape-list div span{white-space:nowrap}
+  /* #b-tape IS the .tape-list element, so the selector is #b-tape div, not #b-tape .tape-list div */
+  #b-tape div,#b-tape .book-head{grid-template-columns:22px 58px 1fr 52px 54px;column-gap:4px}
+  #b-tape div{font-size:9.5px}
+  #b-tape div span{white-space:nowrap;overflow:hidden}
 }
