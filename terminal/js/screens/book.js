@@ -62,7 +62,7 @@ export default {
     host.style.gridTemplateAreas='"bk tape" "bk stats" "vd vd"';
     host.innerHTML=[
       panel({title:`${sym}-USDT · DEPTH`,src:'okx level2',inner:'<div class="book" id="b-book"><div class="empty">loading…</div></div>'}),
-      panel({title:'MERGED TAPE',src:'okx prints · gate liqs',inner:'<div class="tape-cov" id="b-tcov"></div><div class="tape-list" id="b-tape"></div><div id="b-tfoot" style="flex:0 0 auto;font-size:9.5px;letter-spacing:.06em;padding:3px 8px;border-top:1px solid var(--line);color:var(--dim2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>'}),
+      panel({title:'MERGED TAPE · LAST 60S',src:'okx prints · gate liqs',foot:'<span id="b-tfoot"></span>',inner:'<div class="tape-cov" id="b-tcov"></div><div class="tape-list" id="b-tape"></div>'}),
       panel({title:'MICROSTRUCTURE',src:'computed from the book',inner:'<div class="pad" id="b-stats"></div>'}),
       panel({title:`${sym}-USDT · DEPTH ACROSS VENUES`,src:'okx · gate · bitget',srcShort:'3 venues',
         inner:'<div class="dv-stats" id="b-vst"></div><div class="tbl-scroll" id="b-vtbl" style="flex:1 1 auto;min-height:0"><div class="empty">reading three books…</div></div>'})
@@ -94,16 +94,30 @@ export default {
        different latency, and sorting by arrival would print a fast move out of order.
        A liquidation is only merged for this contract's own symbol; a BTC tape carrying an ETH
        liquidation would put a number at the wrong price and look entirely plausible doing it. */
+    const TAPE_WINDOW_MS=60000;   // a stated window, not a row count: a row count against a
+                                  // time-based event rate shows two seconds of a fast move and can
+                                  // never hold a liquidation that lands sixteen seconds late.
     function renderTape(){
+      const cutoff=Date.now()-TAPE_WINDOW_MS;
+      const printsIn=prints.filter(t=>t.ts>=cutoff).map(t=>({ts:t.ts,venue:'OKX',liq:false,px:t.px,sz:t.sz,notional:t.px*t.sz,side:t.side,count:1}));
+      // collapse runs of consecutive prints at the same price into one row with a count, the way a
+      // real tape does. This is what lets a 60s window fit, and it is also truer than six identical
+      // rows: they are one price being hit six times.
       const rows=[];
-      for(const t of prints) rows.push({ts:t.ts,venue:'OKX',liq:false,px:t.px,sz:t.sz,notional:t.px*t.sz,side:t.side});
-      for(const l of liqs) rows.push({ts:l.ts,venue:'GATE',liq:true,px:l.px,sz:l.qty,notional:l.notional,side:l.side==='long'?'sell':'buy'});
+      for(const r of printsIn){
+        const prev=rows[rows.length-1];
+        if(prev && prev.px===r.px){ prev.sz+=r.sz; prev.notional+=r.notional; prev.count++; }
+        else rows.push(r);
+      }
+      // liquidations are NEVER collapsed or thinned: each is a separate forced exit at its own size
+      for(const l of liqs) if(l.ts>=cutoff)
+        rows.push({ts:l.ts,venue:'GATE',liq:true,px:l.px,sz:l.qty,notional:l.notional,side:l.side==='long'?'sell':'buy',count:1});
       rows.sort((a,b)=>b.ts-a.ts);
       tapeEl.innerHTML=`<div class="book-head"><span>VENUE</span><span>PRICE</span><span>SIZE</span><span>NOTIONAL</span><span>TIME</span></div>`+
-        rows.slice(0,34).map(r=>`<div${r.liq?' class="tape-liq"':''}>`+
+        rows.map(r=>`<div${r.liq?' class="tape-liq"':''}>`+
           `<span class="tape-tag${r.liq?' liq':''}">${r.venue}</span>`+
           `<span class="${r.side==='buy'?'up':'down'}">${fmtPrice(r.px)}</span>`+
-          `<span>${fmtSz(r.sz)}</span>`+
+          `<span>${fmtSz(r.sz)}${r.count>1?' <b class="dim">x'+r.count+'</b>':''}</span>`+
           `<span class="${r.liq?'down':''}">${r.liq?'LIQ ':''}${'$'+fmtCompact(r.notional)}</span>`+
           `<span>${hhmmss(r.ts)}</span></div>`).join('');
       // cut the tape on a row boundary so the panel edge never slices a print
