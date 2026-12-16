@@ -1,9 +1,10 @@
 // KRYPTO SHESHA terminal shell: workspaces, command line, function keys, tape, clocks.
-import { subscribe, get, health, errorOf, healthList } from './core/feeds.js?v=120';
-import { start as startAlerts, addRule as alertAdd, testToasts as alertTest } from './core/alerts.js?v=120';
-import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=120';
-import * as V from './data/venues.js?v=120';
-import { list as watchList } from './core/watchlist.js?v=120';
+import { subscribe, get, health, errorOf, healthList } from './core/feeds.js?v=121';
+import { start as startAlerts, addRule as alertAdd, testToasts as alertTest } from './core/alerts.js?v=121';
+import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=121';
+import * as V from './data/venues.js?v=121';
+import { list as watchList } from './core/watchlist.js?v=121';
+import { ask } from './core/assist.js?v=121';
 
 const SCREENS={
   help:'./screens/help.js', mkt:'./screens/mkt.js', des:'./screens/des.js', gp:'./screens/gp.js',
@@ -394,6 +395,7 @@ function run(raw){
     setMeta(`fired ${fired} test alerts · they go through the same toast path as a real one`);
     return;
   }
+  if(/^ASK\b/i.test(raw||'')){ askOpen(String(raw).replace(/^ask\s*/i,'')); return; }
   if(parsed.alertRule){ const r=alertAdd(parsed.alertRule); setMeta(r?`alert set · ${r.label}`:'could not read that rule'); return; }
   if(parsed.action){ watchModify(parsed.action,parsed.sym); return; }
   const cmd=(raw||'').trim().toUpperCase();
@@ -778,6 +780,48 @@ cmdEl.addEventListener('keydown',e=>{
   if(e.key==='Escape'){ cmdEl.value=''; hideSug(); cmdEl.blur(); }
 });
 
+/* ---------- ASK: plain-English answers from the data on screen ---------- */
+const askEl=document.createElement('div');
+askEl.id='ask'; askEl.hidden=true;
+askEl.innerHTML=`<div class="ask-box">
+  <div class="ask-hd"><span>ASK THE TERMINAL</span><span>answers from the live data on this screen</span></div>
+  <form id="ask-form" autocomplete="off">
+    <input id="ask-in" placeholder="what is BTC doing   ·   top gainers   ·   who pays the most funding   ·   is the market green" spellcheck="false" aria-label="ask a question"/>
+    <button class="go" type="submit">ASK</button>
+  </form>
+  <div id="ask-out"></div>
+  <div class="ask-foot"><span>no model call · nothing leaves this page</span><span id="ask-note"></span><span>ESC CLOSE</span></div>
+</div>`;
+document.body.appendChild(askEl);
+const askIn=askEl.querySelector('#ask-in'), askOut=askEl.querySelector('#ask-out'), askNote=askEl.querySelector('#ask-note');
+function askRender(a){
+  askOut.innerHTML=`<div class="ask-title">${esc(a.title)}</div>`+
+    `<div class="ask-text">${esc(a.text)}</div>`+
+    (a.rows&&a.rows.length?`<div class="ask-rows">${a.rows.map(r=>
+      `<div class="ask-r"><span>${esc(r.k)}</span><b class="${esc(r.cls||'')}">${esc(r.v)}</b></div>`).join('')}</div>`:'');
+  askNote.textContent=a.note||'';
+}
+function askRun(q){
+  const a=ask(q);
+  askRender(a);
+  return a;
+}
+function askOpen(seed){
+  askEl.hidden=false;
+  askIn.value=seed||'';
+  if(seed) askRun(seed); else { askOut.innerHTML=''; askNote.textContent=''; }
+  askIn.focus(); askIn.select();
+}
+function askClose(){ askEl.hidden=true; }
+askEl.querySelector('#ask-form').addEventListener('submit',e=>{
+  e.preventDefault();
+  const q=askIn.value.trim();
+  if(!q) return;
+  askRun(q);
+  askIn.select();
+});
+askEl.addEventListener('mousedown',e=>{ if(e.target===askEl) askClose(); });
+
 /* ---------- universal search: contracts, functions, screens ---------- */
 const palEl=document.createElement('div');
 palEl.id='pal'; palEl.hidden=true;
@@ -882,8 +926,10 @@ document.addEventListener('keydown',e=>{
   if(e.altKey&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){ e.preventDefault(); focusPanel(state.active+(e.key==='ArrowRight'?1:-1)); return; }
   if(e.altKey&&e.key.toLowerCase()==='p'){ e.preventDefault(); document.body.classList.toggle('m-all'); updateMPanels(); setMeta(document.body.classList.contains('m-all')?'all panels':'primary panels only'); return; }
   if(e.altKey&&e.key.toLowerCase()==='l'){ e.preventDefault(); const o=LAYOUTS; setLayout(o[(o.indexOf(state.layout)+1)%o.length]); setMeta(`workspace ${state.layout} panels · alt-L cycles`); return; }
+  if(!askEl.hidden&&e.key==='Escape'){ e.preventDefault(); askClose(); return; }
   if(!palEl.hidden&&e.key==='Escape'){ e.preventDefault(); palClose(); return; }
-  if((e.key==='/'||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'))&&!inField){ e.preventDefault(); palOpen(''); return; }
+  if(((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k')){ e.preventDefault(); askOpen(''); return; }
+  if(e.key==='/'&&!inField){ e.preventDefault(); palOpen(''); return; }
   if(e.key==='Escape'&&!inField){ cmdEl.focus(); return; }
   if(inField) return;
   const active=state.panels[state.active];

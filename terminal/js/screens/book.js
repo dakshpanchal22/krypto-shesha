@@ -1,7 +1,7 @@
-import { subscribe } from '../core/feeds.js?v=120';
-import { panel, kv } from '../ui/components.js?v=120';
-import { fmtPrice, fmtCompact, fmtSz, fmtSpread, cls, esc } from '../core/util.js?v=120';
-import * as V from '../data/venues.js?v=120';
+import { subscribe } from '../core/feeds.js?v=121';
+import { panel, kv } from '../ui/components.js?v=121';
+import { fmtPrice, fmtCompact, fmtSz, fmtSpread, cls, esc } from '../core/util.js?v=121';
+import * as V from '../data/venues.js?v=121';
 
 export default {
   id:'book', title:'ORDER BOOK & TAPE',

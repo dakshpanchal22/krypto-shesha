@@ -68,6 +68,23 @@ a{color:var(--teal);text-decoration:none}
 .sug-foot{display:flex;gap:14px;padding:3px 8px;border-top:1px solid var(--line);font-size:9px;color:var(--dim2);letter-spacing:.14em;position:sticky;bottom:0;background:#0b0f12}
 .sug-more{color:var(--amber);font-weight:600}
 /* universal search palette */
+#ask{position:fixed;inset:0;background:rgba(3,5,6,.78);display:flex;align-items:flex-start;justify-content:center;z-index:210;padding-top:9vh}
+#ask[hidden]{display:none}
+.ask-box{width:min(760px,94vw);background:#0b0f12;border:1px solid var(--line2);box-shadow:0 26px 70px #000d;display:flex;flex-direction:column;max-height:78vh}
+.ask-hd{display:flex;justify-content:space-between;gap:10px;padding:5px 12px;font-size:9px;letter-spacing:.2em;color:var(--dim2);border-bottom:1px solid var(--line)}
+.ask-hd span:first-child{color:var(--amber)}
+#ask-form{display:flex;border-bottom:1px solid var(--line2)}
+#ask-in{flex:1 1 auto;background:#070a0c;border:0;color:var(--text);font-family:inherit;font-size:14px;letter-spacing:.02em;padding:11px 12px;outline:0}
+#ask-in::placeholder{color:#3f4a51;letter-spacing:.01em}
+#ask-form .go{flex:0 0 auto;background:var(--amber);color:#000;border:0;font-family:inherit;font-weight:700;letter-spacing:.14em;font-size:11px;padding:0 18px;cursor:pointer}
+#ask-out{overflow:auto;flex:1 1 auto;min-height:0;padding:12px 12px 14px}
+.ask-title{font-size:9.5px;letter-spacing:.2em;color:var(--amber);margin-bottom:7px}
+.ask-text{font-size:13px;line-height:1.65;color:var(--text);letter-spacing:.01em;margin-bottom:11px}
+.ask-rows{border-top:1px solid var(--line)}
+.ask-r{display:grid;grid-template-columns:150px 1fr;gap:10px;padding:4px 2px;border-bottom:1px solid #12171a;font-size:11.5px}
+.ask-r span{color:var(--dim2);letter-spacing:.09em;text-transform:uppercase;font-size:10px}
+.ask-r b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.ask-foot{display:flex;gap:16px;justify-content:space-between;padding:4px 12px;border-top:1px solid var(--line);font-size:9px;letter-spacing:.13em;color:var(--dim2);background:#080b0d}
 #pal{position:fixed;inset:0;background:rgba(3,5,6,.72);display:flex;align-items:flex-start;justify-content:center;z-index:200;padding-top:11vh}
 #pal[hidden]{display:none}
 .pal-box{width:min(700px,94vw);background:#0b0f12;border:1px solid var(--line2);box-shadow:0 26px 70px #000d;display:flex;flex-direction:column;max-height:70vh}
