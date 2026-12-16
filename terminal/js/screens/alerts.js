@@ -1,7 +1,7 @@
-import { panel } from '../ui/components.js?v=140';
-import { fmtPrice, esc, ago, fmtCompact, hhmmss } from '../core/util.js?v=140';
-import { rules, logEntries, addRule, removeRule, clearLog, ruleState, updateRule, setEnabled, resetRule, ruleShort, ruleText, testRule, parseRule } from '../core/alerts.js?v=140';
-import { subscribe } from '../core/feeds.js?v=140';
+import { panel } from '../ui/components.js?v=141';
+import { fmtPrice, esc, ago, fmtCompact, hhmmss } from '../core/util.js?v=141';
+import { rules, logEntries, addRule, removeRule, clearLog, ruleState, updateRule, setEnabled, resetRule, ruleShort, ruleText, testRule, parseRule } from '../core/alerts.js?v=141';
+import { subscribe } from '../core/feeds.js?v=141';
 
 /* one table drives the builder, the preview and the rule rows */
 const KINDS=[

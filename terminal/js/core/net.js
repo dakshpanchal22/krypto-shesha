@@ -19,7 +19,9 @@ export function getJSON(url,{ttl=5000,timeout=14000,retry=1}={}){
       const ctl=new AbortController();
       const to=setTimeout(()=>ctl.abort(),timeout);
       try{
-        const res=await fetch(url,{signal:ctl.signal,headers:{accept:'application/json,text/plain,*/*'}});
+        // cache:'no-store' matters: without it the browser revalidates its cached copy and OKX takes
+        // 13-14s to answer instead of 2s, which starved every feed and raised the SLOW banner.
+        const res=await fetch(url,{signal:ctl.signal,cache:'no-store',headers:{accept:'application/json,text/plain,*/*'}});
         clearTimeout(to);
         if(!res.ok) throw new Error('HTTP '+res.status);
         const data=await res.json();
