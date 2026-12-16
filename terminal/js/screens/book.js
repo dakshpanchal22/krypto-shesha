@@ -116,10 +116,14 @@ export default {
       const covEl=host.querySelector('#b-tcov');
       if(covEl){
         const both=printErr&&liqErr;
+        // the count matters as much as the rows: a liquidation arrives up to ~16s behind the print
+        // feed, so on trade-time order it slots in below every print since and can sit off screen.
+        // The panel carries the fact whether or not the row is in view.
+        const recent=liqs.filter(l=>l.ts>Date.now()-300000).length;
         covEl.className='tape-cov'+(printErr||liqErr?' bad':'');
         covEl.textContent=both
-          ? 'BOTH FEEDS DOWN · THE ROWS BELOW ARE THE LAST ONES RECEIVED'
-          : (printErr?'OKX PRINTS DOWN':'PRINTS OKX ONLY')+' · '+(liqErr?'GATE LIQUIDATIONS DOWN':'LIQUIDATIONS GATE ONLY')+' · MERGED ON TRADE TIME';
+          ? 'BOTH FEEDS DOWN · ROWS BELOW ARE THE LAST RECEIVED'
+          : (printErr?'OKX PRINTS DOWN':'OKX PRINTS')+' · '+(liqErr?'GATE LIQS DOWN':'GATE LIQS')+' · TRADE-TIME MERGE · '+recent+' GATE LIQ IN 5M';
       }
       // the panel names its sources and the age of each feed
       const srcEl=host.querySelectorAll('.panel')[1]?.querySelector('.src');
