@@ -1,7 +1,7 @@
 // Adapters: every function returns normalized plain objects. All endpoints are public
 // and CORS-enabled, so the terminal talks to exchanges straight from the browser.
-import { getJSON } from '../core/net.js?v=138';
-import { normalizeSymbol } from '../core/util.js?v=138';
+import { getJSON } from '../core/net.js?v=139';
+import { normalizeSymbol } from '../core/util.js?v=139';
 
 const OKX='https://www.okx.com';
 const GATE='https://api.gateio.ws/api/v4';
@@ -18,8 +18,8 @@ const CG='https://api.coingecko.com/api/v3';
    name prefix cannot decide this. */
 export async function okxCategories(){
   const [sp,sw]=await Promise.all([
-    getJSON(OKX+'/api/v5/public/instruments?instType=SPOT',{ttl:3600000}),
-    getJSON(OKX+'/api/v5/public/instruments?instType=SWAP',{ttl:3600000}).catch(()=>({data:[]}))
+    getJSON(OKX+'/api/v5/public/instruments?instType=SPOT',{ttl:3600000,timeout:8000}),
+    getJSON(OKX+'/api/v5/public/instruments?instType=SWAP',{ttl:3600000,timeout:8000}).catch(()=>({data:[]}))
   ]);
   const m=new Map();
   for(const r of [...(sp.data||[]),...(sw.data||[])]){
@@ -33,7 +33,7 @@ export async function okxSpot(){
   // first paint wait on 385KB of tickers and then 1.9MB of instrument lists, which overran the
   // 9s "slow feed" check on a cold load. Both now start together.
   const [d,cats]=await Promise.all([
-    getJSON(OKX+'/api/v5/market/tickers?instType=SPOT',{ttl:5000}),
+    getJSON(OKX+'/api/v5/market/tickers?instType=SPOT',{ttl:5000,timeout:6000}),
     okxCategories().catch(()=>new Map())
   ]);
   const out=[];
@@ -73,7 +73,7 @@ export async function okxTrades(inst,limit=50){
 }
 export async function okxSwaps(){
   const [d,cats]=await Promise.all([
-    getJSON(OKX+'/api/v5/market/tickers?instType=SWAP',{ttl:20000}),
+    getJSON(OKX+'/api/v5/market/tickers?instType=SWAP',{ttl:20000,timeout:6000}),
     okxCategories().catch(()=>new Map())
   ]);
   const out=[];
