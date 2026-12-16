@@ -1,0 +1,57 @@
+// Deploy visibility: what build is actually served, versus what this tab is running.
+//
+// GitHub Pages serves index.html from a CDN cache, so a deploy can be live for minutes while the
+// page in front of you keeps loading the previous build's asset URLs. That is not a caching bug in
+// the terminal, it is how Pages behaves, and the fix cannot be "remember to hard-reload": a trader
+// mid-move will not, and a demo cannot afford to show a stale build to a room.
+//
+// version.json is written by deploy.sh and fetched here with a cache-busting query, which misses
+// the CDN cache and so always reports what is really deployed. If it is newer than the build this
+// page is running, a banner says so. It never reloads on its own: interrupting someone mid-move is
+// worse than one stale panel, so the reload is theirs to press.
+const CHECK_MS = 120000;
+
+function runningBuild(){
+  const s = document.querySelector('script[type="module"][src*="app.js"]');
+  const m = s && /\?v=(\d+)/.exec(s.getAttribute('src') || '');
+  return m ? Number(m[1]) : null;
+}
+
+function banner(text){
+  let el = document.getElementById('build-bar');
+  if (!el) {
+    // a button, not a line of text: the device that matters is a phone, and a phone has no F5.
+    // Tapping the banner is the only instruction that reads the same on every screen.
+    el = document.createElement('button');
+    el.id = 'build-bar';
+    el.type = 'button';
+    el.setAttribute('role', 'button');
+    el.setAttribute('aria-label', 'A newer build is deployed. Activate to load it.');
+    el.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:34px;z-index:9999;' +
+      'background:#1a1206;border:1px solid var(--amber);color:var(--amber);font:11px/1.4 inherit;' +
+      'letter-spacing:.08em;padding:8px 14px;cursor:pointer;white-space:nowrap;' +
+      'font-family:inherit;text-transform:uppercase;border-radius:0';
+    el.addEventListener('click', () => location.reload());
+    document.body.appendChild(el);
+  }
+  el.textContent = text;
+}
+
+async function check(){
+  const mine = runningBuild();
+  if (!mine) return;
+  try{
+    const r = await fetch('../version.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) return;
+    const j = await r.json();
+    const deployed = Number(j.build);
+    if (!Number.isFinite(deployed)) return;
+    if (deployed > mine) banner('BUILD ' + deployed + ' IS DEPLOYED · YOU ARE ON ' + mine + ' · TAP TO LOAD');
+  }catch(e){ /* a missing version.json is not an error worth showing: the terminal still works */ }
+}
+
+export function watch(){
+  check();
+  setInterval(check, CHECK_MS);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+}
