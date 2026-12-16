@@ -69,9 +69,15 @@ export default {
          The keyboard hints are for a desktop and are hidden on a phone, where the header is all the
          room there is. */
       const srcEl=host.querySelector('.panel-hd .src');
-      if(srcEl) srcEl.textContent=(window.innerWidth<760)
-        ? `${syms.length} tracked · ${priceOnly?priceOnly+' price-only':'all on OKX'}`
-        : `${syms.length} tracked · ${live} OKX pair${live===1?'':'s'}${priceOnly?` · ${priceOnly} price-only`:''}`;
+      /* 9px dim grey turned "8" into something that reads as "0" on a phone. The counts are the fact,
+         so on a narrow screen they go up a size and the digits go bold; the words stay quiet. */
+      if(srcEl){
+        const narrow=window.innerWidth<760;
+        srcEl.style.fontSize=narrow?'11px':'';
+        srcEl.innerHTML=narrow
+          ? `<b>${syms.length}</b> tracked · <b>${priceOnly}</b> price-only`
+          : `<b>${syms.length}</b> tracked · <b>${live}</b> OKX pair${live===1?'':'s'}${priceOnly?` · <b>${priceOnly}</b> price-only`:''}`;
+      }
       hEl.innerHTML=`<span class="hide-m"><b class="amber">W</b> on any table row adds or removes it · <b class="amber">ADD SOL</b> / <b class="amber">DEL SOL</b> from the command line · ENTER opens the contract</span>`;
       if(!table) table=makeTable(tblHost,{cols,rows:rs,sortKey:null,empty:'watchlist empty — type ADD BTC',onSelect:r=>ctx.nav('des',{sym:r.sym})});
       else table.setRows(rs);
