@@ -30,10 +30,13 @@ function banner(text){
     // Styling is inline and literal, never a class and never a CSS variable: this banner reports a
     // stale page, so it has to work inside one, and a stale page also loads a stale stylesheet.
     // A rule that never applies looks exactly like a banner that never fires.
-    el.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:34px;z-index:2147483000;' +
-      'background:#1a1206;border:1px solid #ff9f1a;color:#ff9f1a;font:11px/1.4 inherit;' +
-      'letter-spacing:.08em;padding:8px 14px;cursor:pointer;white-space:nowrap;' +
-      'font-family:inherit;text-transform:uppercase;border-radius:0';
+    el.style.cssText = 'position:fixed;left:8px;right:8px;bottom:34px;z-index:2147483000;background:#1a1206;border:1px solid #ff9f1a;color:#ff9f1a;font:11px/1.35 inherit;letter-spacing:.06em;padding:8px 10px;cursor:pointer;white-space:normal;text-align:center;font-family:inherit;text-transform:uppercase;border-radius:0';
+    // Sit above the function-key bar rather than on top of it. At 390 the bar is two rows tall, and a
+    // banner over the keys reads as a broken layout rather than as a warning. left/right also keep it
+    // inside the viewport: the first version was centred with a nowrap label and measured 428px wide
+    // inside a 390px window.
+    const keys=[...document.querySelectorAll('footer,div,section')].filter(e=>/^F1\b/.test((e.textContent||'').trim())&&e.getBoundingClientRect().height<140&&e.getBoundingClientRect().bottom>innerHeight-140).pop();
+    if(keys){ el.style.bottom=(Math.round(innerHeight-keys.getBoundingClientRect().top)+6)+'px'; }
     el.addEventListener('click', () => location.reload());
     document.body.appendChild(el);
   }
