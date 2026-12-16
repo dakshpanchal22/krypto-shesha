@@ -114,9 +114,12 @@ export async function build(onProgress){
         okx:okx.has(S),gate:gate.has(S),bitget:bit.has(S)});
     }
   }
-  /* when a ticker is shared, the market-cap leader has to be first: it is the one a trader means */
+  /* when a ticker is shared, the market-cap leader has to be first: it is the one a trader means.
+     Everything else that shares the ticker is flagged, because a venue lists a TICKER, not a coin:
+     an OKX BTC-USDT pair is bitcoin, and it is not evidence that "batcat" is tradable anywhere. */
   for(const [s,arr] of bySym){
     arr.sort((a,b)=>(a.rank==null?1e9:a.rank)-(b.rank==null?1e9:b.rank));
+    arr.forEach((a,i)=>{ a.shared=arr.length>1; a.leader=i===0; });
     bySym.set(s,arr);
   }
   return {
@@ -133,6 +136,11 @@ export async function build(onProgress){
 
 /* what the terminal can do with one asset, stated as a fact rather than inferred by the reader */
 export function coverage(a){
+  /* a shared ticker that is not the leader cannot claim venue coverage: the pair behind the ticker
+     belongs to the leader, and saying otherwise is how a wrong asset gets charted. */
+  if(a.shared&&!a.leader){
+    return {venues:[],candles:false,book:false,priceOnly:true,shared:true};
+  }
   const depthVenues=[];
   if(a.okx) depthVenues.push('OKX');
   if(a.gate) depthVenues.push('Gate');
