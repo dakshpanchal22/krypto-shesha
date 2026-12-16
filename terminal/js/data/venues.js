@@ -1,7 +1,7 @@
 // Adapters: every function returns normalized plain objects. All endpoints are public
 // and CORS-enabled, so the terminal talks to exchanges straight from the browser.
-import { getJSON } from '../core/net.js?v=139';
-import { normalizeSymbol } from '../core/util.js?v=139';
+import { getJSON } from '../core/net.js?v=140';
+import { normalizeSymbol } from '../core/util.js?v=140';
 
 const OKX='https://www.okx.com';
 const GATE='https://api.gateio.ws/api/v4';
@@ -33,7 +33,7 @@ export async function okxSpot(){
   // first paint wait on 385KB of tickers and then 1.9MB of instrument lists, which overran the
   // 9s "slow feed" check on a cold load. Both now start together.
   const [d,cats]=await Promise.all([
-    getJSON(OKX+'/api/v5/market/tickers?instType=SPOT',{ttl:5000,timeout:6000}),
+    getJSON(OKX+'/api/v5/market/tickers?instType=SPOT',{ttl:5000,timeout:10000}),
     okxCategories().catch(()=>new Map())
   ]);
   const out=[];
@@ -73,7 +73,7 @@ export async function okxTrades(inst,limit=50){
 }
 export async function okxSwaps(){
   const [d,cats]=await Promise.all([
-    getJSON(OKX+'/api/v5/market/tickers?instType=SWAP',{ttl:20000,timeout:6000}),
+    getJSON(OKX+'/api/v5/market/tickers?instType=SWAP',{ttl:20000,timeout:10000}),
     okxCategories().catch(()=>new Map())
   ]);
   const out=[];
