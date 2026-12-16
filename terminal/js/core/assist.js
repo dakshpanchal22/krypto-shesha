@@ -1,8 +1,8 @@
 // ASK: plain-English questions answered from the feeds already loaded on this screen.
 // No model call, no network request, nothing leaves the page. Every number printed here is
 // read from the same live feed object the panels draw from, and the answer names that source.
-import { get, lastUpdate } from './feeds.js?v=121';
-import { fmtPrice, fmtPct, fmtCompact, fmtSpread } from './util.js?v=121';
+import { get, lastUpdate } from './feeds.js?v=122';
+import { fmtPrice, fmtPct, fmtCompact, fmtSpread } from './util.js?v=122';
 
 const NAMES={
   bitcoin:'BTC',btc:'BTC',ethereum:'ETH',ether:'ETH',eth:'ETH',solana:'SOL',sol:'SOL',ripple:'XRP',xrp:'XRP',
@@ -100,7 +100,7 @@ export function ask(question){
     if(!r) return {title:'SPREAD',text:'Name a contract and I will give its spread from the live book quote. Example: "spread on ETH".',rows:[],note:feedNote(['spot']),intent:'spread'};
     return {title:`${r.sym} SPREAD`,
       text:`${r.sym} is bid ${num(r.bid)?fmtPrice(r.bid):'—'} and offered at ${num(r.ask)?fmtPrice(r.ask):'—'}, a spread of ${num(r.bid)&&num(r.ask)?fmtSpread(r.bid,r.ask):'—'} on a last print of ${px(r)}.`,
-      rows:[row('bid',num(r.bid)?fmtPrice(r.bid):'—'),'up'),row('ask',num(r.ask)?fmtPrice(r.ask):'—','down'),
+      rows:[row('bid',num(r.bid)?fmtPrice(r.bid):'—','up'),row('ask',num(r.ask)?fmtPrice(r.ask):'—','down'),
             row('last',px(r)),row('24h',fmtPct(r.chg),r.chg>=0?'up':'down')],
       note:feedNote(['spot']),intent:'spread'};
   }
@@ -110,7 +110,7 @@ export function ask(question){
     const pct=num(r.high)&&num(r.low)&&r.low>0?(r.high/r.low-1)*100:NaN;
     return {title:`${r.sym} 24H RANGE`,
       text:`${r.sym} has traded between ${num(r.low)?fmtPrice(r.low):'—'} and ${num(r.high)?fmtPrice(r.high):'—'} in the last 24 hours, a ${num(pct)?pct.toFixed(2)+'%':'—'} range, and sits ${num(pct)&&num(r.high)&&r.high>r.low?(((r.last-r.low)/(r.high-r.low))*100).toFixed(0):'—'}% of the way up that range.`,
-      rows:[row('high',num(r.high)?fmtPrice(r.high):'—'),'up'),row('last',px(r)),row('low',num(r.low)?fmtPrice(r.low):'—','down'),
+      rows:[row('high',num(r.high)?fmtPrice(r.high):'—','up'),row('last',px(r)),row('low',num(r.low)?fmtPrice(r.low):'—','down'),
             row('range',num(pct)?pct.toFixed(2)+'%':'—')],
       note:feedNote(['spot']),intent:'range'};
   }
