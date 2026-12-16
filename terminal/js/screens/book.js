@@ -204,6 +204,19 @@ export default {
       const askCum=asks.map(r=>{ ca+=r.sz*r.px; return ca; });
       const bidCum=bids.map(r=>{ cb+=r.sz*r.px; return cb; });
       const maxCum=Math.max(ca,cb)||1;
+      /* TWO INVARIANTS, because one alone cannot tell you which bug you have. Order: asks must
+         ascend away from the open and bids must descend, in the order the venue returns them.
+         CUM: notional accumulates away from the mid, so it must never fall on that walk. A sort
+         failure with sound accumulation means the labels are right and the rows are shuffled;
+         sound order with a CUM failure means the accumulation is wrong; both failing means it is
+         accumulating over the wrong sequence. Marking the ladder keeps the failure visible: a
+         guard that silently absorbs is worse than no guard. */
+      const breaks=[];
+      for(let i=1;i<asks.length;i++) if(!(asks[i].px>asks[i-1].px)) breaks.push('ask price not ascending at row '+(i+1)+' ('+fmtPrice(asks[i-1].px)+' then '+fmtPrice(asks[i].px)+')');
+      for(let i=1;i<bids.length;i++) if(!(bids[i].px<bids[i-1].px)) breaks.push('bid price not descending at row '+(i+1)+' ('+fmtPrice(bids[i-1].px)+' then '+fmtPrice(bids[i].px)+')');
+      for(let i=1;i<askCum.length;i++) if(askCum[i]<askCum[i-1]-0.005) breaks.push('ask CUM fell at row '+(i+1)+' ($'+cum3(askCum[i-1])+' then $'+cum3(askCum[i])+')');
+      for(let i=1;i<bidCum.length;i++) if(bidCum[i]<bidCum[i-1]-0.005) breaks.push('bid CUM fell at row '+(i+1)+' ($'+cum3(bidCum[i-1])+' then $'+cum3(bidCum[i])+')');
+      if(breaks.length) console.warn('LADDER GUARD',breaks);
       const row=(px,sz,cum,max,side)=>`<div class="book-row ${side}"><span class="depth" style="width:${Math.min(100,cum/max*100).toFixed(1)}%"></span>`+
         `<span class="${side==='bid'?'up':'down'}">${fmtPrice(px)}</span><span>${sz6(sz)}</span><span>$${cum3(cum)}</span></div>`;
       const askRows=asks.map((r,i)=>row(r.px,r.sz,askCum[i],maxCum,'ask')).reverse().join('');
@@ -211,7 +224,8 @@ export default {
       /* CUM is cumulative notional in USDT, not a size: it runs away from the mid, and the dollar
          sign travels with the number rather than living in a header the eye skips, because 127K
          beside a BTC size column reads as 127,000 BTC. */
-      bookEl.innerHTML=`<div class="book-head"><span>PRICE</span><span>SIZE</span><span>CUM $</span></div>
+      const guardLine=breaks.length?'<div style="color:#ff4d4d;font-size:10px;line-height:1.3;letter-spacing:.05em;padding:2px 6px;text-transform:uppercase">LADDER GUARD · '+breaks.length+' BREAK'+(breaks.length>1?'S':'')+' · '+esc(breaks[0])+'</div>':'';
+      bookEl.innerHTML=`<div class="book-head"><span>PRICE</span><span>SIZE</span><span>CUM $</span></div>${guardLine}
         <div class="book-asks">${askRows}</div>
         <div class="book-mid"><span class="amber">${fmtPrice(mid)}</span><span class="hint">spread ${fmtSpread(bestBid,bestAsk)}</span></div>
         <div class="book-bids">${bidRows}</div>`;
