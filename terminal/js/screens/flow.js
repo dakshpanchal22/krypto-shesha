@@ -1,7 +1,7 @@
-import { subscribe } from '../core/feeds.js?v=131';
-import { panel, tile, kv } from '../ui/components.js?v=131';
-import { fmtPrice, fmtCompact, cls, esc, hhmmss } from '../core/util.js?v=131';
-import * as V from '../data/venues.js?v=131';
+import { subscribe } from '../core/feeds.js?v=132';
+import { panel, tile, kv } from '../ui/components.js?v=132';
+import { fmtPrice, fmtCompact, cls, esc, hhmmss } from '../core/util.js?v=132';
+import * as V from '../data/venues.js?v=132';
 
 const BUCKETS=26;
 
@@ -61,7 +61,7 @@ export default {
           <td class="num" style="color:var(--dim)">${fmtPrice(r.px)}</td>
           <td style="width:26%"><div class="bar" style="height:9px"><i style="left:auto;right:50%;width:${(r.sell/max*50).toFixed(1)}%;background:var(--down)"></i></div></td>
           <td class="num down" style="width:13%">${r.sell?'$'+fmtCompact(r.sell):''}</td>
-          <td class="num ${cls(d)}" style="width:14%;font-weight:${imb?700:400}">${d>0?'+':''}$${fmtCompact(Math.abs(d))}</td>
+          <td class="num ${cls(d)}" style="width:14%;font-weight:${imb?700:400}">${d>0?'+':d<0?'-':''}$${fmtCompact(Math.abs(d))}</td>
           <td class="num up" style="width:13%">${r.buy?'$'+fmtCompact(r.buy):''}</td>
           <td style="width:26%"><div class="bar" style="height:9px"><i style="width:${(r.buy/max*50).toFixed(1)}%;background:var(--up)"></i></div></td></tr>`;
       }).join('');
