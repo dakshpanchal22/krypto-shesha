@@ -3,6 +3,7 @@ import { panel, kv } from '../ui/components.js?v=144';
 import { createChart } from '../ui/chart.js?v=144';
 import { fmtPrice, fmtPct, fmtCompact, cls, esc, pctChange } from '../core/util.js?v=144';
 import * as V from '../data/venues.js?v=144';
+import { support, priceOnlyHtml } from '../core/coverage.js?v=155';
 
 /* one honest line: which venue, what it said, and that we are trying again.
    Built from the error object itself so this panel works whichever build of the fetch layer is cached. */
@@ -39,9 +40,17 @@ export default {
         <span class="hint kb" style="margin-left:10px">SPACE or [ ] cycles timeframe · ← → walk the bars · ESC leaves the cursor</span></div>`;
       tfHost.querySelectorAll('button').forEach(b=>b.onclick=()=>{ tf=b.dataset.tf; paintTf(); load(); });
     }
-    let retryT=null, fails=0, broken=false;
+    let retryT=null, fails=0, broken=false, priceOnly=false;
+    /* one shared rule for every panel that draws market structure: no venue pair, no chart. */
+    support(sym).then(c=>{
+      if(c.canChart||!c.known) return;
+      priceOnly=true; clearTimeout(retryT);
+      host.innerHTML=priceOnlyHtml(sym,c);
+      ctx.meta(`${sym} · no OKX pair · price only`);
+    }).catch(()=>{});
     async function load(){
       clearTimeout(retryT);
+      if(priceOnly) return;
       try{
         candles=await V.okxCandles(inst,tf,300);
         if(broken){ /* the error line replaced the canvas, so build the chart again before drawing */
