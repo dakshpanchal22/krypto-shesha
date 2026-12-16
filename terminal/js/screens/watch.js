@@ -74,6 +74,10 @@ export default {
       if(srcEl){
         const narrow=window.innerWidth<760;
         srcEl.style.fontSize=narrow?'11px':'';
+        /* at 11px the count needs the room the 46% cap gives it; the title ellipsises instead,
+           because a truncated count is a wrong count while a truncated title is still a title */
+        srcEl.style.flex=narrow?'1 1 auto':'';
+        srcEl.style.maxWidth=narrow?'none':'';
         srcEl.innerHTML=narrow
           ? `<b>${syms.length}</b> tracked · <b>${priceOnly}</b> price-only`
           : `<b>${syms.length}</b> tracked · <b>${live}</b> OKX pair${live===1?'':'s'}${priceOnly?` · <b>${priceOnly}</b> price-only`:''}`;
