@@ -65,8 +65,12 @@ export default {
       const rs=rows(), syms=watchList();
       const live=rs.filter(r=>r.live).length;
       const priceOnly=rs.length-live;
-      hEl.innerHTML=`${syms.length} tracked · ${live} with an OKX pair${priceOnly?` · <span class="flat">${priceOnly} price-only</span>`:''} · `+
-        `<b class="amber">W</b> on any table row adds or removes it · <b class="amber">ADD SOL</b> / <b class="amber">DEL SOL</b> from the command line · ENTER opens the contract`;
+      /* the count is the fact, so it goes in the panel header where it cannot collide with anything.
+         The keyboard hints are for a desktop and are hidden on a phone, where the header is all the
+         room there is. */
+      const srcEl=host.querySelector('.panel-hd .src');
+      if(srcEl) srcEl.textContent=`${syms.length} tracked · ${live} OKX pair${live===1?'':'s'}${priceOnly?` · ${priceOnly} price-only`:''}`;
+      hEl.innerHTML=`<span class="hide-m"><b class="amber">W</b> on any table row adds or removes it · <b class="amber">ADD SOL</b> / <b class="amber">DEL SOL</b> from the command line · ENTER opens the contract</span>`;
       if(!table) table=makeTable(tblHost,{cols,rows:rs,sortKey:null,empty:'watchlist empty — type ADD BTC',onSelect:r=>ctx.nav('des',{sym:r.sym})});
       else table.setRows(rs);
       ctx.meta(`${syms.length} tracked · ${live} with venue data${priceOnly?` · ${priceOnly} price-only`:''}`);
