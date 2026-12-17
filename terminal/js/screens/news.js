@@ -10,7 +10,7 @@ export default {
     host.style.gridTemplateAreas='"list detail"';
     host.innerHTML=[
       panel({title:'HEADLINES · COINTELEGRAPH · COINDESK · DECRYPT',src:'rss',inner:'<div id="n-list"><div class="empty">loading wires…</div></div>'}),
-      panel({title:'STORY',src:'',inner:'<div class="pad" id="n-detail"><div class="empty">Select a headline.</div></div>'})
+      panel({title:'STORY · AS THE WIRE CARRIES IT',src:'rss content',inner:'<div class="pad" id="n-detail"><div class="empty">Select a headline.</div></div>'})
     ].join('');
     host.querySelectorAll('.panel').forEach((p,i)=>{ p.classList.add([0].includes(i)?'p-main':'p-extra'); p.style.gridArea=['list','detail'][i]; });
     const list=host.querySelector('#n-list'), detail=host.querySelector('#n-detail');
@@ -28,7 +28,9 @@ export default {
       detail.innerHTML=`<div class="news-src">${esc(it.src)}</div>
         <div style="font-size:14px;line-height:1.4;margin:6px 0 8px">${esc(it.title)}</div>
         <div class="hint" style="margin-bottom:10px">${new Date(it.ts).toLocaleString('en-GB')} · ${ago(it.ts)} ago</div>
-        <div style="font-size:11.5px;line-height:1.7;color:#b9c2c8">${esc(it.desc||'No summary in the feed.')}</div>
+        <div class="hint" style="margin-bottom:6px">WIRE TEXT · ${(it.bodyChars||0).toLocaleString('en-GB')} CHARS</div>
+        <div style="font-size:11.5px;line-height:1.7;color:#b9c2c8;white-space:pre-wrap">${esc(it.body||it.desc||'The feed carried no text for this item.')}</div>
+        ${(it.bodyChars||0)<600?'<div class="hint" style="margin-top:8px">The wire carried a summary, not the article. The rest is at the source.</div>':''}
         <div style="margin-top:14px"><a href="${esc(it.link)}" target="_blank" rel="noopener">OPEN FULL STORY →</a></div>`;
     }
     function paint(){
