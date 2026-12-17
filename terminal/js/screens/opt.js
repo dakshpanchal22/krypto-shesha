@@ -60,26 +60,34 @@ export default {
       const byStrike=new Map();
       for(const r of rows){ byStrike.set(r.strike,(byStrike.get(r.strike)||0)+r.oi); }
       const ranked=[...byStrike.entries()].sort((a,b)=>b[1]-a[1]);
-      // Fill the panel with real strikes rather than an arbitrary cut: render the caption and header, measure them,
-      // then show as many of the ranked strikes as actually fit. No scroll, no empty block, nothing invented.
-      strikes.innerHTML=`<div class="hint" id="o-cover" style="padding:7px 9px 5px"></div>
+      // Fill the panel with real strikes rather than an arbitrary cut: measure the caption and header, show as many of the
+      // ranked strikes as fit, then drop rows until the table no longer scrolls. No gap, no scroll, nothing invented.
+      strikes.innerHTML=`<div class="hint" id="o-cover" style="padding:7px 9px 5px">&nbsp;</div>
         <table><thead><tr><th>Strike</th><th>vs index</th><th>OI</th><th style="width:34%"></th></tr></thead><tbody id="o-sb"></tbody></table>`;
-      const tb=strikes.querySelector('#o-sb');
-      tb.innerHTML='<tr><td class="num">probe</td><td></td><td></td><td></td></tr>';
-      const rowH=tb.querySelector('tr').getBoundingClientRect().height||22;
-      const headH=strikes.querySelector('thead').getBoundingClientRect().height||17;
-      const fit=Math.max(6,Math.floor(((strikes.clientHeight||440)-headH)/rowH));
-      const shown=ranked.slice(0,Math.min(fit,ranked.length)).sort((a,b)=>b[0]-a[0]);
-      const shownOi=shown.reduce((s,e)=>s+e[1],0);
-      const share=totalOi>0?shownOi/totalOi*100:0;
+      const tb=strikes.querySelector('#o-sb'), cov=strikes.querySelector('#o-cover');
       const peak=ranked.length?ranked[0][1]:1;
-      tb.innerHTML=shown.map(([k,oi])=>{
+      const paint=(list)=>{
+        tb.innerHTML=list.map(([k,oi])=>{
           const dist=(k/index-1)*100;
           return `<tr><td class="num">${fmtPrice(k)}</td><td class="num ${cls(dist)}">${dist.toFixed(1)}%</td>
             <td class="num">${fmtCompact(oi)}</td>
             <td style="width:34%"><div class="bar"><i style="width:${Math.min(100,oi/peak*100).toFixed(0)}%"></i></div></td></tr>`;
         }).join('');
-      strikes.querySelector('#o-cover').textContent=`${shown.length} of ${ranked.length} strikes · carrying ${share.toFixed(1)}% of all open interest · ranked by OI, listed by strike`;
+        const oi=list.reduce((s,e)=>s+e[1],0);
+        const sh=totalOi>0?oi/totalOi*100:0;
+        cov.textContent=`${list.length} of ${ranked.length} strikes · carrying ${sh.toFixed(1)}% of all open interest · ranked by OI, listed by strike`;
+      };
+      tb.innerHTML='<tr><td class="num">probe</td><td></td><td></td><td></td></tr>';
+      const rowH=tb.querySelector('tr').getBoundingClientRect().height||22;
+      const headH=strikes.querySelector('thead').getBoundingClientRect().height||17;
+      const fit=Math.max(6,Math.floor(((strikes.clientHeight||440)-headH)/rowH));
+      let list=ranked.slice(0,Math.min(fit,ranked.length)).sort((x,y)=>y[0]-x[0]);
+      paint(list);
+      let guard=0;
+      while(list.length>6&&strikes.scrollHeight>strikes.clientHeight+1&&guard++<60){
+        list=list.slice(0,-1);
+        paint(list);
+      }
       ctx.meta(`${cur} options · ${rows.length} instruments · index $${fmtPrice(index)}`);
     }).catch(e=>{ head.innerHTML='<div class="empty err">deribit options unavailable</div>'; });
     ctx.meta(`${cur} options · deribit`);
