@@ -106,7 +106,7 @@ export default {
       const usdQ=venBooks.filter(b=>b.venue==='Coinbase'||b.venue==='Kraken').map(b=>b.venue);
       ven.innerHTML=`<table><thead><tr><th style="text-align:left">Venue</th><th>Last</th><th>24h</th><th>$10K buy</th><th>\u0394 OKX bp</th></tr></thead>
         <tbody>${body}</tbody></table>
-        <div class="hint" style="padding:7px 9px">${isFinite(ref)?'OKX mid '+fmtPrice(ref)+' \u00b7 ':''}buying $10K walks each venue's visible book, so a thin venue shows what it would really charge, not its best print. Fees and transfer cost are not included.${thin?' <span class="flat">*</span> the book filled only part of $10K.':''}${usdQ.length?' '+usdQ.join(' and ')+' quote USD, not USDT, so part of that gap is the USD/USDT difference rather than a cheaper book.':''}</div>`;
+        <div class="hint" style="padding:7px 9px">${isFinite(ref)?'OKX mid '+fmtPrice(ref)+' \u00b7 ':''}$10K walks each book; fees and transfer cost not included.${thin?' <span class="flat">*</span> book filled only part of $10K.':''}${usdQ.length?' '+usdQ.join(' and ')+' quote USD, not USDT: part of that gap is the currency, not the book.':''}</div>`;
     };
     const pullVenues=async()=>{
       const [tk,bk]=await Promise.all([V.venuesFor(sym).catch(()=>[]),V.venueBooks(sym).catch(()=>[])]);
