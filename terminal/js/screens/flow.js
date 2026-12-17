@@ -1,4 +1,4 @@
-import { subscribe } from '../core/feeds.js?v=144';
+import { subscribe } from '../core/feeds.js?v=200';
 import { panel, tile, kv } from '../ui/components.js?v=144';
 import { fmtPrice, fmtCompact, cls, esc, hhmmss } from '../core/util.js?v=144';
 import * as V from '../data/venues.js?v=193';
