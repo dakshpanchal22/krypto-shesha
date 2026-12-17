@@ -211,6 +211,42 @@ export async function venueBooks(sym){
   return res.filter(Boolean);
 }
 
+/* ---------- aggressive flow per venue: who was the taker ----------
+   Each venue reports the taker side of every print, so "buy" means a market buy lifted an offer and
+   "sell" means a market sell hit a bid. That is the only side a tape can prove. Shapes differ per
+   venue, so everything is normalised to {px, sz, side, ts} here and nothing downstream has to know
+   which exchange it came from. A venue that fails returns null, never an empty list: "no answer" and
+   "no trades" are different facts and the panel prints them differently. */
+export async function venueTrades(sym, limit=100){
+  const pair=sym+'_USDT', up=sym+'USDT', cb=sym+'-USD', kr=(KRAKEN_ALIAS[sym]||sym)+'USD';
+  const keep=rows=>{
+    const out=[];
+    for(const r of rows||[]){
+      if(r&&r.px>0&&r.sz>0&&(r.side==='buy'||r.side==='sell')&&r.ts>0) out.push(r);
+    }
+    return out;
+  };
+  const one=async(venue,fn)=>{
+    try{ const rows=keep(await fn()); return rows.length?{venue,trades:rows}:null; }catch(e){ return null; }
+  };
+  const res=await Promise.all([
+    one('Gate',async()=>{
+      const d=await getJSON(`${GATE}/spot/trades?currency_pair=${pair}&limit=${limit}`,{ttl:4000});
+      return (Array.isArray(d)?d:[]).map(r=>({px:+r.price,sz:+r.amount,side:r.side,ts:Math.round(+r.create_time_ms||+r.create_time*1000)}));
+    }),
+    one('Coinbase',async()=>{
+      const d=await getJSON(`${COINBASE}/products/${cb}/trades?limit=${limit}`,{ttl:4000});
+      return (Array.isArray(d)?d:[]).map(r=>({px:+r.price,sz:+r.size,side:r.side,ts:Date.parse(r.time)||0}));
+    }),
+    one('Kraken',async()=>{
+      const d=await getJSON(`${KRAKEN}/Trades?pair=${kr}&count=${limit}`,{ttl:4000});
+      const r=d&&d.result?Object.values(d.result)[0]:null;
+      return (Array.isArray(r)?r:[]).map(x=>({px:+x[0],sz:+x[1],side:x[3]==='b'?'buy':'sell',ts:Math.round(+x[2]*1000)}));
+    })
+  ]);
+  return res.filter(Boolean);
+}
+
 export async function gateMultipliers(){
   const d=await getJSON(`${GATE}/futures/usdt/contracts`,{ttl:3600000});
   const m={};
