@@ -1,4 +1,4 @@
-import { subscribe } from '../core/feeds.js?v=200';
+import { subscribe } from '../core/feeds.js?v=202';
 import { panel, tile, makeTable } from '../ui/components.js?v=144';
 import { fmtCompact, esc } from '../core/util.js?v=144';
 
