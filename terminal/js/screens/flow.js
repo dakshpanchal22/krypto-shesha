@@ -108,7 +108,7 @@ export default {
           ${bars}
           <polyline points="${cumPts}" fill="none" stroke="${last>=0?'#d9f5e6':'#ffd0d5'}" stroke-width="1.4" opacity="0.9"/>
         </svg>
-        <div class="hint" style="margin-top:4px">${BUCKET_MS/1000}s buckets over the last ${spanS}s · bars are aggressive buy above the line and sell below it, the pale line is the running delta</div>
+        <div class="hint" style="margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="aggressive buy above the axis, aggressive sell below it, pale line is the running delta">${BUCKET_MS/1000}s buckets · last ${spanS}s · buy above, sell below, pale line = running delta</div>
         ${kv([['Prints read',String(trades.length)],['Largest print','$'+fmtCompact(Math.max(...trades.map(t=>t.sz*t.px)))]])}`;
     }
     /* Four tapes, side by side and deliberately not summed. A move can be local to one venue's book,
