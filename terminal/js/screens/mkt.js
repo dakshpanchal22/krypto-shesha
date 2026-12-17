@@ -1,7 +1,7 @@
 import { subscribe, get } from '../core/feeds.js?v=202';
 import { panel, tile, makeTable } from '../ui/components.js?v=144';
 import { fmtPrice, fmtPct, cls, fmtCompact, esc } from '../core/util.js?v=144';
-import * as V from '../data/venues.js?v=211';
+import * as V from '../data/venues.js?v=213';
 
 /* one honest line: which venue, what it said, and that we are trying again.
    Built from the error object itself so this panel works whichever build of the fetch layer is cached. */

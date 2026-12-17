@@ -1,7 +1,7 @@
 import { subscribe, get } from '../core/feeds.js?v=202';
 import { panel, tile, makeTable } from '../ui/components.js?v=144';
 import { createSeries } from '../ui/series.js?v=144';
-import { okxFundingHistory, okxCandles } from '../data/venues.js?v=211';
+import { okxFundingHistory, okxCandles, okxOiHistory } from '../data/venues.js?v=213';
 import { getJSON } from '../core/net.js?v=144';
 import { fmtPrice, fmtPct, fmtCompact, cls, esc } from '../core/util.js?v=144';
 
@@ -84,7 +84,7 @@ export default {
     let sym=(ctx.params.sym||'BTC').toUpperCase();
     host.style.gridTemplateColumns='1.2fr 1fr';
     host.style.gridTemplateRows='1fr 1fr 0.9fr';
-    host.style.gridTemplateAreas='"tbl fnd" "corr bas" "ven ven"';
+    host.style.gridTemplateAreas='"tbl fnd" "corr bas" "ven oi"';
     host.innerHTML=[
       panel({title:'USDT PERPETUALS · FUNDING · OPEN INTEREST',src:'okx · bitget',srcShort:'',inner:'<div class="tbl-scroll" id="dv-tbl"><div class="empty">loading perps…</div></div>'}),
       panel({cls:'dv-panel',title:`${sym} FUNDING HISTORY · PRINTS`,src:'okx funding-rate-history',srcShort:'OKX funding',
@@ -94,19 +94,23 @@ export default {
       panel({cls:'dv-panel',title:`${sym} BASIS · PERP vs SPOT`,src:'okx 1h candles',srcShort:'OKX 1h',
         inner:'<div class="dv-stats" id="dv-bst"></div><div class="dv-chart" id="dv-bch"></div>'}),
       panel({cls:'dv-panel',title:`${sym} FUNDING ACROSS VENUES · CARRY`,src:'okx · gate · bitget',srcShort:'3 venues',
-        inner:'<div class="dv-stats" id="dv-vst"></div><div class="tbl-scroll" id="dv-vtbl" style="flex:1 1 auto;min-height:0"><div class="empty">reading three venues…</div></div>'})
+        inner:'<div class="dv-stats" id="dv-vst"></div><div class="tbl-scroll" id="dv-vtbl" style="flex:1 1 auto;min-height:0"><div class="empty">reading three venues…</div></div>'}),
+      panel({cls:'dv-panel',title:`OKX ${sym} OPEN INTEREST · ALL CONTRACTS · 48H`,src:'okx statistics, hourly',srcShort:'OKX hourly',
+        inner:'<div class="dv-stats" id="dv-ost"></div><div class="dv-chart" id="dv-och"></div><div class="hint" id="dv-onote" style="padding:2px 10px 6px"></div>'})
     ].join('');
     const ps=[...host.querySelectorAll('.panel')];
-    ['tbl','fnd','corr','bas','ven'].forEach((a,i)=>ps[i].style.gridArea=a);
-    ps[0].classList.add('p-main'); ps[1].classList.add('p-main'); ps[2].classList.add('p-extra'); ps[3].classList.add('p-extra'); ps[4].classList.add('p-extra');
+    ['tbl','fnd','corr','bas','ven','oi'].forEach((a,i)=>ps[i].style.gridArea=a);
+    ps[0].classList.add('p-main'); ps[1].classList.add('p-main'); ps[2].classList.add('p-extra'); ps[3].classList.add('p-extra'); ps[4].classList.add('p-extra'); ps[5].classList.add('p-extra');
 
     const tblHost=host.querySelector('#dv-tbl');
     const fSt=host.querySelector('#dv-fst'), cSt=host.querySelector('#dv-cst'), bSt=host.querySelector('#dv-bst');
     const corrHost=host.querySelector('#dv-corr');
     const vSt=host.querySelector('#dv-vst'), vHost=host.querySelector('#dv-vtbl');
+    const oSt=host.querySelector('#dv-ost'), oNote=host.querySelector('#dv-onote');
     const pct3=v=>{const t=v.toFixed(3);return (t==='-0.000'?'0.000':t)+'%';};
     const fCh=createSeries(host.querySelector('#dv-fch'),{type:'bar',fmtY:pct3});
     const bCh=createSeries(host.querySelector('#dv-bch'),{type:'line',color:'#ff9f1a',fmtY:pct3});
+    const oCh=createSeries(host.querySelector('#dv-och'),{type:'line',color:'#8ab4ff',fmtY:v=>'$'+fmtCompact(v)});
     let table, corrMat=null, token=0, vToken=0;
     const timers=[];
 
@@ -209,6 +213,30 @@ export default {
         <br/><span class="dim">bp = rate × 10 000 · compared at 8h: rate × 10 000 × 8 / interval. The intervals differ by venue, so the % per settlement column is not comparable across venues; the bp / 8h column is.</span></div>`;
     }
 
+    /* ---- open interest over time ----
+       One source for every number in this panel: the statistics series supplies the line, the level,
+       the change and the timestamp, so the panel cannot contradict itself. It is labelled "all
+       contracts" because OKX's series pools USDT-margined and coin-margined BTC while the table's
+       Open interest column above is the USDT swap alone. */
+    async function loadOi(){
+      const ccy=sym;
+      try{
+        const rows=await okxOiHistory(ccy,'1H',48);
+        if(ccy!==sym||!rows.length){ if(!rows.length) oSt.innerHTML=stat('open interest','unavailable'); return; }
+        const first=rows[0], last=rows[rows.length-1];
+        const chg=last.oi-first.oi, pct=first.oi>0?chg/first.oi*100:NaN;
+        const hi=Math.max(...rows.map(r=>r.oi)), lo=Math.min(...rows.map(r=>r.oi));
+        oCh.setData(rows.map(r=>({t:r.t,v:r.oi})));
+        oSt.innerHTML=stat('now','$'+fmtCompact(last.oi))+
+          stat(`${rows.length}h change`,(chg>=0?'+':'-')+'$'+fmtCompact(Math.abs(chg)),cls(chg))+
+          stat('change %',isFinite(pct)?(pct>=0?'+':'')+pct.toFixed(2)+'%':'—',cls(pct))+
+          stat('high','$'+fmtCompact(hi))+
+          stat('low','$'+fmtCompact(lo));
+        const asOf=new Date(last.t);
+        oNote.textContent=`Hourly OKX statistics, last bucket ${asOf.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})} · all OKX ${ccy} contracts together (USDT- and coin-margined), so this is not the USDT-swap column above`;
+      }catch(e){ oSt.innerHTML=stat('open interest','unavailable'); oNote.textContent=''; }
+    }
+
     /* ---- funding history ---- */
     async function loadFunding(){
       const my=token;
@@ -297,20 +325,21 @@ export default {
       ps2[1].querySelector('.panel-hd span').textContent=`${sym} FUNDING HISTORY · PRINTS`;
       ps2[3].querySelector('.panel-hd span').textContent=`${sym} BASIS · PERP vs SPOT`;
       ps2[4].querySelector('.panel-hd span').textContent=`${sym} FUNDING ACROSS VENUES · CARRY`;
-      fSt.innerHTML=stat('loading','…'); bSt.innerHTML=stat('loading','…'); vSt.innerHTML=stat('loading','…');
+      ps2[5].querySelector('.panel-hd span').textContent=`OKX ${sym} OPEN INTEREST · ALL CONTRACTS · 48H`;
+      fSt.innerHTML=stat('loading','…'); bSt.innerHTML=stat('loading','…'); vSt.innerHTML=stat('loading','…'); oSt.innerHTML=stat('loading','…');
       vHost.innerHTML='<div class="empty">reading three venues…</div>';
-      loadFunding(); loadBasis(); loadVenues();
+      loadFunding(); loadBasis(); loadVenues(); loadOi();
       ctx.meta(`${sym} funding + basis history · click a contract to switch`);
     }
 
     const offs=[subscribe('swaps',buildTable),subscribe('spot',buildTable),subscribe('funding',buildTable),subscribe('oi',buildTable)];
-    buildTable(); loadFunding(); loadBasis(); loadCorr(); loadVenues();
-    timers.push(setInterval(loadFunding,300000), setInterval(loadBasis,120000), setInterval(loadCorr,300000), setInterval(loadVenues,120000));
+    buildTable(); loadFunding(); loadBasis(); loadCorr(); loadVenues(); loadOi();
+    timers.push(setInterval(loadFunding,300000), setInterval(loadBasis,120000), setInterval(loadCorr,300000), setInterval(loadVenues,120000), setInterval(loadOi,300000));
     return {
       destroy(){
         offs.forEach(f=>f());
         timers.forEach(t=>clearInterval(t));
-        fCh.destroy(); bCh.destroy();
+        fCh.destroy(); bCh.destroy(); oCh.destroy();
       }
     };
   }
