@@ -1,5 +1,5 @@
 import { panel, makeTable } from '../ui/components.js?v=144';
-import { get, lastUpdate } from '../core/feeds.js?v=144';
+import { get, lastUpdate } from '../core/feeds.js?v=200';
 import { fmtPrice, fmtPct, fmtCompact, cls, esc } from '../core/util.js?v=144';
 import { build, search, top, coverage } from '../core/registry.js?v=157';
 
