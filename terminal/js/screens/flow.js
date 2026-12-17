@@ -117,12 +117,12 @@ export default {
           <td class="num" style="color:var(--dim)">${isFinite(st.ageS)?st.ageS+'s':'\u2014'}</td></tr>`;
       }).join('');
       vEl.innerHTML=`<table><thead><tr><th style="text-align:left">Venue</th><th>Prints</th><th>Buy %</th><th>Δ</th><th>Newest</th></tr></thead><tbody>${body}</tbody></table>
-        <div class="hint" style="padding:6px 9px">Taker side per venue over its last 100 prints. Not summed: the feeds arrive with different lags, so one blended delta would date every print to the slowest of them. Coinbase and Kraken quote USD, not USDT.</div>`;
+        <div class="hint" style="padding:6px 9px">Taker side over each venue's last 500 prints, the same window as the delta above, so the OKX row and the Delta tile measure the same thing. Not summed: the feeds arrive with different lags, so one blended delta would date every print to the slowest of them. Coinbase and Kraken quote USD, not USDT.</div>`;
     }
     async function pullVenues(){
       if(priceOnly) return;
       try{
-        const got=await V.venueTrades(sym,100);
+        const got=await V.venueTrades(sym,500);
         if(!got.length){ venueErr='no venue answered'; paintVenues(); return; }
         venueErr='';
         for(const g of got) venueFlow.set(g.venue,g);
