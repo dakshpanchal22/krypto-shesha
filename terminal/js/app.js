@@ -12,7 +12,7 @@ import { watch as watchBuild } from './core/build.js?v=183';
 
 const SCREENS={
   help:'./screens/help.js', mkt:'./screens/mkt.js', des:'./screens/des.js', gp:'./screens/gp.js',
-  book:'./screens/book.js?v=192', deriv:'./screens/deriv.js', opt:'./screens/opt.js', news:'./screens/news.js',
+  book:'./screens/book.js?v=199', deriv:'./screens/deriv.js', opt:'./screens/opt.js', news:'./screens/news.js',
   scrn:'./screens/scrn.js', watch:'./screens/watch.js?v=165', defi:'./screens/defi.js', macro:'./screens/macro.js',
   flow:'./screens/flow.js?v=168', alerts:'./screens/alerts.js', comp:'./screens/comp.js', status:'./screens/status.js',
   reg:'./screens/reg.js'
@@ -654,12 +654,12 @@ function paintWarn(){
   if(stamps.length){
     const age=Date.now()-Math.min(...stamps);
     const say=age<60000?Math.round(age/1000)+'S':(age<3600000?Math.round(age/60000)+'M':Math.round(age/3600000)+'H');
-    parts.push(`SAVED DATA · ${say} OLD`);
+    parts.push(`SAVED DATA · ${say}`);
   }
-  if(bad.length) parts.push(`${bad.join(' + ')} NOT ANSWERING — RETRYING`);
+  if(bad.length) parts.push(`${bad.join(' + ')} NOT ANSWERING`);
   if(slow.length) parts.push(`${slow.join(' + ')} SLOW — WAITING ON DATA`);
   warnEl.hidden=!parts.length;
-  if(parts.length) warnEl.textContent=parts.join(' · ')+' · PANELS THAT NEED IT STAY EMPTY.';
+  if(parts.length) warnEl.textContent=parts.join(' · ');
 }
 function feedWatch(label){
   return (d,m)=>{
