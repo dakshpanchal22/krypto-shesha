@@ -95,9 +95,13 @@ export default {
       const body=rowFor('OKX',spot?spot.last:base,spot?spot.chg:0)
         + venTickers.map(r=>rowFor(r.venue,r.last,r.chg)).join('');
       const thin=venBooks.some(b=>{ const w=walkUsd(b.asks,REF_USD); return w&&!w.complete; });
+      /* Coinbase and Kraken quote this pair in USD, not USDT, so their basis points carry the
+         USD/USDT difference on top of their own book. That is a fact about the comparison, and a
+         reader who takes -12 bp at face value would move an order to a venue that is not cheaper. */
+      const usdQ=venBooks.filter(b=>b.venue==='Coinbase'||b.venue==='Kraken').map(b=>b.venue);
       ven.innerHTML=`<table><thead><tr><th style="text-align:left">Venue</th><th>Last</th><th>24h</th><th>$10K buy</th><th>\u0394 OKX bp</th></tr></thead>
         <tbody>${body}</tbody></table>
-        <div class="hint" style="padding:7px 9px">${isFinite(venMid)?'OKX mid '+fmtPrice(venMid)+' \u00b7 ':''}buying $10K walks each venue's visible book, so a thin venue shows what it would really charge, not its best print. Fees and transfer cost are not included.${thin?' <span class="flat">*</span> the book filled only part of $10K.':''}</div>`;
+        <div class="hint" style="padding:7px 9px">${isFinite(venMid)?'OKX mid '+fmtPrice(venMid)+' \u00b7 ':''}buying $10K walks each venue's visible book, so a thin venue shows what it would really charge, not its best print. Fees and transfer cost are not included.${thin?' <span class="flat">*</span> the book filled only part of $10K.':''}${usdQ.length?' '+usdQ.join(' and ')+' quote USD, not USDT, so part of that gap is the USD/USDT difference rather than a cheaper book.':''}</div>`;
     };
     const pullVenues=async()=>{
       const [tk,bk]=await Promise.all([V.venuesFor(sym).catch(()=>[]),V.venueBooks(sym).catch(()=>[])]);
