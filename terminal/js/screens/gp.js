@@ -2,7 +2,7 @@ import { subscribe, get } from '../core/feeds.js?v=202';
 import { panel, kv } from '../ui/components.js?v=144';
 import { createChart } from '../ui/chart.js?v=144';
 import { fmtPrice, fmtPct, fmtCompact, cls, esc, pctChange } from '../core/util.js?v=144';
-import * as V from '../data/venues.js?v=207';
+import * as V from '../data/venues.js?v=211';
 import { support, mountPriceOnly } from '../core/coverage.js?v=158';
 
 /* one honest line: which venue, what it said, and that we are trying again.

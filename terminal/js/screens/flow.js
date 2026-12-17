@@ -1,8 +1,9 @@
 import { subscribe } from '../core/feeds.js?v=202';
 import { panel, tile, kv } from '../ui/components.js?v=144';
 import { fmtPrice, fmtCompact, cls, esc, hhmmss } from '../core/util.js?v=144';
-import * as V from '../data/venues.js?v=207';
+import * as V from '../data/venues.js?v=211';
 import { support, mountPriceOnly } from '../core/coverage.js?v=158';
+import { split } from '../core/flowagg.js?v=211';
 
 const BUCKETS=26;
 
@@ -39,16 +40,17 @@ export default {
   mount(host,ctx){
     const sym=ctx.params.sym||'BTC', inst=`${sym}-USDT`;
     host.style.gridTemplateColumns='1.25fr 1fr';
-    host.style.gridTemplateRows='1fr 1fr';
-    host.style.gridTemplateAreas='"fp d" "fp liq"';
+    host.style.gridTemplateRows='1fr 1fr 1fr';
+    host.style.gridTemplateAreas='"fp d" "fp v" "fp liq"';
     host.innerHTML=[
       panel({title:`${sym}-USDT · VOLUME AT PRICE (LAST 500 PRINTS)`,src:'okx tape',inner:'<div class="tbl-scroll" id="f-fp"><div class="empty">reading the tape…</div></div>'}),
       panel({title:'CUMULATIVE DELTA',src:'buy − sell, 5s buckets',inner:'<div class="pad" id="f-delta"></div>'}),
+      panel({title:'WHO IS BUYING · FOUR TAPES',src:'okx · gate · coinbase · kraken, not blended',inner:'<div id="f-v"><div class="empty">reading four tapes…</div></div>'}),
       panel({title:'BIG PRINTS & LIQUIDATIONS',src:'okx tape · gate liquidations',inner:'<div id="f-liq"></div>'})
     ].join('');
-    host.querySelectorAll('.panel').forEach((p,i)=>{ p.classList.add(i===0?'p-main':'p-extra'); p.style.gridArea=['fp','d','liq'][i]; });
-    const fpEl=host.querySelector('#f-fp'), dEl=host.querySelector('#f-delta'), liqEl=host.querySelector('#f-liq');
-    let trades=[], liqs=[], liqErr='';
+    host.querySelectorAll('.panel').forEach((p,i)=>{ p.classList.add(i===0?'p-main':'p-extra'); p.style.gridArea=['fp','d','v','liq'][i]; });
+    const fpEl=host.querySelector('#f-fp'), dEl=host.querySelector('#f-delta'), vEl=host.querySelector('#f-v'), liqEl=host.querySelector('#f-liq');
+    let trades=[], liqs=[], liqErr='', venueFlow=new Map(), venueErr='';
     /* the same shared rule as the book: no venue pair, no tape, no footprint, no liquidations */
     let priceOnly=false;
 
@@ -93,6 +95,40 @@ export default {
         </svg>
         ${kv([['Prints read',String(trades.length)],['Largest print','$'+fmtCompact(Math.max(...trades.map(t=>t.sz*t.px)))]])}`;
     }
+    /* Four tapes, side by side and deliberately not summed. A move can be local to one venue's book,
+       and a blended delta would also date every print to the slowest feed - the latency wall that
+       killed the merged tape. Each row carries its own print count and the age of its newest print,
+       so a venue that has gone quiet shows as quiet instead of dragging the average down. */
+    function paintVenues(){
+      const rows=[['OKX',split(trades)]];
+      for(const v of ['Gate','Coinbase','Kraken']){
+        const got=venueFlow.get(v);
+        rows.push([v,got?split(got.trades):null]);
+      }
+      const live=rows.filter(r=>r[1]&&r[1].n>0);
+      if(!live.length){ vEl.innerHTML=`<div class="empty${venueErr?' err':''}">${venueErr||'no tape answered'}</div>`; return; }
+      const body=rows.map(([venue,st])=>{
+        if(!st||!st.n) return `<tr><td class="sym">${esc(venue)}</td><td class="num" colspan="4" style="text-align:left;color:var(--dim)">no answer</td></tr>`;
+        const pct=st.buyPct;
+        return `<tr><td class="sym">${esc(venue)}</td>
+          <td class="num">${st.n}</td>
+          <td class="num ${pct>=50?'up':'down'}">${pct.toFixed(0)}%</td>
+          <td class="num ${cls(st.delta)}">${st.delta>0?'+':st.delta<0?'-':''}$${fmtCompact(Math.abs(st.delta))}</td>
+          <td class="num" style="color:var(--dim)">${isFinite(st.ageS)?st.ageS+'s':'\u2014'}</td></tr>`;
+      }).join('');
+      vEl.innerHTML=`<table><thead><tr><th style="text-align:left">Venue</th><th>Prints</th><th>Buy %</th><th>Δ</th><th>Newest</th></tr></thead><tbody>${body}</tbody></table>
+        <div class="hint" style="padding:6px 9px">Taker side per venue over its last 100 prints. Not summed: the feeds arrive with different lags, so one blended delta would date every print to the slowest of them. Coinbase and Kraken quote USD, not USDT.</div>`;
+    }
+    async function pullVenues(){
+      if(priceOnly) return;
+      try{
+        const got=await V.venueTrades(sym,100);
+        if(!got.length){ venueErr='no venue answered'; paintVenues(); return; }
+        venueErr='';
+        for(const g of got) venueFlow.set(g.venue,g);
+        paintVenues();
+      }catch(e){ venueErr='venue tapes unavailable'; paintVenues(); }
+    }
     function paintLiq(){
       const big=[...trades].sort((a,b)=>b.sz*b.px-a.sz*a.px).slice(0,8);
       const mine=liqs.filter(l=>l.sym===sym).slice(0,10);
@@ -107,22 +143,22 @@ export default {
     }
     async function pull(){
       if(priceOnly) return;
-      try{ trades=await V.okxTradesAll(inst,500); paintFp(); paintDelta(); paintLiq(); }catch(e){ fpEl.innerHTML='<div class="empty err">tape unavailable</div>'; }
+      try{ trades=await V.okxTradesAll(inst,500); paintFp(); paintDelta(); paintVenues(); paintLiq(); }catch(e){ fpEl.innerHTML='<div class="empty err">tape unavailable</div>'; }
     }
     async function pullLiq(){
       if(priceOnly) return;
       try{ liqs=await V.gateLiquidations(80); liqErr=''; paintLiq(); }catch(e){ liqErr='liquidations unavailable'; paintLiq(); }
     }
-    pull(); pullLiq();
-    const t1=setInterval(pull,4000), t2=setInterval(pullLiq,20000);
+    pull(); pullLiq(); pullVenues();
+    const t1=setInterval(pull,4000), t2=setInterval(pullLiq,20000), t3=setInterval(pullVenues,15000);
     support(sym).then(c=>{
       if(c.canChart||!c.known) return;
       priceOnly=true;
-      try{ clearInterval(t1); clearInterval(t2); }catch(e){}
+      try{ clearInterval(t1); clearInterval(t2); clearInterval(t3); }catch(e){}
       mountPriceOnly(host,ctx,sym,c);
       ctx.meta(`${sym} · no OKX pair · price only`);
     }).catch(()=>{});
     ctx.meta(`FLOW ${sym} · 500 prints · 4s refresh`);
-    return {destroy(){ clearInterval(t1); clearInterval(t2); }};
+    return {destroy(){ clearInterval(t1); clearInterval(t2); clearInterval(t3); }};
   }
 };
