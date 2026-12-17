@@ -119,7 +119,7 @@ rather than the price-only panel. The fix is the same call in those two screens,
 | Status | Domain | Source | Limit | File |
 | --- | --- | --- | --- | --- |
 | covered | Headlines from three wires | Cointelegraph, CoinDesk, Decrypt RSS via rss2json | three English wires; rss2json is a third party in the path and rate-limits on its own | `data/venues.js` `news()` |
-| partial | Story body | the wire's own item description | whatever the feed carries, not the full article | `screens/news.js` |
+| partial | Story body | the wire's own RSS item, description and content | the reader now gets the article as the feed carries it, paragraph breaks kept, with the character count shown so a summary reads as a summary and the line under it says so. It is still the wire's text and not the publisher's page: Cointelegraph and Decrypt usually send the body, CoinDesk often sends a teaser, and none of them send images or the full layout | `data/venues.js` `news()`, `screens/news.js` |
 | not built | AI narration of news | — | no model call anywhere in this build; every answer on screen is computed | `core/assist.js` |
 
 ## Macro, on-chain, DeFi
