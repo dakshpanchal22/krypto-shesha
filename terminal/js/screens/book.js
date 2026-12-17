@@ -72,8 +72,11 @@ function liqStripHTML(liqs,liqErr,limit){
   const item=l=>'<span class="'+(l.side==='long'?'down':'up')+'">'+(l.side==='long'?'LONG':'SHORT')+'</span> '+
     fmtPrice(l.px)+' <span class="amber">$'+fmtCompact(l.notional)+'</span> '+
     '<span class="hint">'+Math.max(0,Math.round((Date.now()-l.ts)/1000))+'s</span>';
+  /* the error string can itself repeat - "NO ANSWER · NO ANSWER" is the venue saying the same
+     thing twice - so only its first segment is printed. A phrase repeated across a strip reads as
+     a bug even when every word is true. */
   return liqErr
-    ? '<span class="down">GATE LIQUIDATIONS NOT ANSWERING · '+esc(liqErr)+'</span>'
+    ? '<span class="down">GATE LIQUIDATIONS NOT ANSWERING · '+esc(String(liqErr).split(' · ')[0])+'</span>'
     : lastN.length
       ? '<b class="amber">GATE LIQS</b> · '+lastN.map(item).join(' · ')
       : '<b class="amber">GATE LIQS</b> · NONE IN THE LAST 80 GATE PUBLISHED';
