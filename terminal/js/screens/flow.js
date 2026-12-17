@@ -44,7 +44,7 @@ export default {
     host.style.gridTemplateAreas='"fp d" "fp v" "fp liq"';
     host.innerHTML=[
       panel({title:`${sym}-USDT · VOLUME AT PRICE (LAST 500 PRINTS)`,src:'okx tape',inner:'<div class="tbl-scroll" id="f-fp"><div class="empty">reading the tape…</div></div>'}),
-      panel({title:'CUMULATIVE DELTA',src:'buy − sell, 5s buckets',inner:'<div class="pad" id="f-delta"></div>'}),
+      panel({title:'BUY / SELL FLOW',src:'buy − sell, 2s buckets',inner:'<div class="pad" id="f-delta"></div>'}),
       panel({title:'WHO IS BUYING · FOUR TAPES',src:'okx · gate · coinbase · kraken, not blended',inner:'<div id="f-v"><div class="empty">reading four tapes…</div></div>'}),
       panel({title:'BIG PRINTS & LIQUIDATIONS',src:'okx tape · gate liquidations',inner:'<div id="f-liq"></div>'})
     ].join('');
