@@ -2,7 +2,7 @@
 import { subscribe, get, health, errorOf, healthList } from './core/feeds.js?v=202';
 import { start as startAlerts, addRule as alertAdd, testToasts as alertTest } from './core/alerts.js?v=201';
 import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=144';
-import * as V from './data/venues.js?v=207';
+import * as V from './data/venues.js?v=211';
 import { list as watchList } from './core/watchlist.js?v=144';
 import { ask } from './core/assist.js?v=148';
 import { build as buildRegistry } from './core/registry.js?v=157';
