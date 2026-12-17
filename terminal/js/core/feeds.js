@@ -3,7 +3,7 @@ import * as V from '../data/venues.js?v=193';
 import { reasonOf } from './net.js?v=146';
 
 const DEFS={
-  spot:      {ttl:15000,   load:V.okxSpot},
+  spot:      {ttl:3000,    load:V.okxSpot},
   swaps:     {ttl:20000,  load:V.okxSwaps},
   funding:   {ttl:60000,  load:V.bitgetFundingAll},
   oi:        {ttl:60000,  load:V.okxOpenInterest},
@@ -63,6 +63,12 @@ async function load(name){
   const s=slot(name), def=DEFS[name];
   if(!def||s.loading) return;
   s.loading=true;
+  /* A cold load starts a dozen feeds at the same instant, and on a phone that stampede is what makes
+     the first paint slow: the venue queues them, the slowest overruns its timeout, and a panel is
+     left empty for a cycle. The first request of each feed is therefore delayed by a random slice of
+     a third of a second, which spreads the burst without delaying any single feed noticeably. Later
+     polls keep their own rhythm and do not need it. */
+  if(!s.started){ s.started=true; await new Promise(r=>setTimeout(r,Math.round(Math.random()*330))); }
   try{
     const data=await def.load();
     s.data=data; s.at=Date.now(); s.err=null; s.fails=0;
