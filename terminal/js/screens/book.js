@@ -5,6 +5,7 @@ import { fmtPrice, fmtCompact, fmtSz, fmtSpread, cls, esc } from '../core/util.j
 import * as V from '../data/venues.js?v=193';
 import { support, mountPriceOnly } from '../core/coverage.js?v=158';
 import { checkLadder } from '../core/laddercheck.js?v=205';
+import { burstOf } from '../core/liqburst.js?v=206';
 
 function why(e){
   /* only the venue and an HTTP status ever reach the screen. A raw fetch error string reads to a
@@ -119,6 +120,15 @@ export default {
        reader to compare them; in the single cell there is no prints panel, so the line is the only
        sign liquidations exist and it earns its place above the F-key bar. */
     const singleCell=document.querySelectorAll('.cell').length===1;
+    /* the counter alone cannot tell a cascade from a slow afternoon: sixteen inside four seconds and
+       sixteen spread over five minutes print the same. When the liquidations in the window form a
+       cluster, the coverage line says when it was, not only how many. */
+    const burstSuffix=(list)=>{
+      const b=burstOf((list||[]).filter(l=>l.ts>Date.now()-300000));
+      if(!b) return '';
+      const ago=b.agoS<60?b.agoS+'S':Math.round(b.agoS/60)+'M';
+      return ' · BURST '+b.count+' IN '+b.spanS+'S '+ago+' AGO';
+    };
     const vSt=host.querySelector('#b-vst'), vTbl=host.querySelector('#b-vtbl');
     let vToken=0;
     let prevMid=null, midHistory=[];
@@ -208,7 +218,7 @@ export default {
         covEl.className='tape-cov'+(printErr||liqErr?' bad':'');
         covEl.textContent=both
           ? 'BOTH FEEDS DOWN · ROWS BELOW ARE THE LAST RECEIVED'
-          : (printErr?'OKX PRINTS DOWN':'OKX PRINTS')+' · '+(liqErr?'GATE LIQS DOWN':'GATE LIQS')+' · '+recent+' GATE LIQ IN 5M';
+          : (printErr?'OKX PRINTS DOWN':'OKX PRINTS')+' · '+(liqErr?'GATE LIQS DOWN':'GATE LIQS')+' · '+recent+' GATE LIQ IN 5M'+burstSuffix(liqs);
       }
       // a liquidation lands up to ~16s behind the print feed, so on trade-time order it sits below
       // every print since and is off screen on a phone. This footer keeps the newest one visible as
