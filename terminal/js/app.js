@@ -638,6 +638,9 @@ function paintRail(){
 paintRail();
 
 const warnEl=$('#warn'), warnBad=new Set(), warnSlow=new Set(), feedStart=Date.now();
+/* the saved-data age has to advance on screen while nothing else is happening, so the banner is
+   repainted once a second rather than only when a feed event fires */
+setInterval(()=>{ try{ paintWarn(); }catch(e){} },1000);
 function paintWarn(){
   if(!warnEl) return;
   const bad=[...warnBad];
@@ -645,6 +648,16 @@ function paintWarn(){
   const parts=[];
   if(bad.length) parts.push(`${bad.join(' + ')} NOT ANSWERING — RETRYING`);
   if(slow.length) parts.push(`${slow.join(' + ')} SLOW — WAITING ON DATA`);
+  /* A panel showing a number it could not fetch is the one thing this terminal must never do
+     quietly. When the transport serves a saved answer because the venue refused, the age of that
+     answer is named here until a live one replaces it. */
+  const stale=window.__ksStale||{};
+  const stamps=Object.keys(stale).map(k=>stale[k]).filter(t=>t>0);
+  if(stamps.length){
+    const age=Date.now()-Math.min(...stamps);
+    const say=age<60000?Math.round(age/1000)+'S':(age<3600000?Math.round(age/60000)+'M':Math.round(age/3600000)+'H');
+    parts.push(`SHOWING SAVED DATA · ${say} OLD — REFRESHING`);
+  }
   warnEl.hidden=!parts.length;
   if(parts.length) warnEl.textContent=parts.join(' · ')+' · PANELS THAT NEED IT STAY EMPTY.';
 }
