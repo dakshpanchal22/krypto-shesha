@@ -7,7 +7,7 @@
 <link rel="icon" type="image/svg+xml" href="../assets/serpent.svg"/>
 <link rel="alternate icon" href="../assets/favicon.ico" sizes="16x16 32x32 48x48"/>
 <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png"/>
-<link rel="stylesheet" href="css/terminal.css?v=201"/>
+<link rel="stylesheet" href="css/terminal.css?v=202"/>
 </head>
 <body>
 <div id="boot" class="boot">
@@ -100,12 +100,14 @@
      us through the Worker does not pay a failed round trip on every poll. */
   var preferDirect={};
   function viaProxy(url,init){
+    bBump();
     return attempt(PROXY+encodeURIComponent(url),init,CAP).then(function(r){
       if(r.status>=400) throw new Error('proxy '+r.status);
       stats.proxy++; return r;
     });
   }
   function viaDirect(url,init){
+    bBump();
     return attempt(url,init,CAP).then(function(r){ stats.direct++; return r; },
                                       function(e){ stats.directFailed++; throw e; });
   }
@@ -139,6 +141,33 @@
     if(Date.now()-e.t>STORE_AGE) return null;
     return e;
   }
+  /* ---------- our own daily budget ----------
+     The free plan gives the account 100,000 Worker requests a day, and a tab left open walks past
+     that: about 6,200 an hour, so roughly sixteen hours of one tab. When the ceiling is reached
+     Cloudflare answers instead of us, with an error the browser can only see as a failed
+     cross-origin request - indistinguishable from a blocked venue. So the tab counts its own
+     requests, keeps the count for the UTC day, and slows itself down well before the wall. It also
+     says so in our own words, because "the venue is not answering" when the truth is "we ran out"
+     sends a reader looking in the wrong place. */
+  var BUDGET='ks.budget.v1', CAP=100000;
+  function bDay(){ return new Date().toISOString().slice(0,10); }
+  function bRead(){
+    try{ var b=JSON.parse(localStorage.getItem(BUDGET)||'{}'); if(!b||b.day!==bDay()) b={day:bDay(),n:0}; return b; }
+    catch(e){ return {day:bDay(),n:0}; }
+  }
+  function bBump(){
+    var b=bRead(); b.n=(b.n||0)+1;
+    try{ localStorage.setItem(BUDGET, JSON.stringify(b)); }catch(e){}
+    return b.n;
+  }
+  window.__ksBudget=function(){ var b=bRead(); return {used:b.n||0, cap:CAP, day:b.day}; };
+  /* 1x until a third of the allowance is gone, then progressively slower. The ladder and the tape
+     poll hardest and slow first because they are 72% of the traffic; the strip costs almost nothing
+     and keeps its interval. */
+  window.__ksSlow=function(){
+    var p=(bRead().n||0)/CAP;
+    return p>0.8?4:(p>0.6?2.5:(p>0.4?1.6:1));
+  };
   window.__ksStale={};
   function markStale(url,at){ window.__ksStale[url]=at; }
   function markFresh(url){ if(window.__ksStale[url]) delete window.__ksStale[url]; }
@@ -182,6 +211,6 @@
   window.addEventListener('error',e=>{const s=document.getElementById('boot-status');if(s)s.textContent='STARTUP ERROR · '+(e.message||'unknown');});
   window.addEventListener('unhandledrejection',e=>{const s=document.getElementById('boot-status');if(s)s.textContent='STARTUP ERROR · '+((e.reason&&(e.reason.message||e.reason))||'unknown');});
 </script>
-<script type="module" src="js/app.js?v=201"></script>
+<script type="module" src="js/app.js?v=202"></script>
 </body>
 </html>
