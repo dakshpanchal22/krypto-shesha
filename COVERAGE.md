@@ -102,8 +102,8 @@ rather than the price-only panel. The fix is the same call in those two screens,
 | covered | Funding rate per contract | Bitget `current-fund-rate` | the table column is one venue's print; the panel below breaks the selected contract out | `screens/deriv.js` |
 | covered | Funding across venues with carry | OKX, Gate, Bitget funding | three USDT venues; each venue's own interval normalised to bp per 8h; a print above 50 bp/8h is refused as a unit error | `screens/deriv.js` `loadVenues()` |
 | covered | Funding history of the selected contract | OKX `funding-rate-history` | 100 prints, OKX only | `screens/deriv.js` `loadFunding()` |
-| partial | Basis, perp vs spot | OKX 1h candles | one venue, one hour bars, 72h window | `screens/deriv.js` `loadBasis()` |
-| partial | Open interest history | — | only the current OI snapshot; no OI change over time | `data/venues.js` `okxOpenInterest()` |
+| partial | Basis, perp vs spot | OKX 1h candles; Gate's mark and index | the 72h series is OKX only, hourly bars: perp last against OKX spot last. Gate adds its current mark-against-index premium beside it, so a premium that is OKX's own can be told apart from one the market shares - but Gate's is a different construction and has no history here, and the two are never subtracted from each other | `screens/deriv.js` `loadBasis()`, `core/basisx.js` |
+| partial | Open interest history | Gate `contract_stats`, hourly | the DERIV panel now charts 48 hourly buckets for the Gate BTC_USDT perpetual and prints the level, the change, and the high and low, so a move on rising OI reads differently from the same move on falling OI. Still one venue's book, and still not the market's: USD is contracts x quanto_multiplier x mark, read from Gate's own contract registry. OKX's own hourly series exists but its path is not in our proxy's allowlist and the browser cannot reach it directly | `core/oihist.js`, `screens/deriv.js` |
 | partial | Cross-asset correlation | OKX 1h candles | six fixed majors, 72h of hourly returns, Pearson only | `screens/deriv.js` `loadCorr()` |
 | not built | Dated futures curve, roll yield | — | perps only | — |
 
