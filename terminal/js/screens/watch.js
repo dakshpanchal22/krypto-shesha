@@ -1,4 +1,4 @@
-import { subscribe, get } from '../core/feeds.js?v=144';
+import { subscribe, get } from '../core/feeds.js?v=200';
 import { panel, makeTable, toast } from '../ui/components.js?v=144';
 import { fmtPrice, fmtPct, fmtCompact, cls, esc } from '../core/util.js?v=144';
 import { list as watchList } from '../core/watchlist.js?v=144';
