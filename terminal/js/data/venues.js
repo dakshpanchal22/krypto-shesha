@@ -176,6 +176,41 @@ export async function venuesFor(sym){
   return res.filter(Boolean);
 }
 
+/* ---------- top of book per venue: the size behind the print ----------
+   venuesFor() answers "what is the last price on each venue", which is not the same question as
+   "where would I actually trade". This returns each venue's visible book so the caller can walk it
+   for a fixed notional. Every venue returns its own level order, so the levels are sorted here:
+   asks ascending, bids descending, whatever the venue thought. A venue that fails returns null
+   rather than an empty book, so "no answer" never renders as "no liquidity". */
+function normLevels(rows){
+  const out=[];
+  for(const r of rows||[]){
+    const px=+(r&&r[0]), sz=+(r&&r[1]);
+    if(px>0&&sz>0) out.push([px,sz]);
+  }
+  return out;
+}
+export async function venueBooks(sym){
+  const pair=sym+'_USDT', up=sym+'USDT', cb=sym+'-USD', kr=(KRAKEN_ALIAS[sym]||sym)+'USD';
+  const one=async(venue,fn)=>{
+    try{
+      const b=await fn(); if(!b) return null;
+      const asks=normLevels(b[0]).sort((a,c)=>a[0]-c[0]);
+      const bids=normLevels(b[1]).sort((a,c)=>c[0]-a[0]);
+      if(!asks.length&&!bids.length) return null;
+      return {venue,asks,bids};
+    }catch(e){ return null; }
+  };
+  const res=await Promise.all([
+    one('OKX',async()=>{ const b=await okxBook(sym+'-USDT',20); return [b.asks.map(r=>[r.px,r.sz]),b.bids.map(r=>[r.px,r.sz])]; }),
+    one('Gate',async()=>{ const d=await getJSON(`${GATE}/spot/order_book?currency_pair=${pair}&limit=20`,{ttl:5000}); return [d.asks,d.bids]; }),
+    one('Bitget',async()=>{ const d=await getJSON(`${BITGET}/spot/market/orderbook?symbol=${up}&type=step0&limit=20`,{ttl:5000}); const b=(d&&d.data)||{}; return [b.asks,b.bids]; }),
+    one('Coinbase',async()=>{ const d=await getJSON(`${COINBASE}/products/${cb}/book?level=2`,{ttl:5000}); return [d.asks,d.bids]; }),
+    one('Kraken',async()=>{ const d=await getJSON(`${KRAKEN}/Depth?pair=${kr}&count=20`,{ttl:5000}); const r=d&&d.result?Object.values(d.result)[0]:null; return r?[r.asks,r.bids]:null; })
+  ]);
+  return res.filter(Boolean);
+}
+
 export async function gateMultipliers(){
   const d=await getJSON(`${GATE}/futures/usdt/contracts`,{ttl:3600000});
   const m={};
