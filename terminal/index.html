@@ -7,7 +7,7 @@
 <link rel="icon" type="image/svg+xml" href="../assets/serpent.svg"/>
 <link rel="alternate icon" href="../assets/favicon.ico" sizes="16x16 32x32 48x48"/>
 <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png"/>
-<link rel="stylesheet" href="css/terminal.css?v=194"/>
+<link rel="stylesheet" href="css/terminal.css?v=195"/>
 </head>
 <body>
 <div id="boot" class="boot">
@@ -89,18 +89,35 @@
     return orig(url,i2).then(function(r){ clearTimeout(t); return r; },
                               function(e){ clearTimeout(t); throw e; });
   }
+  /* A venue can answer through the proxy and still refuse us there: Bitget answers Cloudflare's
+     egress with 403 and CoinGecko with 429, while both serve a normal client fine. Treating any
+     refusal as "the proxy worked" would hand that refusal to the panel and blank a cell that used
+     to be populated, so a 4xx from the proxy counts as a proxy failure and the direct call is
+     tried. The host is then remembered and asked directly first, so a venue that will never answer
+     us through the Worker does not pay a failed round trip on every poll. */
+  var preferDirect={};
+  function viaProxy(url,init){
+    return attempt(PROXY+encodeURIComponent(url),init,CAP).then(function(r){
+      if(r.status>=400) throw new Error('proxy '+r.status);
+      stats.proxy++; return r;
+    });
+  }
+  function viaDirect(url,init){
+    return attempt(url,init,CAP).then(function(r){ stats.direct++; return r; },
+                                      function(e){ stats.directFailed++; throw e; });
+  }
   window.fetch=function(input,init){
     var url=typeof input==='string'?input:(input&&input.url)||'';
     var host=hostOf(url);
     if(!HOSTS[host]||url.indexOf(PROXY)===0) return orig(input,init);
-    return attempt(PROXY+encodeURIComponent(url),init,CAP).then(function(r){
-      if(r.status>=500) throw new Error('proxy '+r.status);
-      stats.proxy++; return r;
-    }).catch(function(e1){
+    if(preferDirect[host]){
+      return viaDirect(url,init).catch(function(e){ if(noDirect) throw e; return viaProxy(url,init); });
+    }
+    return viaProxy(url,init).catch(function(e1){
       stats.proxyFailed++;
+      preferDirect[host]=true;
       if(noDirect) throw e1;
-      return attempt(url,init,CAP).then(function(r){ stats.direct++; return r; },
-                                        function(e2){ stats.directFailed++; throw e2; });
+      return viaDirect(url,init);
     });
   };
 })();
@@ -109,6 +126,6 @@
   window.addEventListener('error',e=>{const s=document.getElementById('boot-status');if(s)s.textContent='STARTUP ERROR · '+(e.message||'unknown');});
   window.addEventListener('unhandledrejection',e=>{const s=document.getElementById('boot-status');if(s)s.textContent='STARTUP ERROR · '+((e.reason&&(e.reason.message||e.reason))||'unknown');});
 </script>
-<script type="module" src="js/app.js?v=194"></script>
+<script type="module" src="js/app.js?v=195"></script>
 </body>
 </html>
