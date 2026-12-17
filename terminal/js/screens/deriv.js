@@ -1,7 +1,8 @@
 import { subscribe, get } from '../core/feeds.js?v=202';
 import { panel, tile, makeTable } from '../ui/components.js?v=144';
 import { createSeries } from '../ui/series.js?v=144';
-import { okxFundingHistory, okxCandles, okxOiHistory } from '../data/venues.js?v=213';
+import { okxFundingHistory, okxCandles } from '../data/venues.js?v=213';
+import { gateOiHistory } from '../core/oihist.js?v=214';
 import { getJSON } from '../core/net.js?v=144';
 import { fmtPrice, fmtPct, fmtCompact, cls, esc } from '../core/util.js?v=144';
 
@@ -95,7 +96,7 @@ export default {
         inner:'<div class="dv-stats" id="dv-bst"></div><div class="dv-chart" id="dv-bch"></div>'}),
       panel({cls:'dv-panel',title:`${sym} FUNDING ACROSS VENUES · CARRY`,src:'okx · gate · bitget',srcShort:'3 venues',
         inner:'<div class="dv-stats" id="dv-vst"></div><div class="tbl-scroll" id="dv-vtbl" style="flex:1 1 auto;min-height:0"><div class="empty">reading three venues…</div></div>'}),
-      panel({cls:'dv-panel',title:`OKX ${sym} OPEN INTEREST · ALL CONTRACTS · 48H`,src:'okx statistics, hourly',srcShort:'OKX hourly',
+      panel({cls:'dv-panel',title:`${sym} PERP OPEN INTEREST · 48H`,src:'gate contract_stats, hourly',srcShort:'Gate hourly',
         inner:'<div class="dv-stats" id="dv-ost"></div><div class="dv-chart" id="dv-och"></div><div class="hint" id="dv-onote" style="padding:2px 10px 6px"></div>'})
     ].join('');
     const ps=[...host.querySelectorAll('.panel')];
@@ -221,19 +222,22 @@ export default {
     async function loadOi(){
       const ccy=sym;
       try{
-        const rows=await okxOiHistory(ccy,'1H',48);
-        if(ccy!==sym||!rows.length){ if(!rows.length) oSt.innerHTML=stat('open interest','unavailable'); return; }
+        const got=await gateOiHistory(ccy,48);
+        const rows=(got.rows||[]).filter(r=>isFinite(r.oiUsd));
+        if(ccy!==sym) return;
+        if(!rows.length){ oSt.innerHTML=stat('open interest','unavailable'); oNote.textContent=''; return; }
         const first=rows[0], last=rows[rows.length-1];
-        const chg=last.oi-first.oi, pct=first.oi>0?chg/first.oi*100:NaN;
-        const hi=Math.max(...rows.map(r=>r.oi)), lo=Math.min(...rows.map(r=>r.oi));
-        oCh.setData(rows.map(r=>({t:r.t,v:r.oi})));
-        oSt.innerHTML=stat('now','$'+fmtCompact(last.oi))+
+        const chg=last.oiUsd-first.oiUsd, pct=first.oiUsd>0?chg/first.oiUsd*100:NaN;
+        const hi=Math.max(...rows.map(r=>r.oiUsd)), lo=Math.min(...rows.map(r=>r.oiUsd));
+        oCh.setData(rows.map(r=>({t:r.t,v:r.oiUsd})));
+        oSt.innerHTML=stat('now','$'+fmtCompact(last.oiUsd))+
           stat(`${rows.length}h change`,(chg>=0?'+':'-')+'$'+fmtCompact(Math.abs(chg)),cls(chg))+
           stat('change %',isFinite(pct)?(pct>=0?'+':'')+pct.toFixed(2)+'%':'—',cls(pct))+
           stat('high','$'+fmtCompact(hi))+
           stat('low','$'+fmtCompact(lo));
         const asOf=new Date(last.t);
-        oNote.textContent=`Hourly OKX statistics, last bucket ${asOf.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})} · all OKX ${ccy} contracts together (USDT- and coin-margined), so this is not the USDT-swap column above`;
+        const perContract=got.mult>0?got.mult:'?';
+        oNote.textContent=`${got.pair} on Gate, hourly buckets, newest ${asOf.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})} · USD = contracts x ${perContract} x mark, the multiplier read from Gate's contract registry. Gate's book only, so it is not the market's open interest and not the OKX column above`;
       }catch(e){ oSt.innerHTML=stat('open interest','unavailable'); oNote.textContent=''; }
     }
 
