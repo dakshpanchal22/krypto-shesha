@@ -2,7 +2,7 @@
 import { subscribe, get } from '../core/feeds.js?v=144';
 import { panel } from '../ui/components.js?v=144';
 import { fmtPrice, fmtPct, fmtCompact, cls, esc } from '../core/util.js?v=144';
-import * as V from '../data/venues.js?v=144';
+import * as V from '../data/venues.js?v=193';
 
 const WINDOWS=[['24h','24h'],['7d','7d'],['30d','30d']];
 
