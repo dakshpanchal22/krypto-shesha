@@ -1,5 +1,5 @@
 // Hand-rolled canvas candlestick chart: candles, volume, MAs, crosshair, live last price.
-const UP='#2fd48a', DOWN='#ff4d5f', GRID='#161c21', AXIS='#5c676e', AMBER='#ff9f1a', TEAL='#2ee6c8';
+const UP='#2fd48a', DOWN='#ff4d5f', GRID='#161c21', AXIS='#8b959d', AMBER='#ff9f1a', TEAL='#2ee6c8';
 
 function sma(vals,n){
   const out=new Array(vals.length).fill(null); let sum=0;

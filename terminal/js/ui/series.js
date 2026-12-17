@@ -1,5 +1,5 @@
 // Small generic canvas chart: signed bars (funding) or a line with area (basis).
-const AXIS='#5c676e', GRID='#161c21', UP='#2fd48a', DOWN='#ff4d5f';
+const AXIS='#8b959d', GRID='#161c21', UP='#2fd48a', DOWN='#ff4d5f';
 
 export function createSeries(host,{type='line',color='#ff9f1a',fmtY=v=>String(v),zero=true,pad=52}={}){
   const canvas=document.createElement('canvas');
