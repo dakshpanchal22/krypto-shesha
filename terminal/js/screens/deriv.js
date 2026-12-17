@@ -3,6 +3,7 @@ import { panel, tile, makeTable } from '../ui/components.js?v=144';
 import { createSeries } from '../ui/series.js?v=144';
 import { okxFundingHistory, okxCandles } from '../data/venues.js?v=213';
 import { gateOiHistory } from '../core/oihist.js?v=214';
+import { gatePremium } from '../core/basisx.js?v=215';
 import { getJSON } from '../core/net.js?v=144';
 import { fmtPrice, fmtPct, fmtCompact, cls, esc } from '../core/util.js?v=144';
 
@@ -93,7 +94,7 @@ export default {
       panel({cls:'dv-panel',title:'CROSS-ASSET CORRELATION · 1H RETURNS',src:'okx spot · 72h',srcShort:'OKX spot',
         inner:'<div class="dv-stats" id="dv-cst"></div><div class="corr-wrap" id="dv-corr"><div class="empty">computing…</div></div>'}),
       panel({cls:'dv-panel',title:`${sym} BASIS · PERP vs SPOT`,src:'okx 1h candles',srcShort:'OKX 1h',
-        inner:'<div class="dv-stats" id="dv-bst"></div><div class="dv-chart" id="dv-bch"></div>'}),
+        inner:'<div class="dv-stats" id="dv-bst"></div><div class="dv-chart" id="dv-bch"></div><div class="hint" id="dv-bnote" style="padding:2px 10px 6px"></div>'}),
       panel({cls:'dv-panel',title:`${sym} FUNDING ACROSS VENUES · CARRY`,src:'okx · gate · bitget',srcShort:'3 venues',
         inner:'<div class="dv-stats" id="dv-vst"></div><div class="tbl-scroll" id="dv-vtbl" style="flex:1 1 auto;min-height:0"><div class="empty">reading three venues…</div></div>'}),
       panel({cls:'dv-panel',title:`${sym} PERP OPEN INTEREST · 48H`,src:'gate contract_stats, hourly',srcShort:'Gate hourly',
@@ -285,10 +286,21 @@ export default {
         const last=vals[vals.length-1];
         const lo=Math.min(...vals), hi=Math.max(...vals);
         const mean=vals.reduce((s,v)=>s+v,0)/vals.length;
+        /* A second venue's premium, so "OKX perp is cheap" can be told apart from "every perp is
+           cheap". Gate's is built from its mark and its own index, not from OKX's spot, so the two
+           are shown side by side and never subtracted from each other. */
+        let other=null;
+        try{ other=await gatePremium(sym); }catch(e){ other=null; }
+        if(my!==token) return;
         bSt.innerHTML=stat('now',last.toFixed(3)+'%',cls(last))+
           stat('72h mean',mean.toFixed(3)+'%',cls(mean))+
           stat('low',lo.toFixed(3)+'%')+stat('high',hi.toFixed(3)+'%')+
-          stat('read',last>0?'perp rich':'perp cheap',cls(last));
+          stat('read',last>0?'perp rich':'perp cheap',cls(last))+
+          stat('gate',other?other.pct.toFixed(3)+'%':'—',other?cls(other.pct):'');
+        const bNote=host.querySelector('#dv-bnote');
+        if(bNote) bNote.textContent=other
+          ? `OKX: perp last vs OKX spot last. Gate: mark vs Gate's own index (${other.index.toFixed(1)}), a different construction from a different book - the two sit beside each other and are not subtracted.`
+          : 'OKX only: Gate did not answer for this pair.';
       }catch(e){ bSt.innerHTML=stat('basis','unavailable'); }
     }
 
