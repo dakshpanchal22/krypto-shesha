@@ -12,7 +12,7 @@
 // exactly (definitions, time, weather from Open-Meteo, capability questions). Anything outside that
 // gets an honest "I cannot answer that here" instead of a plausible sentence, because a terminal
 // that guesses is worse than one that says nothing. Nothing here can place an order.
-import { get, lastUpdate } from './feeds.js?v=200';
+import { get, lastUpdate } from './feeds.js?v=202';
 import { okxCandles } from '../data/venues.js?v=193';
 import { getJSON } from './net.js?v=144';
 import { fmtPrice, fmtPct, fmtCompact, fmtSpread } from './util.js?v=144';
