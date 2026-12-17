@@ -354,14 +354,40 @@ const FEEDS=[
   {name:'CoinDesk', url:'https://www.coindesk.com/arc/outboundfeeds/rss/'},
   {name:'Decrypt', url:'https://decrypt.co/feed'}
 ];
+/* RSS bodies are HTML: strip the tags, keep the paragraph breaks, and decode the handful of entities
+   the wires actually use. A paragraph break is information - without it the body arrives as one wall
+   of text - so closing block tags become newlines before the tags come out. */
+function cleanText(html){
+  return String(html||'')
+    .replace(/<\/(p|div|h[1-6]|li|blockquote)>/gi,'\n\n')
+    .replace(/<br\s*\/?>/gi,'\n')
+    .replace(/<[^>]*>/g,'')
+    .replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/&#0?39;|&apos;/g,"'")
+    .replace(/&quot;/g,'"').replace(/&lt;/g,'<').replace(/&gt;/g,'>')
+    .replace(/[ \t]{2,}/g,' ').replace(/\n{3,}/g,'\n\n')
+    .trim();
+}
+
 export async function news(){
   const lists=await Promise.all(FEEDS.map(async f=>{
     try{
       const d=await getJSON('https://api.rss2json.com/v1/api.json?count=20&rss_url='+encodeURIComponent(f.url),{ttl:300000,timeout:20000});
-      return (d.items||[]).map(it=>({
-        src:f.name, title:it.title, link:it.link,
-        ts:Date.parse(it.pubDate)||Date.now(), desc:(it.description||'').replace(/<[^>]*>/g,'').slice(0,240)
-      }));
+      return (d.items||[]).map(it=>{
+        /* The wire sends two fields and they are not the same length: description is a teaser,
+           content is the article as the feed carries it. The reader used to get 240 characters of
+           the teaser and no way to tell a two-line summary from a full story. Both are cleaned here
+           and the panel says how many characters the wire actually sent, so a short body reads as
+           "the wire carried a summary" rather than as a page that failed to load the rest. */
+        const teaser=cleanText(it.description);
+        const full=cleanText(it.content)||teaser;
+        return {
+          src:f.name, title:it.title, link:it.link,
+          ts:Date.parse(it.pubDate)||Date.now(),
+          desc:teaser.slice(0,240),
+          body:full.slice(0,6000),
+          bodyChars:full.length,
+        };
+      });
     }catch(e){ return []; }
   }));
   return lists.flat().sort((a,b)=>b.ts-a.ts);
