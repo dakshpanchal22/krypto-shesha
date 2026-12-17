@@ -627,3 +627,30 @@ body.has-toasts .stage{padding-bottom:calc(var(--toast-h,0px) + 14px)}
   #b-tape div{font-size:9.5px}
   #b-tape div span{white-space:nowrap;overflow:hidden}
 }
+
+/* ---------- PHONE: SHOW EVERY PANEL, AND MAKE EVERY PANEL COUNT ----------
+   The "+N PANEL" toggle turned on the stacked view but the stack was broken: screens with two
+   primary panels match `.cellbody:has(> .p-main + .p-main)`, which sets `grid-template-rows:auto
+   minmax(0,1fr)` further down this file than the m-all rule, so the first row collapsed to zero and
+   the price head at the top of DES disappeared entirely while the panels below it were fine. A
+   reader who taps "show all" must get every panel, so this block comes last, outranks the :has()
+   rule, and gives every stacked panel a floor. */
+@media(max-width:820px){
+  body.m-all .cellbody,
+  body.m-all .cellbody.compact{
+    grid-template-rows:none!important;
+    grid-template-columns:none!important;
+    grid-template-areas:none!important;
+    grid-auto-rows:minmax(240px,auto)!important;
+    grid-auto-flow:row!important;
+    align-content:start!important;
+    overflow:auto!important;
+  }
+  body.m-all .cellbody>.panel{
+    grid-area:auto!important;
+    min-height:240px;
+  }
+  /* the price head and the chart are the two panels a phone reader wants first, so the head keeps
+     its natural height instead of being stretched to the 240px floor */
+  body.m-all .cellbody>.panel.p-head{min-height:0}
+}
