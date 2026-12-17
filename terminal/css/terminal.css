@@ -472,8 +472,12 @@ select.al-f{appearance:none;-webkit-appearance:none;text-transform:uppercase;let
   .alert-toast{pointer-events:auto}
   .scr-title{max-width:45%;flex:0 1 auto}
   .scr-meta{display:none}
-  .cellbody:has(> .p-main + .p-main){grid-template-rows:auto minmax(0,1fr)!important;align-content:stretch!important}
-  .cellbody:has(> .p-main:only-of-type){grid-template-rows:minmax(0,1fr)!important;align-content:stretch!important}
+  /* these two split the screen between the primary panels when ONLY the primary panels are shown.
+     They must not apply in the "show all panels" view: their two explicit rows outranked the stacked
+     view's auto rows, so the first panel collapsed to zero height and the price head at the top of
+     DES vanished while everything under it looked fine. */
+  body:not(.m-all) .cellbody:has(> .p-main + .p-main){grid-template-rows:auto minmax(0,1fr)!important;align-content:stretch!important}
+  body:not(.m-all) .cellbody:has(> .p-main:only-of-type){grid-template-rows:minmax(0,1fr)!important;align-content:stretch!important}
 }
 
 /* a table that scrolls fades its last, partly visible row instead of slicing it */
