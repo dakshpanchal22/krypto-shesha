@@ -633,28 +633,29 @@ body.has-toasts .stage{padding-bottom:calc(var(--toast-h,0px) + 14px)}
 }
 
 /* ---------- PHONE: SHOW EVERY PANEL, AND MAKE EVERY PANEL COUNT ----------
-   The "+N PANEL" toggle turned on the stacked view but the stack was broken: screens with two
-   primary panels match `.cellbody:has(> .p-main + .p-main)`, which sets `grid-template-rows:auto
-   minmax(0,1fr)` further down this file than the m-all rule, so the first row collapsed to zero and
-   the price head at the top of DES disappeared entirely while the panels below it were fine. A
-   reader who taps "show all" must get every panel, so this block comes last, outranks the :has()
-   rule, and gives every stacked panel a floor. */
+   The "+N PANEL" toggle turned on a stacked view that was quietly broken: the screen's own grid
+   template (inline areas like "head head head", rows "auto 1fr 1fr") kept placing the panels, so the
+   first row collapsed to whatever was left over and the price head at the top of DES disappeared
+   while every panel under it looked fine. Overriding the grid row by row lost the argument with
+   those inline templates, so in this mode the container stops being a grid at all: it becomes a
+   plain block stack, each panel full width with a floor, and the cell scrolls. Simpler to reason
+   about, and it cannot collapse a panel to nothing. */
 @media(max-width:820px){
   body.m-all .cellbody,
   body.m-all .cellbody.compact{
-    grid-template-rows:none!important;
-    grid-template-columns:none!important;
-    grid-template-areas:none!important;
-    grid-auto-rows:minmax(240px,auto)!important;
-    grid-auto-flow:row!important;
-    align-content:start!important;
+    display:block!important;
     overflow:auto!important;
+    -webkit-overflow-scrolling:touch;
   }
   body.m-all .cellbody>.panel{
+    display:flex!important;
+    width:100%!important;
+    height:auto!important;
+    min-height:260px;
+    margin:0 0 1px 0!important;
     grid-area:auto!important;
-    min-height:240px;
   }
-  /* the price head and the chart are the two panels a phone reader wants first, so the head keeps
-     its natural height instead of being stretched to the 240px floor */
+  /* the price head is the first thing a phone reader wants and it needs no floor */
   body.m-all .cellbody>.panel.p-head{min-height:0}
+  body.m-all .cellbody>.panel.p-main{min-height:300px}
 }
