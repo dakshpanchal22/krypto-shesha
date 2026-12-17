@@ -1,9 +1,9 @@
 // Live feeds: one poller per source, shared by every panel on screen.
-import * as V from '../data/venues.js?v=146';
+import * as V from '../data/venues.js?v=193';
 import { reasonOf } from './net.js?v=146';
 
 const DEFS={
-  spot:      {ttl:5000,   load:V.okxSpot},
+  spot:      {ttl:15000,   load:V.okxSpot},
   swaps:     {ttl:20000,  load:V.okxSwaps},
   funding:   {ttl:60000,  load:V.bitgetFundingAll},
   oi:        {ttl:60000,  load:V.okxOpenInterest},
