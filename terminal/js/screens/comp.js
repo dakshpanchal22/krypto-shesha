@@ -1,5 +1,5 @@
 // Side-by-side comparison of two to four contracts, one column per symbol.
-import { subscribe, get } from '../core/feeds.js?v=200';
+import { subscribe, get } from '../core/feeds.js?v=202';
 import { panel } from '../ui/components.js?v=144';
 import { fmtPrice, fmtPct, fmtCompact, cls, esc } from '../core/util.js?v=144';
 import * as V from '../data/venues.js?v=193';
