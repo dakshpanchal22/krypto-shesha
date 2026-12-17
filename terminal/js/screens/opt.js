@@ -59,15 +59,19 @@ export default {
 
       const byStrike=new Map();
       for(const r of rows){ byStrike.set(r.strike,(byStrike.get(r.strike)||0)+r.oi); }
-      const srows=[...byStrike.entries()].sort((a,b)=>b[1]-a[1]).slice(0,18)
-        .sort((a,b)=>b[0]-a[0])
-        .map(([k,oi])=>{
+      const ranked=[...byStrike.entries()].sort((a,b)=>b[1]-a[1]);
+      const shown=ranked.slice(0,30).sort((a,b)=>b[0]-a[0]);
+      const shownOi=shown.reduce((s,e)=>s+e[1],0);
+      const share=totalOi>0?shownOi/totalOi*100:0;
+      const peak=ranked.length?ranked[0][1]:1;
+      const srows=shown.map(([k,oi])=>{
           const dist=(k/index-1)*100;
           return `<tr><td class="num">${fmtPrice(k)}</td><td class="num ${cls(dist)}">${dist.toFixed(1)}%</td>
             <td class="num">${fmtCompact(oi)}</td>
-            <td style="width:34%"><div class="bar"><i style="width:${Math.min(100,oi/Math.max(...byStrike.values())*100).toFixed(0)}%"></i></div></td></tr>`;
+            <td style="width:34%"><div class="bar"><i style="width:${Math.min(100,oi/peak*100).toFixed(0)}%"></i></div></td></tr>`;
         }).join('');
-      strikes.innerHTML=`<table><thead><tr><th>Strike</th><th>vs index</th><th>OI</th><th style="width:34%"></th></tr></thead><tbody>${srows}</tbody></table>`;
+      strikes.innerHTML=`<table><thead><tr><th>Strike</th><th>vs index</th><th>OI</th><th style="width:34%"></th></tr></thead><tbody>${srows}</tbody></table>
+        <div class="hint" style="padding:7px 9px">${shown.length} of ${ranked.length} strikes, carrying ${share.toFixed(1)}% of all open interest. Ranked by open interest, listed by strike.</div>`;
       ctx.meta(`${cur} options · ${rows.length} instruments · index $${fmtPrice(index)}`);
     }).catch(e=>{ head.innerHTML='<div class="empty err">deribit options unavailable</div>'; });
     ctx.meta(`${cur} options · deribit`);
