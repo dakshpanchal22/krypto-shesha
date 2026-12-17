@@ -1,6 +1,6 @@
 import { panel } from '../ui/components.js?v=144';
 import { fmtPrice, esc, ago, fmtCompact, hhmmss } from '../core/util.js?v=144';
-import { rules, logEntries, addRule, removeRule, clearLog, ruleState, updateRule, setEnabled, resetRule, ruleShort, ruleText, testRule, parseRule } from '../core/alerts.js?v=144';
+import { rules, logEntries, addRule, removeRule, clearLog, ruleState, updateRule, setEnabled, resetRule, ruleShort, ruleText, testRule, parseRule } from '../core/alerts.js?v=201';
 import { subscribe } from '../core/feeds.js?v=200';
 
 /* one table drives the builder, the preview and the rule rows */
