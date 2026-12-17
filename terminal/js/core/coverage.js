@@ -4,7 +4,7 @@
 // Every panel that draws market structure asks this module first. It is deliberately one function so
 // a panel added later inherits the rule instead of having to remember it, and so there is exactly one
 // definition of "we can show this" in the whole app.
-import { get } from './feeds.js?v=144';
+import { get } from './feeds.js?v=200';
 import { loadVenues } from './registry.js?v=157';
 import { esc } from './util.js?v=144';
 
