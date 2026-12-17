@@ -82,10 +82,15 @@ export default {
       }
       const bkBy=new Map(venBooks.map(b=>[b.venue,b]));
       const base=spot?spot.last:venTickers[0].last;
+      /* The reference is OKX's mid, and it comes from the spot ticker's own bid and ask rather than
+         from OKX's book. The book is one more request that can fail on its own, and when it did the
+         whole basis-point column went blank while every other venue had a price: one missing feed
+         must not erase a comparison that four other feeds could still answer. */
+      const ref=spot&&spot.bid>0&&spot.ask>0?(spot.bid+spot.ask)/2:venMid;
       const rowFor=(venue,last,chg)=>{
         const b=bkBy.get(venue);
         const w=b?walkUsd(b.asks,REF_USD):null;
-        const d=w?bps(w.avgPx,venMid):NaN;
+        const d=w?bps(w.avgPx,ref):NaN;
         return `<tr><td class="sym">${esc(venue)}</td>
           <td class="num">${fmtPrice(last)}</td>
           <td class="num ${cls(chg)}">${fmtPct(chg)}</td>
@@ -101,7 +106,7 @@ export default {
       const usdQ=venBooks.filter(b=>b.venue==='Coinbase'||b.venue==='Kraken').map(b=>b.venue);
       ven.innerHTML=`<table><thead><tr><th style="text-align:left">Venue</th><th>Last</th><th>24h</th><th>$10K buy</th><th>\u0394 OKX bp</th></tr></thead>
         <tbody>${body}</tbody></table>
-        <div class="hint" style="padding:7px 9px">${isFinite(venMid)?'OKX mid '+fmtPrice(venMid)+' \u00b7 ':''}buying $10K walks each venue's visible book, so a thin venue shows what it would really charge, not its best print. Fees and transfer cost are not included.${thin?' <span class="flat">*</span> the book filled only part of $10K.':''}${usdQ.length?' '+usdQ.join(' and ')+' quote USD, not USDT, so part of that gap is the USD/USDT difference rather than a cheaper book.':''}</div>`;
+        <div class="hint" style="padding:7px 9px">${isFinite(ref)?'OKX mid '+fmtPrice(ref)+' \u00b7 ':''}buying $10K walks each venue's visible book, so a thin venue shows what it would really charge, not its best print. Fees and transfer cost are not included.${thin?' <span class="flat">*</span> the book filled only part of $10K.':''}${usdQ.length?' '+usdQ.join(' and ')+' quote USD, not USDT, so part of that gap is the USD/USDT difference rather than a cheaper book.':''}</div>`;
     };
     const pullVenues=async()=>{
       const [tk,bk]=await Promise.all([V.venuesFor(sym).catch(()=>[]),V.venueBooks(sym).catch(()=>[])]);
