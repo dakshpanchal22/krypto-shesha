@@ -4,6 +4,7 @@ import { getJSON } from '../core/net.js?v=144';
 import { fmtPrice, fmtCompact, fmtSz, fmtSpread, cls, esc } from '../core/util.js?v=144';
 import * as V from '../data/venues.js?v=193';
 import { support, mountPriceOnly } from '../core/coverage.js?v=158';
+import { checkLadder } from '../core/laddercheck.js?v=203';
 
 function why(e){
   /* only the venue and an HTTP status ever reach the screen. A raw fetch error string reads to a
@@ -271,11 +272,9 @@ export default {
          sound order with a CUM failure means the accumulation is wrong; both failing means it is
          accumulating over the wrong sequence. Marking the ladder keeps the failure visible: a
          guard that silently absorbs is worse than no guard. */
-      const breaks=[];
-      for(let i=1;i<asks.length;i++) if(!(asks[i].px>asks[i-1].px)) breaks.push('ask price not ascending at row '+(i+1)+' ('+fmtPrice(asks[i-1].px)+' then '+fmtPrice(asks[i].px)+')');
-      for(let i=1;i<bids.length;i++) if(!(bids[i].px<bids[i-1].px)) breaks.push('bid price not descending at row '+(i+1)+' ('+fmtPrice(bids[i-1].px)+' then '+fmtPrice(bids[i].px)+')');
-      for(let i=1;i<askCum.length;i++) if(askCum[i]<askCum[i-1]-0.005) breaks.push('ask CUM fell at row '+(i+1)+' ($'+cum3(askCum[i-1])+' then $'+cum3(askCum[i])+')');
-      for(let i=1;i<bidCum.length;i++) if(bidCum[i]<bidCum[i-1]-0.005) breaks.push('bid CUM fell at row '+(i+1)+' ($'+cum3(bidCum[i-1])+' then $'+cum3(bidCum[i])+')');
+      /* the two invariants live in core/laddercheck.js so the smoke test can assert the same rule
+         against the rendered rows; this panel draws the mark, it no longer owns the judgement */
+      const breaks=checkLadder(asks,bids,askCum,bidCum);
       if(breaks.length) console.warn('LADDER GUARD',breaks);
       const row=(px,sz,cum,max,side)=>`<div class="book-row ${side}"><span class="depth" style="width:${Math.min(100,cum/max*100).toFixed(1)}%"></span>`+
         `<span class="${side==='bid'?'up':'down'}">${fmtPrice(px)}</span><span>${sz6(sz)}</span><span>$${cum3(cum)}</span></div>`;
