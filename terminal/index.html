@@ -7,7 +7,7 @@
 <link rel="icon" type="image/svg+xml" href="../assets/serpent.svg"/>
 <link rel="alternate icon" href="../assets/favicon.ico" sizes="16x16 32x32 48x48"/>
 <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png"/>
-<link rel="stylesheet" href="css/terminal.css?v=196"/>
+<link rel="stylesheet" href="css/terminal.css?v=197"/>
 </head>
 <body>
 <div id="boot" class="boot">
@@ -71,6 +71,9 @@
              'api.kraken.com':1,'www.deribit.com':1,'api.coingecko.com':1};
   var CAP=3000;
   var noDirect=(new URLSearchParams(location.search)).get('nodirect')==='1';
+  /* ?offline=1 pretends every venue is unreachable without touching the network, which is how the
+     saved-answer path and its age banner are proven on a machine whose network works. */
+  var offline=(new URLSearchParams(location.search)).get('offline')==='1';
   var stats={proxy:0,direct:0,proxyFailed:0,directFailed:0};
   window.__ksTransport=stats;
   var orig=window.fetch&&window.fetch.bind(window);
@@ -158,6 +161,11 @@
       return p.then(function(r){ if(r.ok) saved(r,url); return r; },
                     function(err){ var e=recall(url); if(e) return fromStore(e); throw err; });
     }
+    if(offline){
+      var e0=recall(url);
+      if(e0) return Promise.resolve(fromStore(e0));
+      return Promise.reject(new Error('offline'));
+    }
     if(preferDirect[host]){
       return live(viaDirect(url,init).catch(function(e){ if(noDirect) throw e; return viaProxy(url,init); }));
     }
@@ -174,6 +182,6 @@
   window.addEventListener('error',e=>{const s=document.getElementById('boot-status');if(s)s.textContent='STARTUP ERROR · '+(e.message||'unknown');});
   window.addEventListener('unhandledrejection',e=>{const s=document.getElementById('boot-status');if(s)s.textContent='STARTUP ERROR · '+((e.reason&&(e.reason.message||e.reason))||'unknown');});
 </script>
-<script type="module" src="js/app.js?v=196"></script>
+<script type="module" src="js/app.js?v=197"></script>
 </body>
 </html>
