@@ -7,7 +7,7 @@
 <link rel="icon" type="image/svg+xml" href="../assets/serpent.svg"/>
 <link rel="alternate icon" href="../assets/favicon.ico" sizes="16x16 32x32 48x48"/>
 <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png"/>
-<link rel="stylesheet" href="css/terminal.css?v=205"/>
+<link rel="stylesheet" href="css/terminal.css?v=206"/>
 </head>
 <body>
 <div id="boot" class="boot">
@@ -160,6 +160,11 @@
     try{ localStorage.setItem(BUDGET, JSON.stringify(b)); }catch(e){}
     return b.n;
   }
+  /* A wrong count has to be fixable by whoever is looking at it, not only by clearing storage in a
+     developer panel: ?resetbudget=1 zeroes today's tally on load. Without this, a test that injects a
+     count leaves a throttle on screen that is not real, and a reader has no way to tell it from one
+     that is. */
+  try{ if((new URLSearchParams(location.search)).get('resetbudget')==='1') localStorage.removeItem(BUDGET); }catch(e){}
   window.__ksBudget=function(){ var b=bRead(); return {used:b.n||0, cap:CAP, day:b.day}; };
   /* 1x until a third of the allowance is gone, then progressively slower. The ladder and the tape
      poll hardest and slow first because they are 72% of the traffic; the strip costs almost nothing
@@ -211,6 +216,6 @@
   window.addEventListener('error',e=>{const s=document.getElementById('boot-status');if(s)s.textContent='STARTUP ERROR · '+(e.message||'unknown');});
   window.addEventListener('unhandledrejection',e=>{const s=document.getElementById('boot-status');if(s)s.textContent='STARTUP ERROR · '+((e.reason&&(e.reason.message||e.reason))||'unknown');});
 </script>
-<script type="module" src="js/app.js?v=205"></script>
+<script type="module" src="js/app.js?v=206"></script>
 </body>
 </html>
