@@ -3,7 +3,7 @@
      const t = await import('./smoke.js'); t.run();
    It asserts against what a reader can actually see - the rendered rows - not against the panel's
    own opinion of its data. Order and CUM moved here from book.js for exactly that reason. */
-import { checkRenderedLadder } from './terminal/js/core/laddercheck.js?v=204';
+import { checkRenderedLadder } from './terminal/js/core/laddercheck.js?v=205';
 
 const q = s => document.querySelector(s);
 const qa = s => [...document.querySelectorAll(s)];
