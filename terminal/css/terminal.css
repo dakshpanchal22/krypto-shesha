@@ -651,7 +651,9 @@ body.has-toasts .stage{padding-bottom:calc(var(--toast-h,0px) + 14px)}
     display:flex!important;
     width:100%!important;
     height:auto!important;
-    min-height:260px;
+    /* content decides the height, with a small floor: a fixed floor on every panel left a visible
+       hole under a short panel's content, which on a phone reads as a broken panel */
+    min-height:150px;
     /* a long table must scroll inside its panel, not stretch the page: without this the perps table
        became a nineteen-thousand-pixel panel and the reader had to scroll a screen and a half to
        reach the panel below it */
@@ -659,6 +661,6 @@ body.has-toasts .stage{padding-bottom:calc(var(--toast-h,0px) + 14px)}
     margin:0 0 1px 0!important;
     grid-area:auto!important;
   }
-  body.m-all .cellbody>.panel.p-head{min-height:120px}
-  body.m-all .cellbody>.panel.p-main{min-height:300px}
+  body.m-all .cellbody>.panel.p-head{min-height:0}
+  body.m-all .cellbody>.panel.p-main{min-height:200px}
 }
