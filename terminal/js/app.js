@@ -646,18 +646,18 @@ function paintWarn(){
   const bad=[...warnBad];
   const slow=[...warnSlow].filter(x=>!bad.includes(x));
   const parts=[];
-  if(bad.length) parts.push(`${bad.join(' + ')} NOT ANSWERING — RETRYING`);
-  if(slow.length) parts.push(`${slow.join(' + ')} SLOW — WAITING ON DATA`);
-  /* A panel showing a number it could not fetch is the one thing this terminal must never do
-     quietly. When the transport serves a saved answer because the venue refused, the age of that
-     answer is named here until a live one replaces it. */
+  /* The age of saved data goes FIRST and is the shortest line in the banner, because a phone cuts
+     the banner to one line: whatever is at the end is the part he never sees, and "saved, and how
+     old" is the part that decides whether a number on this screen can be acted on. */
   const stale=window.__ksStale||{};
   const stamps=Object.keys(stale).map(k=>stale[k]).filter(t=>t>0);
   if(stamps.length){
     const age=Date.now()-Math.min(...stamps);
     const say=age<60000?Math.round(age/1000)+'S':(age<3600000?Math.round(age/60000)+'M':Math.round(age/3600000)+'H');
-    parts.push(`SHOWING SAVED DATA · ${say} OLD — REFRESHING`);
+    parts.push(`SAVED DATA · ${say} OLD`);
   }
+  if(bad.length) parts.push(`${bad.join(' + ')} NOT ANSWERING — RETRYING`);
+  if(slow.length) parts.push(`${slow.join(' + ')} SLOW — WAITING ON DATA`);
   warnEl.hidden=!parts.length;
   if(parts.length) warnEl.textContent=parts.join(' · ')+' · PANELS THAT NEED IT STAY EMPTY.';
 }
