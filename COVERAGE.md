@@ -180,3 +180,41 @@ Written down at the end of the build night so the next person does not have to r
 - **Deploys are not instant.** GitHub Pages serves `index.html` from a CDN cache and took two to five minutes to show a new build tonight. `version.json?t=<epoch>` is the only reliable way to know what is deployed; reading the page's own build badge is not.
 - **The deploy path is the web upload page.** There is no token in the environment and `git push` cannot authenticate, so every file is committed as base64 of the exact local bytes and hashed back against the served copy at the commit before anything is claimed.
 - **A mis-pathed upload is a live regression.** Uploading without the target directory put three files at the repo root and overwrote the cover page with a terminal shell, because the upload page creates files wherever it is pointed. Every deploy now names the directory in the URL and checks the root tree afterwards.
+
+## The deploy path, and the ceiling above it
+
+- **The deploy path cannot tell two files apart by name, so it must never be asked to.** Two modules
+  are called `alerts.js`, one in `js/core` and one in `js/screens`. The upload helper named its
+  staged script after the basename, so the second replaced the first and for about a minute the
+  terminal served the screens module where the core one belonged, refusing to start with "does not
+  provide an export named `addRule`". The file was restored inside the minute, but every browser
+  that had loaded it kept the broken copy under its old cache-buster, so the real repair was to bump
+  that import past the poisoned URL. `tools/deploy.py` now keys every staged script on the full
+  relative path, refuses a destination that is not in the working tree, and refuses to stage two
+  sources with the same basename unless told explicitly. A deploy tool that can silently swap one
+  module for another is worse than a slow one: it fails quietly and the failure looks like a bug in
+  whatever got clobbered.
+- **A cache-buster that is not bumped is a second copy of the module, not a cache hit.** `venues.js`
+  was imported as `?v=144` by some modules and `?v=146` by others, so the browser ran two instances
+  with two caches and fetched every feed that crossed the boundary twice. It cost every user double
+  traffic and looked like nothing at all. One version string per module, bumped whenever its
+  contents change.
+- **The free plan has a hard daily ceiling and a long-lived tab walks into it.** The account gets
+  100,000 Worker requests a day, shared by every Worker on it. Measured cost of one open tab: about
+  6,200 requests an hour, of which the ladder at 1.2s and the tape at 2.5s are 72% and the ticker
+  strip at 3s is under 2%. Eight hours is comfortable; twenty-four hours is 126,000 to 149,000 at
+  any strip interval, which is over the ceiling. When the ceiling is hit Cloudflare stops invoking
+  the Worker and answers every request itself with error 1027 until 00:00 UTC. The client sees a
+  cross-origin failure with no CORS headers, which is indistinguishable from a blocked venue, so it
+  tries the direct call, then falls back to saved data with its age. The board degrades honestly but
+  the banner blames the venue rather than the quota, and that misattribution is the part to fix
+  before anyone leaves this open on a desk for a day.
+- **A venue WebSocket cannot be passed through a Worker on this account.** Tested three ways in one
+  session: a direct browser socket to OKX opened and delivered messages, so the venue and the
+  network were fine; the same socket through a Worker returning the 101 closed immediately with code
+  1006 on port 8443, and again on 443 when OKX announced 8443's retirement. The failure is in the
+  Worker-to-venue leg. The only shape that would hold the venue socket in our own runtime is a
+  Durable Object, which spends about 85% of the free day's duration allowance on one instrument and
+  exceeds the request ceiling on a busy channel. So streaming is not available on the free plan and
+  polling is the transport. This was tried properly and it does not work; it is not an unbuilt idea.
+
