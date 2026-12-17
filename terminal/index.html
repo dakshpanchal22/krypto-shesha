@@ -7,7 +7,7 @@
 <link rel="icon" type="image/svg+xml" href="../assets/serpent.svg"/>
 <link rel="alternate icon" href="../assets/favicon.ico" sizes="16x16 32x32 48x48"/>
 <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png"/>
-<link rel="stylesheet" href="css/terminal.css?v=195"/>
+<link rel="stylesheet" href="css/terminal.css?v=196"/>
 </head>
 <body>
 <div id="boot" class="boot">
@@ -106,19 +106,67 @@
     return attempt(url,init,CAP).then(function(r){ stats.direct++; return r; },
                                       function(e){ stats.directFailed++; throw e; });
   }
+  /* ---------- last good answer, kept on the device ----------
+     A board that paints from the last answer it saw is better than a blank frame, but only if it
+     says so. Every successful venue response is kept here with the time it arrived; when both the
+     proxy and the venue refuse, the saved body is served and the URL is marked stale, which the app
+     turns into a visible banner carrying the age. Nothing is ever presented as live when it is not:
+     the age is measured from the moment the body arrived, not from the moment it was served. */
+  var STORE='ks.resp.v1', STORE_MAX=300000, STORE_KEEP=60, STORE_AGE=21600000;
+  var mem=null;
+  function readStore(){
+    if(mem) return mem;
+    try{ mem=JSON.parse(localStorage.getItem(STORE)||'{}')||{}; }catch(e){ mem={}; }
+    return mem;
+  }
+  function keep(url,body,ctype){
+    if(!body||body.length>STORE_MAX) return;
+    var s=readStore();
+    s[url]={b:body,t:Date.now(),c:ctype||'application/json'};
+    var keys=Object.keys(s);
+    if(keys.length>STORE_KEEP){
+      keys.sort(function(a,b){ return s[a].t-s[b].t; });
+      for(var i=0;i<keys.length-STORE_KEEP;i++) delete s[keys[i]];
+    }
+    try{ localStorage.setItem(STORE, JSON.stringify(s)); }catch(e){ mem={}; }
+  }
+  function recall(url){
+    var s=readStore(), e=s[url];
+    if(!e) return null;
+    if(Date.now()-e.t>STORE_AGE) return null;
+    return e;
+  }
+  window.__ksStale={};
+  function markStale(url,at){ window.__ksStale[url]=at; }
+  function markFresh(url){ if(window.__ksStale[url]) delete window.__ksStale[url]; }
+  function saved(r,url){
+    try{
+      r.clone().text().then(function(b){ keep(url,b,r.headers.get('content-type')); markFresh(url); },
+                            function(){});
+    }catch(e){}
+  }
   window.fetch=function(input,init){
     var url=typeof input==='string'?input:(input&&input.url)||'';
     var host=hostOf(url);
     if(!HOSTS[host]||url.indexOf(PROXY)===0) return orig(input,init);
-    if(preferDirect[host]){
-      return viaDirect(url,init).catch(function(e){ if(noDirect) throw e; return viaProxy(url,init); });
+    var first=null;
+    function fromStore(e){
+      markStale(url,e.t);
+      return new Response(e.b,{status:200,headers:{'content-type':e.c||'application/json','x-ks-stale':'1'}});
     }
-    return viaProxy(url,init).catch(function(e1){
+    function live(p){
+      return p.then(function(r){ if(r.ok) saved(r,url); return r; },
+                    function(err){ var e=recall(url); if(e) return fromStore(e); throw err; });
+    }
+    if(preferDirect[host]){
+      return live(viaDirect(url,init).catch(function(e){ if(noDirect) throw e; return viaProxy(url,init); }));
+    }
+    return live(viaProxy(url,init).catch(function(e1){
       stats.proxyFailed++;
       preferDirect[host]=true;
       if(noDirect) throw e1;
       return viaDirect(url,init);
-    });
+    }));
   };
 })();
 </script>
@@ -126,6 +174,6 @@
   window.addEventListener('error',e=>{const s=document.getElementById('boot-status');if(s)s.textContent='STARTUP ERROR · '+(e.message||'unknown');});
   window.addEventListener('unhandledrejection',e=>{const s=document.getElementById('boot-status');if(s)s.textContent='STARTUP ERROR · '+((e.reason&&(e.reason.message||e.reason))||'unknown');});
 </script>
-<script type="module" src="js/app.js?v=195"></script>
+<script type="module" src="js/app.js?v=196"></script>
 </body>
 </html>
