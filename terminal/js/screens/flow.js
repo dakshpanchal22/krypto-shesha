@@ -3,7 +3,7 @@ import { panel, tile, kv } from '../ui/components.js?v=144';
 import { fmtPrice, fmtCompact, cls, esc, hhmmss } from '../core/util.js?v=144';
 import * as V from '../data/venues.js?v=216';
 import { support, mountPriceOnly } from '../core/coverage.js?v=158';
-import { split } from '../core/flowagg.js?v=211';
+import { split, buckets } from '../core/flowagg.js?v=217';
 
 const BUCKETS=26;
 
@@ -73,26 +73,42 @@ export default {
       fpEl.innerHTML=`<table><thead><tr><th style="text-align:right">Price</th><th colspan="2">Sell</th><th>Delta</th><th colspan="2">Buy</th></tr></thead><tbody>${body}</tbody></table>`
         +`<div class="hint" style="padding:6px 9px">${rows.length} equal price bins spanning the last 500 prints · notional in USDT</div>`;
     }
+    /* THE SHAPE OF THE FLOW, not just its total. One bar per two seconds, aggressive buy above the
+       axis and aggressive sell below it, with the running delta drawn over the same bars. The total
+       alone cannot say whether the buying arrived in one minute or leaked in all afternoon, and the
+       old single line could not either: it showed where the sum ended, never when it moved. */
+    const BUCKET_MS=2000, MAX_BUCKETS=45;
     function paintDelta(){
-      const series=deltaSeries(trades);
-      if(series.length<2){ dEl.innerHTML='<div class="empty">not enough prints</div>'; return; }
+      const rows=buckets(trades,BUCKET_MS,MAX_BUCKETS);
+      if(rows.length<2){ dEl.innerHTML='<div class="empty">not enough prints</div>'; return; }
       const buy=trades.filter(t=>t.side==='buy').reduce((s,t)=>s+t.sz*t.px,0);
       const sell=trades.filter(t=>t.side==='sell').reduce((s,t)=>s+t.sz*t.px,0);
-      const vals=series.map(p=>p.v), min=Math.min(...vals,0), max=Math.max(...vals,0);
-      const span=(max-min)||1, W=300, H=90;
-      const pts=series.map((p,i)=>`${(i/(series.length-1)*W).toFixed(1)},${(H-((p.v-min)/span)*H).toFixed(1)}`).join(' ');
-      const zero=(H-((0-min)/span)*H).toFixed(1);
-      const last=vals[vals.length-1];
-      ctx.meta(`FLOW ${sym} · Δ ${last>0?'+':''}${fmtCompact(last)} · 500 prints · 4s`);
+      const maxBar=Math.max(...rows.map(r=>Math.max(r.buy,r.sell)))||1;
+      const cums=rows.map(r=>r.cum), cMax=Math.max(...cums,0), cMin=Math.min(...cums,0);
+      const cSpan=(cMax-cMin)||1;
+      const W=300, H=96, mid=H/2;
+      const bw=W/rows.length;
+      const bars=rows.map((r,i)=>{
+        const x=(i*bw).toFixed(2), w=Math.max(1,bw-1).toFixed(2);
+        const hb=(r.buy/maxBar)*(H/2-4), hs=(r.sell/maxBar)*(H/2-4);
+        return `<rect x="${x}" y="${(mid-hb).toFixed(2)}" width="${w}" height="${hb.toFixed(2)}" fill="#2fd48a" opacity="0.75"/>`
+          + `<rect x="${x}" y="${mid.toFixed(2)}" width="${w}" height="${hs.toFixed(2)}" fill="#ff4d5f" opacity="0.75"/>`;
+      }).join('');
+      const cumPts=rows.map((r,i)=>`${(i*bw+bw/2).toFixed(2)},${(H-((r.cum-cMin)/cSpan)*H).toFixed(2)}`).join(' ');
+      const last=rows[rows.length-1].cum;
+      const spanS=Math.round((rows[rows.length-1].t-rows[0].t)/1000)+Math.round(BUCKET_MS/1000);
+      ctx.meta(`FLOW ${sym} · Δ ${last>0?'+':''}${fmtCompact(last)} · 500 prints · ${BUCKET_MS/1000}s buckets`);
       dEl.innerHTML=`<div class="tiles" style="grid-template-columns:1fr 1fr 1fr">
           ${tile('Buy vol','$'+fmtCompact(buy),'aggressive',"up")}
           ${tile('Sell vol','$'+fmtCompact(sell),'aggressive',"down")}
           ${tile('Delta',(last>0?'+':'')+fmtCompact(last),'cumulative','')}
         </div>
-        <svg viewBox="0 0 ${W} ${H}" width="100%" height="90" preserveAspectRatio="none" style="margin-top:8px">
-          <line x1="0" y1="${zero}" x2="${W}" y2="${zero}" stroke="#2a3238" stroke-width="1"/>
-          <polyline points="${pts}" fill="none" stroke="${last>=0?'#2fd48a':'#ff4d5f'}" stroke-width="1.6"/>
+        <svg viewBox="0 0 ${W} ${H}" width="100%" height="96" preserveAspectRatio="none" style="margin-top:8px">
+          <line x1="0" y1="${mid}" x2="${W}" y2="${mid}" stroke="#2a3238" stroke-width="1"/>
+          ${bars}
+          <polyline points="${cumPts}" fill="none" stroke="${last>=0?'#d9f5e6':'#ffd0d5'}" stroke-width="1.4" opacity="0.9"/>
         </svg>
+        <div class="hint" style="margin-top:4px">${BUCKET_MS/1000}s buckets over the last ${spanS}s · bars are aggressive buy above the line and sell below it, the pale line is the running delta</div>
         ${kv([['Prints read',String(trades.length)],['Largest print','$'+fmtCompact(Math.max(...trades.map(t=>t.sz*t.px)))]])}`;
     }
     /* Four tapes, side by side and deliberately not summed. A move can be local to one venue's book,
