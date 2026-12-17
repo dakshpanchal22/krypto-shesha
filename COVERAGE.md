@@ -78,7 +78,7 @@ rather than the price-only panel. The fix is the same call in those two screens,
 | covered | Cross-venue quote on one asset | Gate, Bitget, Coinbase, Kraken tickers | a quote comparison, not a consolidated book; Coinbase and Kraken quote USD, not USDT | `data/venues.js` `venuesFor()` |
 | covered | Candles, 1m to 1d | OKX `/market/candles` | OKX only, 300 bars per request, no other venue's candles | `data/venues.js` `okxCandles()` |
 | covered | Asset-class tagging (crypto, tokenised equity, commodity) | OKX instrument `instCategory` | OKX's own classification only | `data/venues.js` `okxCategories()` |
-| partial | Best-execution price across venues | derived from venue tickers | shows where the top of book is, not the size behind it; no fee, no transfer cost | `screens/des.js`, `screens/comp.js` |
+| partial | Best-execution price across venues | each venue's own order book, walked for a fixed $10K | DES shows the average fill for buying $10K on each venue and what that costs in basis points against OKX's mid, so a venue with the best last print and two dollars behind it reads as expensive rather than cheap. Still outside the number: fees, transfer cost and the depth past 20 levels, and Coinbase and Kraken quote USD rather than USDT. COMPARE still compares symbols on ticker prices, not venues on depth | `core/exec.js`, `data/venues.js` `venueBooks()`, `screens/des.js` |
 
 ## Depth and tape
 
@@ -172,6 +172,12 @@ Written down at the end of the build night so the next person does not have to r
 
 - **The ladder is correct, and two readers had misread it.** A guard now checks price order and CUM monotonicity on every paint and marks the ladder when either breaks. Over eight samples it never fired. Asks accumulate from the mid outward and the deepest ask draws at the top, so the ask CUM column correctly falls down the screen. A column that is right and reads as wrong is the same failure as one that is wrong and reads as right, from the other side, and only one of those gets caught in review.
 - **Two numbers about one thing come from one source.** The liquidation counter, the strip in the prints panel and the strip in the ladder cell all draw from the same 300,000ms window, sorted by the age they print rather than the timestamp they were computed from. A refresh between ordering and painting had already put the entries out of sequence once.
+- **A price is not a cost, and a ticker is not a book.** The cross-venue table printed each venue's
+  last price, which invites the reader to buy on the venue printing lowest. That venue can be the
+  expensive one: its top level may hold two dollars. The table now walks each venue's visible book
+  for $10K and prints the average fill and its basis points against OKX's mid. The walk is a pure
+  function so it can be tested without a browser, and it reports an incomplete fill rather than
+  quoting a price for an order the book could not fill.
 - **A burst is not a rate.** The counter says how many liquidations happened in five minutes; it cannot say whether they were spread out or arrived in one second. That distinction is the most interesting thing on the panel when it happens and nothing on screen states it.
 - **The merged tape is not coming back.** Gate's liquidation feed lags the print feed by 12 to 16 seconds and the tape window is 10, so a liquidation can never fall inside it. That is latency, not a merge bug, and rebuilding it will hit the same wall.
 - **Layout changes are debounced, not defended.** A burst of layout taps collapses into one render 140ms after the last tap, so the workspace is torn down once instead of four times while four sets of async panel mounts are in flight. Measured after tapping 1-2-4-6 at 190ms intervals: six cells, 336px bodies, horizontal overflow 0 on all six.
