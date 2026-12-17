@@ -84,9 +84,14 @@ async function load(name){
       /* A failing venue is retried on a widening interval, not at full speed. Asking a venue
          that just refused us for the same 385KB payload every 5 seconds is how a 20-second
          stall turns into a screen that never comes back. */
+      /* the tab's own daily budget can widen every interval before Cloudflare stops answering us;
+         without this the board would fail at the end of a long day for a reason that looks like a
+         dead venue. A guard, not a scheduler: one factor, applied to whatever interval this feed
+         already uses. */
+      const slow=(typeof window.__ksSlow==='function')?window.__ksSlow():1;
       const wait=s.err
-        ? Math.min(180000,def.ttl*Math.pow(2,Math.min(s.fails,5)))*(0.85+Math.random()*0.3)
-        : def.ttl;
+        ? Math.min(180000,def.ttl*Math.pow(2,Math.min(s.fails,5)))*(0.85+Math.random()*0.3)*slow
+        : def.ttl*slow;
       s.nextAt=Date.now()+Math.round(wait);
       s.timer=setTimeout(()=>load(name),Math.round(wait));
     }
