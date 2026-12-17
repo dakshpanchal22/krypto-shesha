@@ -13,7 +13,7 @@ import { watch as watchBuild } from './core/build.js?v=183';
 const SCREENS={
   help:'./screens/help.js', mkt:'./screens/mkt.js', des:'./screens/des.js', gp:'./screens/gp.js',
   book:'./screens/book.js?v=206', deriv:'./screens/deriv.js', opt:'./screens/opt.js?v=229', news:'./screens/news.js',
-  scrn:'./screens/scrn.js', watch:'./screens/watch.js?v=165', defi:'./screens/defi.js', macro:'./screens/macro.js?v=227',
+  scrn:'./screens/scrn.js', watch:'./screens/watch.js?v=165', defi:'./screens/defi.js', macro:'./screens/macro.js?v=230',
   flow:'./screens/flow.js?v=168', alerts:'./screens/alerts.js', comp:'./screens/comp.js', status:'./screens/status.js',
   reg:'./screens/reg.js'
 };
