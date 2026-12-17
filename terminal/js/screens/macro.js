@@ -73,10 +73,12 @@ export default {
         <div class="hint" style="margin:10px 0 4px">LAST ${n} DAYS · ONE BAR PER DAY</div>
         <div style="display:flex;align-items:flex-end;gap:1px;height:54px">${bars}</div>
         ${span}
+        <div class="hide-m">
         <div class="hint" style="margin:12px 0 3px">DAYS AT EACH READING</div>
         ${histRows}
         ${mix}
         ${n?kv([['Low / high',lo+' / '+hi],['Average',avg.toFixed(1)],['Days below today',below+' of '+n]]):''}
+        </div>
         <div class="hint" style="margin-top:10px">Yesterday ${f.prev} · 0 is extreme fear, 100 is extreme greed.
         Crowd sentiment is usually a contrarian tell at the extremes, not a signal on its own.</div>`;
     }
