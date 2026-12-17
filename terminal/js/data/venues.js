@@ -117,6 +117,19 @@ export async function okxOpenInterest(){
   }
   return m;
 }
+/* OPEN INTEREST OVER TIME, not just its size now. A rising OI with a rising price is new money
+   taking the trade; the same price move on falling OI is positions being closed. The table above
+   shows the current snapshot per contract and cannot say which of those is happening.
+   Scope, stated because it is easy to conflate: OKX's statistics endpoint reports ALL of OKX's BTC
+   contracts together (USDT-margined and coin-margined), while the table's Open interest column is
+   the USDT swap alone. They are different measurements and the panel labels this one as all
+   contracts rather than letting the two numbers sit there looking like one. */
+export async function okxOiHistory(ccy='BTC',period='1H',limit=48){
+  const d=await getJSON(`${OKX}/api/v5/rubik/stat/contracts/open-interest-volume?ccy=${ccy}&period=${period}`,{ttl:300000});
+  const rows=(d.data||[]).map(r=>({t:+r[0],oi:+r[1],vol:+r[2]})).filter(r=>r.t>0&&r.oi>0);
+  rows.sort((a,b)=>a.t-b.t);
+  return rows.slice(-limit);
+}
 export async function okxFunding(inst){
   const d=await getJSON(`${OKX}/api/v5/public/funding-rate?instId=${inst}`,{ttl:60000});
   const r=(d.data||[])[0];
