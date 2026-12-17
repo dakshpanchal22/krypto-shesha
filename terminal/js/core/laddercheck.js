@@ -34,23 +34,23 @@ export function checkLadder(asks, bids, askCum, bidCum) {
   return breaks;
 }
 
-/* The same two rules, applied to what is on the screen rather than to what was fetched. The smoke
-   test calls this with the rows it parsed out of the DOM, so a rendering fault that reorders rows or
-   mislabels a column is caught even when the data was perfect. */
+/* The same two rules, applied to what is on the screen rather than to what was fetched.
+   THE RENDERED ORDER IS NOT THE DATA ORDER, and this check had to be corrected for it: the panel
+   draws the deepest ask at the TOP and the best ask just above the mid, because that is how a ladder
+   reads. So both columns DESCEND down the DOM, and CUM runs the other way on each side - largest at
+   the top of the asks (deepest, accumulated furthest from the mid) and largest at the BOTTOM of the
+   bids. A check written the intuitive way fails on a correct ladder, which is precisely what
+   happened the first time this ran: the check was wrong, not the ladder. */
 export function checkRenderedLadder(askRows, bidRows) {
   const num = s => Number(String(s).replace(/[^0-9.\-]/g, ''));
   const breaks = [];
   for (let i = 1; i < askRows.length; i++) {
-    if (!(num(askRows[i].px) > num(askRows[i - 1].px))) breaks.push('rendered ask order at row ' + (i + 1));
+    if (!(num(askRows[i].px) < num(askRows[i - 1].px))) breaks.push('rendered ask price should fall down the column at row ' + (i + 1));
+    if (!(num(askRows[i].cum) < num(askRows[i - 1].cum) - 0.005)) breaks.push('rendered ask CUM should fall down the column at row ' + (i + 1));
   }
   for (let i = 1; i < bidRows.length; i++) {
-    if (!(num(bidRows[i].px) < num(bidRows[i - 1].px))) breaks.push('rendered bid order at row ' + (i + 1));
-  }
-  for (let i = 1; i < askRows.length; i++) {
-    if (num(askRows[i].cum) < num(askRows[i - 1].cum) - 0.005) breaks.push('rendered ask CUM fell at row ' + (i + 1));
-  }
-  for (let i = 1; i < bidRows.length; i++) {
-    if (num(bidRows[i].cum) < num(bidRows[i - 1].cum) - 0.005) breaks.push('rendered bid CUM fell at row ' + (i + 1));
+    if (!(num(bidRows[i].px) < num(bidRows[i - 1].px))) breaks.push('rendered bid price should fall down the column at row ' + (i + 1));
+    if (!(num(bidRows[i].cum) > num(bidRows[i - 1].cum) + 0.005)) breaks.push('rendered bid CUM should rise down the column at row ' + (i + 1));
   }
   return breaks;
 }
