@@ -43,14 +43,28 @@ export function checkLadder(asks, bids, askCum, bidCum) {
    happened the first time this ran: the check was wrong, not the ladder. */
 export function checkRenderedLadder(askRows, bidRows) {
   const num = s => Number(String(s).replace(/[^0-9.\-]/g, ''));
+  /* The CUM column is printed compacted - "$43.7K" - so two rows a few dollars apart read the same,
+     and a strict comparison calls a correct ladder broken. The tolerance is one unit of whatever
+     the column was printed in: a K column can only be judged to the nearest hundred, an M column to
+     the nearest hundred thousand. This is the second time this check has been wrong rather than the
+     ladder; the lesson is that an assertion has to be written against the precision the reader sees,
+     not the precision the data has. */
+  const unit = s => {
+    const t = String(s);
+    if (t.indexOf('M') >= 0) return 100000;
+    if (t.indexOf('K') >= 0) return 100;
+    return 1;
+  };
   const breaks = [];
   for (let i = 1; i < askRows.length; i++) {
     if (!(num(askRows[i].px) < num(askRows[i - 1].px))) breaks.push('rendered ask price should fall down the column at row ' + (i + 1));
-    if (!(num(askRows[i].cum) < num(askRows[i - 1].cum) - 0.005)) breaks.push('rendered ask CUM should fall down the column at row ' + (i + 1));
+    const tol = Math.max(unit(askRows[i].cum), unit(askRows[i - 1].cum));
+    if (num(askRows[i].cum) > num(askRows[i - 1].cum) + tol) breaks.push('rendered ask CUM rose down the column at row ' + (i + 1));
   }
   for (let i = 1; i < bidRows.length; i++) {
     if (!(num(bidRows[i].px) < num(bidRows[i - 1].px))) breaks.push('rendered bid price should fall down the column at row ' + (i + 1));
-    if (!(num(bidRows[i].cum) > num(bidRows[i - 1].cum) + 0.005)) breaks.push('rendered bid CUM should rise down the column at row ' + (i + 1));
+    const tol = Math.max(unit(bidRows[i].cum), unit(bidRows[i - 1].cum));
+    if (num(bidRows[i].cum) < num(bidRows[i - 1].cum) - tol) breaks.push('rendered bid CUM fell down the column at row ' + (i + 1));
   }
   return breaks;
 }
