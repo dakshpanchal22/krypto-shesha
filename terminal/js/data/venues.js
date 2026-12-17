@@ -16,7 +16,24 @@ const CG='https://api.coingecko.com/api/v3';
 /* OKX lists tokenised equities and commodities beside crypto. instCategory tells them apart:
    1 crypto, 3 tokenised equity, 4 tokenised commodity. XRP starts with X and XAUT is gold, so a
    name prefix cannot decide this. */
+/* The asset-class tag for every instrument OKX lists is two calls and about two megabytes, and the
+   in-memory cache that made that acceptable only lives as long as the page. Every reload paid it
+   again, on a phone, before the first panel could paint. The answer barely changes - a new tokenised
+   equity appears now and then - so it is kept in local storage for a day. The network call stays as
+   the fallback for a browser that has no storage, a private window, or a stale entry. */
+const CAT_KEY='ks.okxcats.v1', CAT_MAX=86400000;
 export async function okxCategories(){
+  try{
+    const raw=localStorage.getItem(CAT_KEY);
+    if(raw){
+      const o=JSON.parse(raw);
+      if(o&&o.at&&Date.now()-o.at<CAT_MAX&&Array.isArray(o.e)){
+        const m=new Map();
+        for(const pair of o.e) m.set(pair[0],pair[1]);
+        if(m.size) return m;
+      }
+    }
+  }catch(e){ /* storage refused: fall through to the network */ }
   const [sp,sw]=await Promise.all([
     getJSON(OKX+'/api/v5/public/instruments?instType=SPOT',{ttl:3600000,timeout:8000}),
     getJSON(OKX+'/api/v5/public/instruments?instType=SWAP',{ttl:3600000,timeout:8000}).catch(()=>({data:[]}))
@@ -26,6 +43,7 @@ export async function okxCategories(){
     const c=+r.instCategory;
     m.set(r.instId, c===3?'equity':c===4?'commodity':'crypto');
   }
+  try{ if(m.size) localStorage.setItem(CAT_KEY, JSON.stringify({at:Date.now(),e:[...m]})); }catch(e){ /* quota or private mode */ }
   return m;
 }
 export async function okxSpot(){
@@ -33,7 +51,7 @@ export async function okxSpot(){
   // first paint wait on 385KB of tickers and then 1.9MB of instrument lists, which overran the
   // 9s "slow feed" check on a cold load. Both now start together.
   const [d,cats]=await Promise.all([
-    getJSON(OKX+'/api/v5/market/tickers?instType=SPOT',{ttl:5000,timeout:10000}),
+    getJSON(OKX+'/api/v5/market/tickers?instType=SPOT',{ttl:15000,timeout:10000}),
     okxCategories().catch(()=>new Map())
   ]);
   const out=[];
