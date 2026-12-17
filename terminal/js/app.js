@@ -1,5 +1,5 @@
 // KRYPTO SHESHA terminal shell: workspaces, command line, function keys, tape, clocks.
-import { subscribe, get, health, errorOf, healthList } from './core/feeds.js?v=200';
+import { subscribe, get, health, errorOf, healthList } from './core/feeds.js?v=202';
 import { start as startAlerts, addRule as alertAdd, testToasts as alertTest } from './core/alerts.js?v=201';
 import { fmtPrice, fmtPct, cls, esc, lsGet, lsSet, normalizeSymbol } from './core/util.js?v=144';
 import * as V from './data/venues.js?v=193';
@@ -655,6 +655,12 @@ function paintWarn(){
     const age=Date.now()-Math.min(...stamps);
     const say=age<60000?Math.round(age/1000)+'S':(age<3600000?Math.round(age/60000)+'M':Math.round(age/3600000)+'H');
     parts.push(`SAVED DATA · ${say}`);
+  }
+  /* when the tab has spent most of the account's daily allowance, that is the fact, and it goes
+     before any venue name: a reader who is told "OKX not answering" will go and check OKX. */
+  const bud=(typeof window.__ksBudget==='function')?window.__ksBudget():null;
+  if(bud&&bud.used/bud.cap>0.4){
+    parts.push(`REDUCED RATE · DAILY LIMIT ${Math.round(bud.used/bud.cap*100)}% USED`);
   }
   if(bad.length) parts.push(`${bad.join(' + ')} NOT ANSWERING`);
   if(slow.length) parts.push(`${slow.join(' + ')} SLOW — WAITING ON DATA`);
