@@ -119,7 +119,7 @@ rather than the price-only panel. The fix is the same call in those two screens,
 | Status | Domain | Source | Limit | File |
 | --- | --- | --- | --- | --- |
 | covered | Headlines from three wires | Cointelegraph, CoinDesk, Decrypt RSS via rss2json | three English wires; rss2json is a third party in the path and rate-limits on its own | `data/venues.js` `news()` |
-| partial | Story body | the wire's own RSS item, description and content | the reader now gets the article as the feed carries it, paragraph breaks kept, with the character count shown so a summary reads as a summary and the line under it says so. It is still the wire's text and not the publisher's page: Cointelegraph and Decrypt usually send the body, CoinDesk often sends a teaser, and none of them send images or the full layout | `data/venues.js` `news()`, `screens/news.js` |
+| partial | Story body | the wire's own RSS item as rss2json returns it | measured 17 Dec on all three wires: rss2json's free tier returns a teaser, not the article - 150 characters from Cointelegraph and 170 from CoinDesk in the same pass, and nothing longer behind them. The panel now prints the character count it received and says in words that the wire carried a summary, so a teaser reads as a teaser instead of as a page that failed to load. Closing this needs the publisher's own page fetched through the proxy, which needs those hosts added to the Worker allowlist and raises the question of whether we should be re-serving their article text | `data/venues.js` `news()`, `screens/news.js` |
 | not built | AI narration of news | — | no model call anywhere in this build; every answer on screen is computed | `core/assist.js` |
 
 ## Macro, on-chain, DeFi
