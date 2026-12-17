@@ -4,7 +4,7 @@ import { getJSON } from '../core/net.js?v=144';
 import { fmtPrice, fmtCompact, fmtSz, fmtSpread, cls, esc } from '../core/util.js?v=144';
 import * as V from '../data/venues.js?v=193';
 import { support, mountPriceOnly } from '../core/coverage.js?v=158';
-import { checkLadder } from '../core/laddercheck.js?v=204';
+import { checkLadder } from '../core/laddercheck.js?v=205';
 
 function why(e){
   /* only the venue and an HTTP status ever reach the screen. A raw fetch error string reads to a
