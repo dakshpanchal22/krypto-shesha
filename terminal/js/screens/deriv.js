@@ -1,4 +1,4 @@
-import { subscribe, get } from '../core/feeds.js?v=200';
+import { subscribe, get } from '../core/feeds.js?v=202';
 import { panel, tile, makeTable } from '../ui/components.js?v=144';
 import { createSeries } from '../ui/series.js?v=144';
 import { okxFundingHistory, okxCandles } from '../data/venues.js?v=193';
