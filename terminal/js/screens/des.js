@@ -2,9 +2,10 @@ import { subscribe, get } from '../core/feeds.js?v=202';
 import { panel, tile, kv } from '../ui/components.js?v=144';
 import { createChart } from '../ui/chart.js?v=144';
 import { fmtPrice, fmtPct, fmtCompact, fmtNum, fmtSz, fmtSpread, cls, esc, pctChange } from '../core/util.js?v=144';
-import * as V from '../data/venues.js?v=193';
+import * as V from '../data/venues.js?v=207';
 import { support, mountPriceOnly } from '../core/coverage.js?v=158';
 import { identify } from '../core/registry.js?v=157';
+import { walkUsd, bps, REF_USD } from '../core/exec.js?v=207';
 
 export default {
   id:'des', title:'SECURITY DESCRIPTION',
@@ -19,7 +20,7 @@ export default {
       panel({title:`${sym}-USDT · 1H CANDLES`,src:'okx',inner:'<div class="chart-wrap" id="d-chart"></div>'}),
       panel({title:'DEPTH · TOP 8 EACH SIDE',src:'okx level 2',inner:'<div id="d-depth"><div class="empty">loading book…</div></div>'}),
       panel({title:'TIME & SALES',src:'okx prints',inner:'<div id="d-tape"><div class="empty">reading tape…</div></div>'}),
-      panel({title:'CROSS-VENUE',src:'gate · bitget · coinbase · kraken',inner:'<div id="d-ven" class="pad"></div>'}),
+      panel({title:'CROSS-VENUE · COST OF $10K',src:'okx · gate · bitget · coinbase · kraken books',inner:'<div id="d-ven" class="pad"></div>'}),
       panel({title:'PROFILE & DERIVATIVES',src:'coingecko · bitget · okx',inner:'<div id="d-facts" class="pad"></div>'})
     ].join('');
     host.querySelectorAll('.panel').forEach((p,i)=>{ p.classList.add([0,1].includes(i)?'p-main':'p-extra'); p.style.gridArea=['head','chart','depth','tape','ven','facts'][i]; });
@@ -64,36 +65,55 @@ export default {
         ['Basis (perp−spot)',spot?(()=>{const sw=(get('swaps')||[]).find(s=>s.sym===sym);return sw?`<span class="${cls(sw.last-spot.last)}">${((sw.last/spot.last-1)*100).toFixed(3)}%</span>`:'—';})():'—']
       ]);
     };
-    let venueTries=0;
-    const paintVenues=async()=>{
-      ven.innerHTML='<div class="empty">loading venues…</div>';
-      let rows=[];
-      try{ rows=await V.venuesFor(sym); }catch(e){ rows=[]; }
-      if(!live) return;
-      if(!rows.length){
+    let venueTries=0, venTickers=[], venBooks=[], venMid=NaN, venTimer=null, venLive=true;
+    /* This table used to print each venue's last price, which answers "where is the price" and not
+       "where would I trade": a venue can print the best last price and still be the worst place to
+       buy if the size behind its top level is small. So each venue's visible book is walked for one
+       fixed $10K and the row shows the average fill, plus what that fill costs in basis points
+       against OKX's mid. Fees and transfer cost are not in the number, and the line under the table
+       says so rather than letting the reader assume the price is the cost. */
+    const paintVenues=()=>{
+      if(!venLive) return;
+      if(!venTickers.length){
         venueTries++;
-        if(venueTries<3){ setTimeout(()=>{ if(live) paintVenues(); },4000); return; }
+        if(venueTries<3) return;
         ven.innerHTML='<div class="empty err">no venue answered for this pair \u00b7 gate, bitget, coinbase and kraken were all tried</div>';
         return;
       }
-      const base=spot?spot.last:rows[0].last;
-      const body=rows.map(r=>`<tr>
-          <td class="sym">${esc(r.venue)}</td>
-          <td class="num">${fmtPrice(r.last)}</td>
-          <td class="num ${cls(r.chg)}">${fmtPct(r.chg)}</td>
-          <td class="num ${cls(pctChange(r.last,base))}">${pctChange(r.last,base)===0?'\u2014':fmtPct(pctChange(r.last,base),3)}</td></tr>`).join('');
-      const okxRow=`<tr><td class="sym">OKX</td><td class="num">${fmtPrice(spot?spot.last:base)}</td>
-          <td class="num ${cls(spot?spot.chg:0)}">${fmtPct(spot?spot.chg:0)}</td><td class="num flat">—</td></tr>`;
-      ven.innerHTML=`<table><thead><tr><th style="text-align:left">Venue</th><th>Last</th><th>24h</th><th>vs OKX</th></tr></thead>
-        <tbody>${okxRow}${body}</tbody></table>
-        <div class="hint" style="padding:7px 9px">Same asset, different books. Wide gaps mean thin liquidity or a stale quote on the cheaper venue, not free money.</div>`;
+      const bkBy=new Map(venBooks.map(b=>[b.venue,b]));
+      const base=spot?spot.last:venTickers[0].last;
+      const rowFor=(venue,last,chg)=>{
+        const b=bkBy.get(venue);
+        const w=b?walkUsd(b.asks,REF_USD):null;
+        const d=w?bps(w.avgPx,venMid):NaN;
+        return `<tr><td class="sym">${esc(venue)}</td>
+          <td class="num">${fmtPrice(last)}</td>
+          <td class="num ${cls(chg)}">${fmtPct(chg)}</td>
+          <td class="num">${w?fmtPrice(w.avgPx)+(w.complete?'':'*'):'\u2014'}</td>
+          <td class="num ${isFinite(d)?(d<=0?'up':'down'):''}">${isFinite(d)?(d>0?'+':'')+d.toFixed(1):'\u2014'}</td></tr>`;
+      };
+      const body=rowFor('OKX',spot?spot.last:base,spot?spot.chg:0)
+        + venTickers.map(r=>rowFor(r.venue,r.last,r.chg)).join('');
+      const thin=venBooks.some(b=>{ const w=walkUsd(b.asks,REF_USD); return w&&!w.complete; });
+      ven.innerHTML=`<table><thead><tr><th style="text-align:left">Venue</th><th>Last</th><th>24h</th><th>$10K buy</th><th>\u0394 OKX bp</th></tr></thead>
+        <tbody>${body}</tbody></table>
+        <div class="hint" style="padding:7px 9px">${isFinite(venMid)?'OKX mid '+fmtPrice(venMid)+' \u00b7 ':''}buying $10K walks each venue's visible book, so a thin venue shows what it would really charge, not its best print. Fees and transfer cost are not included.${thin?' <span class="flat">*</span> the book filled only part of $10K.':''}</div>`;
+    };
+    const pullVenues=async()=>{
+      const [tk,bk]=await Promise.all([V.venuesFor(sym).catch(()=>[]),V.venueBooks(sym).catch(()=>[])]);
+      if(!venLive) return;
+      if(tk.length) venTickers=tk;
+      if(bk.length) venBooks=bk;
+      const okx=bk.find(b=>b.venue==='OKX');
+      if(okx&&okx.bids.length&&okx.asks.length) venMid=(okx.bids[0][0]+okx.asks[0][0])/2;
+      paintVenues();
     };
     const offSpot=subscribe('spot',rows=>{
       if(!rows) return;
       spot=rows.find(r=>r.sym===sym);
       if(!spot){ head.innerHTML=`<div class="empty err">${esc(sym)} is not an OKX USDT spot pair. Try another symbol.</div>`; return; }
       paint();
-      if(!ven.dataset.loaded){ ven.dataset.loaded='1'; paintVenues(); }
+      if(!venTimer){ ven.innerHTML='<div class="empty">reading venue books…</div>'; venTimer=setInterval(pullVenues,30000); pullVenues(); }
     });
     const offTop=subscribe('cgtop',paint), offFund=subscribe('funding',paint), offOi=subscribe('oi',paint), offSwaps=subscribe('swaps',paint);
     V.okxCandles(inst,'1h',240).then(c=>chart.setData(c)).catch(()=>{});
@@ -148,6 +168,6 @@ export default {
     const t1=setInterval(pullDepth,1600), t2=setInterval(pullTape,2200);
 
     ctx.meta(`DES ${sym} · real prices, read-only`);
-    return {destroy(){ live=false; clearInterval(t1); clearInterval(t2); offSpot();offTop();offFund();offOi();offSwaps(); chart.destroy(); }};
+    return {destroy(){ live=false; venLive=false; clearInterval(t1); clearInterval(t2); clearInterval(venTimer); offSpot();offTop();offFund();offOi();offSwaps(); chart.destroy(); }};
   }
 };

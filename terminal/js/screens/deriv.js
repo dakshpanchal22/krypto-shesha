@@ -1,7 +1,7 @@
 import { subscribe, get } from '../core/feeds.js?v=202';
 import { panel, tile, makeTable } from '../ui/components.js?v=144';
 import { createSeries } from '../ui/series.js?v=144';
-import { okxFundingHistory, okxCandles } from '../data/venues.js?v=193';
+import { okxFundingHistory, okxCandles } from '../data/venues.js?v=207';
 import { getJSON } from '../core/net.js?v=144';
 import { fmtPrice, fmtPct, fmtCompact, cls, esc } from '../core/util.js?v=144';
 
