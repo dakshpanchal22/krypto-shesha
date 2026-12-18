@@ -10,7 +10,7 @@ export default {
     host.style.gridTemplateAreas='"head head head" "sent dom chain"';
     host.innerHTML=[
       panel({title:'MARKET-WIDE',src:'coingecko global',inner:'<div class="pad" id="mc-head">loading…</div>'}),
-      panel({title:'SENTIMENT',src:'alternative.me fear & greed',inner:'<div class="pad" id="mc-sent"></div>'}),
+      panel({title:'SENTIMENT',src:'alternative.me fear & greed',inner:'<div class="pad" id="mc-sent"></div>',foot:'<span class="hide-m" id="mc-sent-foot"></span><span class="qs-m" id="mc-sent-foot-m"></span>'}),
       panel({title:'DOMINANCE & BREADTH',src:'coingecko',inner:'<div class="pad" id="mc-dom"></div>'}),
       panel({title:'BITCOIN NETWORK',src:'mempool.space',inner:'<div class="pad" id="mc-chain"></div>'})
     ].join('');
@@ -57,7 +57,7 @@ export default {
         }
       }
       const peak=Math.max(1,...bins.map(b=>b[1]));
-      const histRows=bins.map(([lbl,k])=>`<div style="display:flex;align-items:center;gap:8px;font-size:11px;padding:1px 0">
+      const histRows=bins.map(([lbl,k])=>`<div style="display:flex;align-items:center;gap:8px;font-size:11px;padding:0">
           <span class="dim" style="flex:0 0 62px">${lbl}</span>
           <span class="num" style="flex:0 0 30px;text-align:right">${k} d</span>
           <span style="flex:1 1 auto"><span style="display:block;height:5px;background:#141a1e"><i style="display:block;height:5px;width:${(k/peak*100).toFixed(0)}%;background:#4a565e"></i></span></span>
@@ -71,16 +71,17 @@ export default {
         <div class="hint" style="letter-spacing:.2em;margin:4px 0 10px">${esc(f.label||'')}</div>
         <div class="bar" style="height:8px"><i style="width:${v}%;background:${col}"></i></div>
         <div class="hint" style="margin:10px 0 4px">LAST ${n} DAYS · ONE BAR PER DAY</div>
-        <div style="display:flex;align-items:flex-end;gap:1px;height:54px">${bars}</div>
+        <div style="display:flex;align-items:flex-end;gap:1px;height:46px">${bars}</div>
         ${span}
         <div class="hide-m">
         <div class="hint" style="margin:12px 0 3px">DAYS AT EACH READING</div>
         ${histRows}
         ${mix}
-        ${n?kv([['Low / high',lo+' / '+hi],['Average',avg.toFixed(1)],['Days below today',below+' of '+n]]):''}
-        </div>
-        <div class="hint" style="margin-top:10px">Yesterday ${f.prev} · 0 is extreme fear, 100 is extreme greed.
-        Crowd sentiment is usually a contrarian tell at the extremes, not a signal on its own.</div>`;
+        ${n?`<div class="hint" style="margin-top:4px">Low ${lo} · high ${hi} · average ${avg.toFixed(1)} · ${below} of ${n} days below today</div>`:''}
+        </div>`;
+      const foot=host.querySelector('#mc-sent-foot'), footM=host.querySelector('#mc-sent-foot-m');
+      if(foot) foot.textContent=`Yesterday ${f.prev} · 0 extreme fear, 100 extreme greed · a contrarian tell at the extremes, not a signal on its own.`;
+      if(footM) footM.textContent=`Yesterday ${f.prev} · 0 fear, 100 greed.`;
     }
     function paintDom(){
       const g=get('global');
